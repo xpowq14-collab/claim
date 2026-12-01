@@ -1217,6 +1217,7 @@ $("saveBtn").onclick=async()=>{const btn=$("saveBtn");btn.disabled=true;btn.text
       for(const b of built){await saveOne(b,false);await new Promise(r=>setTimeout(r,400))}
       const ok=built.filter(b=>b.saved),ph=built.photo&&await savePhoto();
       say((ph?`청구서 PDF ${ok.length}개 + 첨부서류 PDF 1개(${built.photo.pages}장)를`:`PDF ${ok.length}개를`)+` 다운로드 폴더에 저장했어요. `+ok.map(b=>`${b.c.n} ${b.pages}장(팩스 ${b.fax||(b.c.vf?"가상팩스번호 필요":"없음")})`).join(", ")+(copied?` · ${built[0].c.n} 팩스번호를 복사해 뒀어요.`:""),ok.length===built.length?"ok":"warn")}
+    else if(navigator.canShare){renderDone();$("doneCard")?.scrollIntoView({behavior:"smooth"});say("보험사마다 아래 [발송하기]를 누르세요.","ok");return} // 핸드폰: 자동 저장 대신 보험사별 발송 버튼
     else await saveOne(built[0],copied);renderDone()}
   finally{btn.disabled=false;btn.textContent="일괄 PDF 만들기"}};
 // 바로 출력: 고른 보험사 청구서+서류를 한 파일로 묶어 인쇄창을 띄움
