@@ -1002,7 +1002,7 @@ async function drawPages(){await document.fonts.ready;
   return pages}
 async function photoPage(file){const bmp=await createImageBitmap(file);const land=bmp.width>bmp.height;const[c,g]=blank();
   const iw=land?bmp.height:bmp.width,ih=land?bmp.width:bmp.height,s=Math.min((W-80)/iw,(H-80)/ih),dw=iw*s,dh=ih*s;
-  g.save();g.translate(W/2,H/2);if(land)g.rotate(Math.PI/2);const w=land?dh:dw,h=land?dw:dh;g.drawImage(bmp,-w/2,-h/2,w,h);g.restore();bmp.close&&bmp.close();return c}
+  g.save();g.translate(W/2,H/2);if(land)g.rotate(Math.PI/2);g.filter="grayscale(1) contrast(1.25) brightness(1.05)"; // 팩스는 흑백: 회색으로 바꾸면 글씨는 또렷, 용량은 작게const w=land?dh:dw,h=land?dw:dh;g.drawImage(bmp,-w/2,-h/2,w,h);g.restore();bmp.close&&bmp.close();return c}
 // ── 청구서 양식 (한번에 청구서 PDF). PDF 안의 입력칸 이름(피이름·수이름 등)이 모든 보험사 쪽에 같이 들어 있어서,
 //    값을 한 번 정하면 고른 보험사 쪽에 전부 들어감. 양식은 이 휴대폰(IndexedDB)에 저장, 새 버전은 다시 넣으면 교체.
 const TPL_MAP0={3:"3-6",2:"7-11",1:"12-17",14:"18-22",4:"23-26",5:"27-29",15:"30-34",9:"35-40",13:"41-45",6:"46-50",8:"51-54",12:"55-59",16:"60-65",7:"66-69",21:"70-73",
@@ -1148,7 +1148,12 @@ function faxFor(c,vfInput){if(c===C)return faxNo();if(c.vf)return(vfInput||"").t
   r.addEventListener("change",()=>{store.set("photoMode",r.value);document.querySelectorAll('input[name="photoMode"]').forEach(x=>x.defaultChecked=x.checked)})})}
 const photoOnce=()=>radio("photoMode")==="한 번만"&&targets().length>1;
 async function buildPdf(forPrint){const m=missing();if(m.length){say("아직 빈 칸이 있어요: "+m.join(", "),"err");return null}
-  const photos=[];for(const f of files){try{photos.push((await photoPage(f)).toDataURL("image/jpeg",.82))}catch{say(`"${f.name}" 사진을 읽지 못했어요. 다른 사진으로 바꿔 주세요.`,"err");return null}}
+  const pcv=[];for(const f of files){try{pcv.push(await photoPage(f))}catch{say(`"${f.name}" 사진을 읽지 못했어요. 다른 사진으로 바꿔 주세요.`,"err");return null}}
+  // 용량 맞추기: 파일 하나가 FAX_MB를 넘으면 사진 화질을 한 단계씩 낮춰 다시 만듦
+  for(const q of [.75,.6,.48,.38]){const r=await buildWith(pcv.map(c=>c.toDataURL("image/jpeg",q)),forPrint);if(!r)return null;
+    const big=Math.max(...r.map(b=>b.blob.size),r.photo?r.photo.blob.size:0);if(big<=FAX_MB*1048576||q===.38)return r}}
+const FAX_MB=3; // shortcut: 모바일팩스 실제 한도를 모름, 3MB로 잡음. 안 가면 숫자만 낮추기
+async function buildWith(photos,forPrint){
   const out=[];const all=forPrint?[]:null;
   const put=(pdf,u)=>{pdf.addImage(u,"JPEG",0,0,210,297)};
   for(const c of targets()){let pages;try{pages=await formPagesFor(c)}catch{say(`${c.n} 청구서를 만들지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.`,"err");return null}
@@ -1199,7 +1204,7 @@ async function savePhoto(){const p=built.photo;if(!p)return false;const date=$("
 function renderDone(){$("doneCard").hidden=false;$("doneList").innerHTML="";const canSend=!!navigator.canShare;if(built.length<2&&!canSend)return;
   for(const b of built){const d=document.createElement("div");d.className="card";d.style.padding="12px";
     d.innerHTML=`<div class="item"><div><b></b> · <span class="meta"></span></div><span>${canSend?`<button class="btn small${b.saved?"":" primary"} send" type="button">${b.saved?"다시 발송":"발송하기"}</button> `:""}<button class="btn small${b.saved||canSend?"":" primary"} sv" type="button">${b.saved?"다시 저장":"PDF 저장 + 번호 복사"}</button></span></div>`;
-    d.querySelector("b").textContent=b.c.n;d.querySelector(".meta").textContent=`${b.pages}장 · `+(b.fax||(b.c.vf?"가상팩스번호 필요":"팩스번호 없음"));
+    d.querySelector("b").textContent=b.c.n;d.querySelector(".meta").textContent=`${b.pages}장 · ${(b.blob.size/1048576).toFixed(1)}MB · `+(b.fax||(b.c.vf?"가상팩스번호 필요":"팩스번호 없음"));
     let vf=null;if(b.c!==C&&b.c.vf&&!b.fax){vf=document.createElement("input");vf.type="tel";vf.placeholder=`가상팩스번호 (콜센터 ${b.c.call})`;d.append(vf)}
     const needVf=()=>{if(vf){if(!vf.value.trim()){say(`${b.c.n} 콜센터(${b.c.call})에서 가상팩스번호를 받아 넣어 주세요.`,"err");return true}b.fax=vf.value.trim()}return false};
     d.querySelector(".sv").onclick=async()=>{if(needVf())return;
