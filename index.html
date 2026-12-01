@@ -625,7 +625,7 @@ try{applyTheme(JSON.parse(localStorage.getItem("uiTheme")))}catch{}</script>
       <label class="f">잠금 비밀번호 (모든 기기에 똑같이)<input id="ghPw" type="password" autocomplete="new-password"></label>
       <button class="btn small primary" type="button" id="ghOn">자동 맞춤 켜기</button>
     </div>
-    <button class="btn small" type="button" id="ghOff" hidden style="margin-top:10px">이 기기에서 끄기</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn small primary" type="button" id="ghRestore" hidden>예전 내용 되살리기</button><button class="btn small" type="button" id="ghOff" hidden>이 기기에서 끄기</button></div>
     <p class="note" id="ghMsg" role="status" style="margin-top:8px"></p>
   </section>
 </div>
@@ -2260,17 +2260,38 @@ function ghMerge(L,R,B){const m={};
   console.assert(JSON.stringify(m.customers)==='[{"cid":"a","n":2},{"cid":"d"},{"cid":"c","n":1}]'&&!m.covers.x,"동기화 합치기")}
 const ghCfg=()=>store.get("ghSync",null);
 const ghApi=(c,path,opt={})=>fetch(`https://api.github.com/repos/${c.repo}/contents/${path}`,{cache:"no-store",...opt,headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json",...(opt.headers||{})}});
+// data.enc 한 버전 읽기 (ref 없으면 최신). 1MB 넘으면 내용이 비어 와서 blob으로 다시 받음
+async function ghRead(c,ref){const r=await ghApi(c,"data.enc"+(ref?"?ref="+ref:""));
+  if(r.status===404){const t=await ghApi(c,"");if(t.status===401)throw new Error("열쇠");if(!t.ok)throw new Error("저장소");return null}
+  if(r.status===401)throw new Error("열쇠");if(!r.ok)throw new Error("연결");const j=await r.json();let b=j.content;
+  if(!b){const g=await fetch(`https://api.github.com/repos/${c.repo}/git/blobs/${j.sha}`,{cache:"no-store",headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json"}});if(!g.ok)throw new Error("연결");b=(await g.json()).content}
+  return{sha:j.sha,text:new TextDecoder().decode(unb64(b.replace(/\s/g,"")))}}
+// 되살리기: 저장소에 남은 예전 버전들(최근 30개)의 고객·청구내역을 이 기기에 다시 합침. 지금 있는 건 안 바꿈
+$("ghRestore").onclick=async()=>{const c=ghCfg();if(!c){ghSay("먼저 자동 맞춤을 켜 주세요.");return}
+  ghSay("예전 버전에서 찾는 중…");
+  try{const r=await fetch(`https://api.github.com/repos/${c.repo}/commits?path=data.enc&per_page=30`,{cache:"no-store",headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json"}});
+    if(!r.ok)throw 0;const list=await r.json();const C=toMap(customers,"cid"),H=toMap(hist,"id"),c0=customers.length,h0=hist.length;
+    for(const v of list){let d;try{d=await ghOpen((await ghRead(c,v.sha)).text,c.pw)}catch{continue}
+      for(const x of d.customers||[])if(x.cid&&!C[x.cid])C[x.cid]=x;for(const x of d.claimHistory||[])if(x.id&&!H[x.id])H[x.id]=x;
+      if(d.covers)store.set("covers",{...d.covers,...store.get("covers",{})})}
+    customers=Object.values(C);hist=Object.values(H).sort((a,b)=>b.at-a.at);store.set("customers",customers);store.set("claimHistory",hist);
+    try{renderHist();renderCust()}catch{}
+    ghSay(`되살렸어요: 고객 ${customers.length-c0}명, 청구 ${hist.length-h0}건을 다시 넣었어요. (버전 ${list.length}개 확인)`)}
+  catch{ghSay("예전 버전을 못 읽었어요. 인터넷과 토큰을 확인하고 다시 눌러 주세요.")}};
 let ghBusy=null,ghAgain=false,ghTimer=0;
 async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
   ghBusy=(async()=>{const c=ghCfg();if(!c)return;
     try{for(let tries=0;tries<3;tries++){
-      const ls=await ghApi(c,"");if(ls.status===401)throw new Error("열쇠");if(ls.status===404)throw new Error("저장소");if(!ls.ok)throw new Error("연결");
-      const f=(await ls.json()).find(x=>x.name==="data.enc");let R={};
-      if(f){const raw=await ghApi(c,"data.enc",{headers:{Accept:"application/vnd.github.raw"}});if(!raw.ok)throw new Error("연결");
-        try{R=await ghOpen(await raw.text(),c.pw)}catch{throw new Error("비번")}} // 못 열면 절대 덮어쓰지 않음
+      // 내용과 sha를 같은 응답에서 받음 (따로 받으면 예전 내용+새 sha가 섞여 지운 걸로 착각할 수 있음)
+      const f=await ghRead(c);let R={};
+      if(f)try{R=await ghOpen(f.text,c.pw)}catch{throw new Error("비번")} // 못 열면 절대 덮어쓰지 않음
       customers.forEach(cidOf);hist.forEach(h=>{if(!h.id)h.id="h"+Math.random().toString(36).slice(2,11)});
       const L={claimHistory:hist,customers,covers:store.get("covers",{}),tplMap:store.get("tplMap",{}),agentName:store.get("agentName",""),agentPhone:store.get("agentPhone","")};
       const m=ghMerge(L,R,store.get("ghBase",{}));
+      // 안전장치: 한 번에 고객 3명·청구 5건 넘게 사라지면 지우지 않고 이 기기 것을 살려 둠 (서버에도 다시 올라감)
+      // shortcut: 진짜로 여러 명을 한꺼번에 지우면 다시 살아남. 그럴 일이 생기면 확인창으로 바꾸기
+      for(const[k,key,max]of[["customers","cid",3],["claimHistory","id",5]]){const ids=new Set(m[k].map(x=>x[key])),gone=L[k].filter(x=>!ids.has(x[key]));
+        if(gone.length>max){m[k]=m[k].concat(gone);if(k==="claimHistory")m[k].sort((a,b)=>b.at-a.at)}}
       ghApply(m);
       if(JSON.stringify(m)!==JSON.stringify(R)){
         const put=await ghApi(c,"data.enc",{method:"PUT",body:JSON.stringify({message:"sync",content:btoa(await ghLock(m,c.pw)),...(f?{sha:f.sha}:{})})});
@@ -2294,7 +2315,7 @@ $("ghOn").onclick=async()=>{const repo=$("ghRepo").value.trim().replace(/^https?
   if(!tok){ghSay("GitHub 토큰을 넣어 주세요.");return}if(pw.length<8){ghSay("비밀번호는 8글자 이상으로 해 주세요.");return}
   _localSet("ghSync",{repo,tok,pw});$("ghTok").value="";$("ghPw").value="";ghSay("맞추는 중…");await ghSync();ghUi()};
 $("ghOff").onclick=()=>{localStorage.removeItem("ghSync");ghSay("이 기기에서 자동 맞춤을 껐어요. 이 기기 내용은 그대로 있어요.");ghUi()};
-function ghUi(){const c=ghCfg();$("ghForm").hidden=!!c;$("ghOff").hidden=!c;if(c)$("ghRepo").value=c.repo}
+function ghUi(){const c=ghCfg();$("ghForm").hidden=!!c;$("ghOff").hidden=!c;$("ghRestore").hidden=!c;if(c)$("ghRepo").value=c.repo}
 ghUi();if(ghCfg()){ghSay("맞추는 중…");ghSync()}else ghSay("아직 꺼져 있어요.");
 applyInsurer();
 // 고객 합치기: 주민번호가 같으면 같은 사람, 주민번호가 한쪽에 없으면 이름(+전화)로 맞춤. 빈 칸만 채우고 기존 값은 안 바꿈
