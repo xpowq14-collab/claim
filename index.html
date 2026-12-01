@@ -1024,21 +1024,22 @@ async function drawPages(){await document.fonts.ready;
   y=sigBlock(g,y,signer[0],signer[1],pads.sigA);
   if(shown($("sigB")))sigBlock(g,y,"수익자",$(radio("benef")==="계약자"?"oName":"bName").value,pads.sigB);
   return pages}
-async function photoPage(file){const bmp=await createImageBitmap(file);const land=bmp.width>bmp.height;const[c,g]=blank();
-  const iw=land?bmp.height:bmp.width,ih=land?bmp.width:bmp.height,s=Math.min((W-80)/iw,(H-80)/ih),dw=iw*s,dh=ih*s;
+const PW=1654,PH=2339,PK=PW/W; // 첨부 사진 페이지: 200dpi (청구서 장은 150dpi 그대로)
+async function photoPage(file){const bmp=await createImageBitmap(file);const land=bmp.width>bmp.height;const c=document.createElement("canvas");c.width=PW;c.height=PH;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,PW,PH);
+  const M=80*PK,iw=land?bmp.height:bmp.width,ih=land?bmp.width:bmp.height,s=Math.min((PW-M)/iw,(PH-M)/ih),dw=iw*s,dh=ih*s;
   const w=Math.round(land?dh:dw),h=Math.round(land?dw:dh),t=document.createElement("canvas");t.width=w;t.height=h;const tg=t.getContext("2d");tg.filter="grayscale(1)";tg.drawImage(bmp,0,0,w,h);bmp.close&&bmp.close();
-  docScan(t);g.save();g.translate(W/2,H/2);if(land)g.rotate(Math.PI/2);g.drawImage(t,-w/2,-h/2);g.restore();return c}
+  docScan(t,PK);g.save();g.translate(PW/2,PH/2);if(land)g.rotate(Math.PI/2);g.drawImage(t,-w/2,-h/2);g.restore();return c}
 // 문서 스캔 모드: 팩스는 점마다 검정/흰색 둘 중 하나라서, 사진의 그림자·어두운 조명·책상이 시커멓게 나옴.
 // 주변에서 가장 밝은 값(=종이 밝기)으로 나눠 그림자를 지우고, 종이는 흰색·글씨는 검정으로 만듦
-function docScan(c){const W=c.width,H=c.height,sm=document.createElement("canvas");sm.width=Math.max(1,Math.round(W/16));sm.height=Math.max(1,Math.round(H/16));const sg=sm.getContext("2d");sg.drawImage(c,0,0,sm.width,sm.height);
+function docScan(c,k=1){const W=c.width,H=c.height,sm=document.createElement("canvas");sm.width=Math.max(1,Math.round(W/16/k));sm.height=Math.max(1,Math.round(H/16/k));const sg=sm.getContext("2d");sg.drawImage(c,0,0,sm.width,sm.height);
   const w=sm.width,h=sm.height,d=sg.getImageData(0,0,w,h),B=new Uint8ClampedArray(w*h);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){let m=0;for(let dy=-3;dy<=3;dy++){const yy=Math.min(h-1,Math.max(0,y+dy));for(let dx=-3;dx<=3;dx++){const v=d.data[(yy*w+Math.min(w-1,Math.max(0,x+dx)))*4];if(v>m)m=v}}B[y*w+x]=m}
   for(let i=0;i<w*h;i++)d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=B[i];sg.putImageData(d,0,0);
-  const bg=document.createElement("canvas");bg.width=W;bg.height=H;const bgg=bg.getContext("2d");bgg.filter="blur(12px)";bgg.drawImage(sm,0,0,W,H);
+  const bg=document.createElement("canvas");bg.width=W;bg.height=H;const bgg=bg.getContext("2d");bgg.filter=`blur(${Math.round(12*k)}px)`;bgg.drawImage(sm,0,0,W,H);
   const bd=bgg.getImageData(0,0,W,H).data,g=c.getContext("2d"),id=g.getImageData(0,0,W,H),p=id.data;
   for(let i=0;i<p.length;i+=4){const r=p[i]/Math.max(bd[i],1),v=r>=.9?255:r<=.55?0:(r-.55)/.35*255;p[i]=p[i+1]=p[i+2]=v}
   // 글씨는 가늘어서 한 칸(32px)의 70% 넘게 까만 곳은 책상·손 같은 배경 → 흰색으로
-  const K=32;for(let by=0;by<H;by+=K)for(let bx=0;bx<W;bx+=K){let n=0,dk=0;for(let y=by;y<Math.min(H,by+K);y+=2)for(let x=bx;x<Math.min(W,bx+K);x+=2){n++;if(p[(y*W+x)*4]<128)dk++}
+  const K=Math.round(32*k);for(let by=0;by<H;by+=K)for(let bx=0;bx<W;bx+=K){let n=0,dk=0;for(let y=by;y<Math.min(H,by+K);y+=2)for(let x=bx;x<Math.min(W,bx+K);x+=2){n++;if(p[(y*W+x)*4]<128)dk++}
     if(dk>n*.7)for(let y=by;y<Math.min(H,by+K);y++)for(let x=bx;x<Math.min(W,bx+K);x++){const j=(y*W+x)*4;p[j]=p[j+1]=p[j+2]=255}}
   g.putImageData(id,0,0);return c}
 // ── 청구서 양식 (한번에 청구서 PDF). PDF 안의 입력칸 이름(피이름·수이름 등)이 모든 보험사 쪽에 같이 들어 있어서,
@@ -1185,15 +1186,16 @@ function faxFor(c,vfInput){if(c===C)return faxNo();if(c.vf)return(vfInput||"").t
 {const pm=store.get("photoMode","각각");document.querySelectorAll('input[name="photoMode"]').forEach(r=>{r.checked=r.defaultChecked=r.value===pm;
   r.addEventListener("change",()=>{store.set("photoMode",r.value);document.querySelectorAll('input[name="photoMode"]').forEach(x=>x.defaultChecked=x.checked)})})}
 const photoOnce=()=>radio("photoMode")==="한 번만"&&targets().length>1;
-let lowLvl=0;const LOW=[null,{s:.8,q:.45},{s:.65,q:.4}]; // 용량 낮추기 단계: 사진 크기 s배, 화질 q
-const shrinkCv=(c,k)=>{const o=document.createElement("canvas");o.width=Math.round(c.width*k);o.height=Math.round(c.height*k);o.getContext("2d").drawImage(c,0,0,o.width,o.height);return o};
+let lowLvl=0;const LOW=[null,{s:.6,q:.45},{s:.5,q:.4}]; // 용량 낮추기 단계(200dpi 기준 s배 = 120·100dpi), 화질 q
+const STEPS=[{s:1,q:.75},{s:1,q:.6},{s:.85,q:.6},{s:.85,q:.48},{s:.75,q:.48},{s:.75,q:.38}]; // 200dpi → 170 → 150
 async function buildPdf(forPrint,low=0){const m=missing();if(m.length){markBad(missing.els);say("빨간 칸을 채워 주세요: "+m.join(", "),"err");return null}
-  const pcv=[];for(const f of files){try{pcv.push(await photoPage(f))}catch{say(`"${f.name}" 사진을 읽지 못했어요. 다른 사진으로 바꿔 주세요.`,"err");return null}}
-  if(low){const L=LOW[low];return buildWith(pcv.map(c=>shrinkCv(c,L.s).toDataURL("image/jpeg",L.q)),forPrint)}
-  // 용량 맞추기: 파일 하나가 FAX_MB를 넘으면 사진 화질을 한 단계씩 낮춰 다시 만듦
-  for(const q of [.75,.6,.48,.38]){const r=await buildWith(pcv.map(c=>c.toDataURL("image/jpeg",q)),forPrint);if(!r)return null;
-    const big=Math.max(...r.map(b=>b.blob.size),r.photo?r.photo.blob.size:0);if(big<=FAX_MB*1048576||q===.38)return r}}
-const FAX_MB=3; // shortcut: 모바일팩스 실제 한도를 모름, 3MB로 잡음. 안 가면 숫자만 낮추기
+  const pj=[];for(const f of files){try{const c=await photoPage(f);pj.push(await new Promise(r=>c.toBlob(r,"image/jpeg",.92)));c.width=0}catch{say(`"${f.name}" 사진을 읽지 못했어요. 다른 사진으로 바꿔 주세요.`,"err");return null}}
+  const urls=async L=>{const o=[];for(const b of pj){const bm=await createImageBitmap(b),c=document.createElement("canvas");c.width=Math.round(bm.width*L.s);c.height=Math.round(bm.height*L.s);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);bm.close&&bm.close();o.push(c.toDataURL("image/jpeg",L.q));c.width=0}return o};
+  if(low)return buildWith(await urls(LOW[low]),forPrint);
+  // 용량 맞추기: 사진 합계가 FAX_MB를 넘으면 해상도·화질을 한 단계씩 낮춤 (PDF는 맞는 단계에서 한 번만 만듦)
+  let u;for(const L of STEPS){u=await urls(L);if(u.reduce((a,x)=>a+x.length*.75,0)+.4*1048576<=FAX_MB*1048576)break}
+  return buildWith(u,forPrint)}
+const FAX_MB=5; // shortcut: 모바일팩스 실제 한도를 모름(8MB 넘으면 막힌다는 글만 있음), 5MB로 잡음. 안 가면 [용량 낮추기]
 async function buildWith(photos,forPrint){
   const out=[];const all=forPrint?[]:null;
   const put=(pdf,u)=>{pdf.addImage(u,"JPEG",0,0,210,297)};
