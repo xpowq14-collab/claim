@@ -84,6 +84,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .check input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent);flex:none}
 .note{font-size:12px;color:var(--muted);margin:0}
 .msg{border-radius:10px;padding:12px;font-size:14px}
+#msg{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:50;max-width:560px;margin:0 auto;box-shadow:0 6px 20px rgba(0,0,0,.18);padding-right:34px;cursor:pointer}
+#msg::after{content:"✕";position:absolute;right:12px;top:10px;opacity:.6}
+.bad{outline:3px solid var(--accent)!important;outline-offset:2px;border-radius:8px;animation:badBlink .5s ease-in-out 4}
+@keyframes badBlink{50%{outline-color:transparent}}
 .msg.err{background:var(--accent-soft);color:var(--accent)}
 .msg.ok{background:var(--ok-soft);color:var(--ok)}
 .msg.warn{background:var(--warn-soft);color:var(--warn)}
@@ -962,14 +966,14 @@ function renderThumbs(){$("thumbs").querySelectorAll("img").forEach(im=>URL.revo
 
 // ── 확인 + 모으기
 function faxNo(){if(C.vf)return $("vfNo").value.trim();if(Array.isArray(C.fx))return(C.fx.find(f=>f[0]===radio("faxSel"))||C.fx[0])[1];return C.fx||""}
-function missing(){const m=[];
+function missing(){const m=[],els=[];missing.els=els;const push=(t,el)=>{m.push(t);els.push(el)};
   document.querySelectorAll("#v-form [data-req]").forEach(el=>{if(!shown(el))return;
-    if(el.classList.contains("chips")){if(!el.querySelector("input:checked"))m.push(el.dataset.req)}
-    else if(!el.value.trim())m.push(el.dataset.req)});
-  document.querySelectorAll("#v-form .rrn").forEach(el=>{if(shown(el)&&el.value&&!/^\d{6}-\d{7}$/.test(el.value))m.push((el.dataset.req||"주민번호")+" 13자리")});
-  if(![...document.querySelectorAll(".ag")].every(x=>x.checked))m.push("개인정보 동의 (전체)");
-  if(!pads.sigA.signed)m.push($("sigTitle").textContent);
-  if(shown($("sigB"))&&!pads.sigB.signed)m.push("수익자 서명");
+    if(el.classList.contains("chips")){if(!el.querySelector("input:checked"))push(el.dataset.req,el)}
+    else if(!el.value.trim())push(el.dataset.req,el)});
+  document.querySelectorAll("#v-form .rrn").forEach(el=>{if(shown(el)&&el.value&&!/^\d{6}-\d{7}$/.test(el.value))push((el.dataset.req||"주민번호")+" 13자리",el)});
+  if(![...document.querySelectorAll(".ag")].every(x=>x.checked))push("개인정보 동의 (전체)",$("agreeAll").closest("label")||$("agreeList"));
+  if(!pads.sigA.signed)push($("sigTitle").textContent,$("sigA").parentElement);
+  if(shown($("sigB"))&&!pads.sigB.signed)push("수익자 서명",$("sigB").parentElement);
   return[...new Set(m)]}
 function rows(){const out=[];
   document.querySelectorAll("#claimForm section[data-sec]").forEach(sec=>{if(sec.hidden)return;const r=[];
@@ -978,7 +982,14 @@ function rows(){const out=[];
       if(v)r.push([el.dataset.label,v])});
     if(r.length)out.push([sec.dataset.sec,r])});
   return out}
-function say(text,kind){const el=$("msg");el.textContent=text;el.className="msg "+kind;el.hidden=false;el.scrollIntoView({behavior:"smooth",block:"center"})}
+let sayT;function say(text,kind){const el=$("msg");el.textContent=text;el.className="msg "+kind;el.hidden=false;clearTimeout(sayT);if(kind!=="err")sayT=setTimeout(()=>el.hidden=true,8000)} // 화면은 그대로, 아래쪽에 알림만 띄움
+$("msg").onclick=()=>{$("msg").hidden=true};
+// 빈 칸 표시: 빨간 테두리가 깜빡이고 첫 칸으로 이동. 고치면 표시가 사라짐
+function markBad(els){document.querySelectorAll(".bad").forEach(x=>x.classList.remove("bad"));els=els.filter(Boolean);
+  els.forEach(el=>{el.classList.remove("bad");void el.offsetWidth;el.classList.add("bad")});
+  const first=els[0];if(first){first.scrollIntoView({behavior:"smooth",block:"center"});if(/INPUT|TEXTAREA|SELECT/.test(first.tagName)&&first.type!=="checkbox")setTimeout(()=>first.focus({preventScroll:true}),400)}}
+const unBad=e=>{const b=e.target.closest&&e.target.closest(".bad");if(b)b.classList.remove("bad")};
+document.addEventListener("input",unBad);document.addEventListener("change",unBad);document.addEventListener("pointerdown",unBad);
 
 // ── PDF 그리기 (A4 150dpi 캔버스 → 이미지. 한글이 깨지지 않음)
 const W=1240,H=1754,L=80,R=W-80,F='"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
@@ -1161,7 +1172,7 @@ function faxFor(c,vfInput){if(c===C)return faxNo();if(c.vf)return(vfInput||"").t
 const photoOnce=()=>radio("photoMode")==="한 번만"&&targets().length>1;
 let lowLvl=0;const LOW=[null,{s:.8,q:.45},{s:.65,q:.4}]; // 용량 낮추기 단계: 사진 크기 s배, 화질 q
 const shrinkCv=(c,k)=>{const o=document.createElement("canvas");o.width=Math.round(c.width*k);o.height=Math.round(c.height*k);o.getContext("2d").drawImage(c,0,0,o.width,o.height);return o};
-async function buildPdf(forPrint,low=0){const m=missing();if(m.length){say("아직 빈 칸이 있어요: "+m.join(", "),"err");return null}
+async function buildPdf(forPrint,low=0){const m=missing();if(m.length){markBad(missing.els);say("빨간 칸을 채워 주세요: "+m.join(", "),"err");return null}
   const pcv=[];for(const f of files){try{pcv.push(await photoPage(f))}catch{say(`"${f.name}" 사진을 읽지 못했어요. 다른 사진으로 바꿔 주세요.`,"err");return null}}
   if(low){const L=LOW[low];return buildWith(pcv.map(c=>shrinkCv(c,L.s).toDataURL("image/jpeg",L.q)),forPrint)}
   // 용량 맞추기: 파일 하나가 FAX_MB를 넘으면 사진 화질을 한 단계씩 낮춰 다시 만듦
