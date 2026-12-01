@@ -1159,8 +1159,11 @@ function faxFor(c,vfInput){if(c===C)return faxNo();if(c.vf)return(vfInput||"").t
 {const pm=store.get("photoMode","각각");document.querySelectorAll('input[name="photoMode"]').forEach(r=>{r.checked=r.defaultChecked=r.value===pm;
   r.addEventListener("change",()=>{store.set("photoMode",r.value);document.querySelectorAll('input[name="photoMode"]').forEach(x=>x.defaultChecked=x.checked)})})}
 const photoOnce=()=>radio("photoMode")==="한 번만"&&targets().length>1;
-async function buildPdf(forPrint){const m=missing();if(m.length){say("아직 빈 칸이 있어요: "+m.join(", "),"err");return null}
+let lowLvl=0;const LOW=[null,{s:.8,q:.45},{s:.65,q:.4}]; // 용량 낮추기 단계: 사진 크기 s배, 화질 q
+const shrinkCv=(c,k)=>{const o=document.createElement("canvas");o.width=Math.round(c.width*k);o.height=Math.round(c.height*k);o.getContext("2d").drawImage(c,0,0,o.width,o.height);return o};
+async function buildPdf(forPrint,low=0){const m=missing();if(m.length){say("아직 빈 칸이 있어요: "+m.join(", "),"err");return null}
   const pcv=[];for(const f of files){try{pcv.push(await photoPage(f))}catch{say(`"${f.name}" 사진을 읽지 못했어요. 다른 사진으로 바꿔 주세요.`,"err");return null}}
+  if(low){const L=LOW[low];return buildWith(pcv.map(c=>shrinkCv(c,L.s).toDataURL("image/jpeg",L.q)),forPrint)}
   // 용량 맞추기: 파일 하나가 FAX_MB를 넘으면 사진 화질을 한 단계씩 낮춰 다시 만듦
   for(const q of [.75,.6,.48,.38]){const r=await buildWith(pcv.map(c=>c.toDataURL("image/jpeg",q)),forPrint);if(!r)return null;
     const big=Math.max(...r.map(b=>b.blob.size),r.photo?r.photo.blob.size:0);if(big<=FAX_MB*1048576||q===.38)return r}}
@@ -1225,8 +1228,15 @@ function renderDone(){$("doneCard").hidden=false;$("doneList").innerHTML="";cons
     $("doneList").append(d)}
   if(built.photo){const d=document.createElement("div");d.className="card";d.style.padding="12px";
     d.innerHTML=`<div class="item"><div><b>첨부서류 (사진)</b> · <span class="meta">${built.photo.pages}장 · 모든 보험사에 같이 보내요</span></div><button class="btn small${built.photo.saved?"":" primary"}" type="button">${built.photo.saved?"다시 저장":"PDF 저장"}</button></div>`;
-    d.querySelector("button").onclick=async()=>{if(await savePhoto()){say("첨부서류 PDF를 저장했어요. 보험사마다 청구서와 같이 보내 주세요.","ok");renderDone()}};$("doneList").append(d)}}
-$("saveBtn").onclick=async()=>{const btn=$("saveBtn");btn.disabled=true;btn.textContent="만드는 중…";
+    d.querySelector("button").onclick=async()=>{if(await savePhoto()){say("첨부서류 PDF를 저장했어요. 보험사마다 청구서와 같이 보내 주세요.","ok");renderDone()}};$("doneList").append(d)}
+  if(files.length&&lowLvl<LOW.length-1){const d=document.createElement("div");d.style.cssText="text-align:center;margin-top:8px";
+    d.innerHTML=`<button class="btn small" type="button">용량 낮추기${lowLvl?" (한 번 더)":""}</button><div class="meta" style="margin-top:4px">팩스가 안 가면 눌러 주세요. 사진 글씨가 조금 흐려져요.</div>`;
+    d.querySelector("button").onclick=lowerSize;$("doneList").append(d)}}
+async function lowerSize(e){const btn=e.target;btn.disabled=true;btn.textContent="줄이는 중…";
+  const r=await buildPdf(false,lowLvl+1);if(!r){btn.disabled=false;btn.textContent="용량 낮추기";return}lowLvl++;
+  const old=built;built=r.map(b=>{const o=old.find(x=>x.c.id===b.c.id);return{...b,fax:o?o.fax:faxFor(b.c),saved:false}});built.photo=r.photo&&{...r.photo,saved:false};
+  const mb=Math.max(...built.map(b=>b.blob.size))/1048576;say(`용량을 줄였어요 (가장 큰 파일 ${mb.toFixed(1)}MB). 다시 [발송하기]를 눌러 주세요.`,"ok");renderDone()}
+$("saveBtn").onclick=async()=>{lowLvl=0;const btn=$("saveBtn");btn.disabled=true;btn.textContent="만드는 중…";
   // 복사는 누른 그 순간에만 허용돼서 PDF 만들기 전에 먼저 복사
   const fx0=faxNo();let copied=false;if(fx0)try{await navigator.clipboard.writeText(fx0);copied=true}catch{}
   try{const r=await buildPdf();if(!r)return;built=r.map(b=>({...b,fax:faxFor(b.c),saved:false}));built.photo=r.photo;custSaved=null;
