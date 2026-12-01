@@ -616,6 +616,18 @@ try{applyTheme(JSON.parse(localStorage.getItem("uiTheme")))}catch{}</script>
     </div>
     <p class="note" id="backupMsg" role="status" style="margin-top:8px"></p>
   </section>
+  <section class="card" id="ghCard">
+    <h2>컴퓨터·핸드폰 자동 맞춤</h2>
+    <p class="note">고객·청구내역·보장분석을 내 GitHub 비공개 저장소에 <b>내 비밀번호로 잠가서</b> 올려요. 컴퓨터와 핸드폰에 똑같이 켜 두면 서로 자동으로 맞춰져요. 비밀번호를 잊으면 서버 내용은 못 열어요(각 기기 내용은 남아 있어요).</p>
+    <div id="ghForm" style="display:grid;gap:8px;margin-top:10px">
+      <label class="f">저장소 (아이디/이름)<input id="ghRepo" placeholder="xpowq14-collab/claim-data" autocomplete="off"></label>
+      <label class="f">GitHub 토큰<input id="ghTok" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+      <label class="f">잠금 비밀번호 (모든 기기에 똑같이)<input id="ghPw" type="password" autocomplete="new-password"></label>
+      <button class="btn small primary" type="button" id="ghOn">자동 맞춤 켜기</button>
+    </div>
+    <button class="btn small" type="button" id="ghOff" hidden style="margin-top:10px">이 기기에서 끄기</button>
+    <p class="note" id="ghMsg" role="status" style="margin-top:8px"></p>
+  </section>
 </div>
 
 <!-- ───────── 보험사 정보 ───────── -->
@@ -2220,6 +2232,70 @@ store.set=(k,v)=>{_localSet(k,v);if(k==="claimHistory")pushList("h",v,"id");else
     if(pFirst){pFirst=false;done()}},syncFail);
 })();
 
+// ── 컴퓨터·핸드폰 자동 맞춤: 내 GitHub 비공개 저장소에 "내 비밀번호로 잠근" 파일 하나(data.enc)로 저장
+// 3방향 합치기: 지난번 맞춘 내용(base)과 비교해 이 기기에서 바뀐 건 이 기기 것, 안 바뀐 건 서버 것을 씀 (지운 것도 전달됨)
+const GH_KEYS=["claimHistory","customers","covers","agentName","agentPhone","tplMap"];
+const ghSay=t=>{$("ghMsg").textContent=t};
+const b64=u=>{let s="";const a=new Uint8Array(u);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function ghKey(pw,salt){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function ghLock(obj,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},await ghKey(pw,salt),new TextEncoder().encode(JSON.stringify(obj)));
+  return JSON.stringify({v:1,salt:b64(salt),iv:b64(iv),ct:b64(ct)})}
+async function ghOpen(txt,pw){const f=JSON.parse(txt);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(f.iv)},await ghKey(pw,unb64(f.salt)),unb64(f.ct));return JSON.parse(new TextDecoder().decode(pt))}
+// 합치기 규칙 하나: 이 기기 값이 지난번과 같으면 서버 값, 다르면(새로 쓰거나 지움) 이 기기 값
+const pick=(L,R,B)=>JSON.stringify(L)===JSON.stringify(B)?R:L;
+function mergeMap(L,R,B){const out={};for(const k of new Set([...Object.keys(L||{}),...Object.keys(R||{})])){const v=pick((L||{})[k],(R||{})[k],(B||{})[k]);if(v!==undefined)out[k]=v}return out}
+const toMap=(list,key)=>Object.fromEntries((list||[]).filter(x=>x&&x[key]).map(x=>[x[key],x]));
+function ghMerge(L,R,B){const m={};
+  m.claimHistory=Object.values(mergeMap(toMap(L.claimHistory,"id"),toMap(R.claimHistory,"id"),toMap(B.claimHistory,"id"))).sort((a,b)=>b.at-a.at);
+  m.customers=Object.values(mergeMap(toMap(L.customers,"cid"),toMap(R.customers,"cid"),toMap(B.customers,"cid")));
+  m.covers=mergeMap(L.covers,R.covers,B.covers);m.tplMap=mergeMap(L.tplMap,R.tplMap,B.tplMap);
+  for(const k of["agentName","agentPhone"]){const v=pick(L[k],R[k],B[k]);if(v!==undefined)m[k]=v}
+  return m}
+{const L={customers:[{cid:"a",n:1},{cid:"b",n:1}],covers:{x:1}},B={customers:[{cid:"a",n:1},{cid:"b",n:1}],covers:{x:1}},
+  R={customers:[{cid:"a",n:2},{cid:"c",n:1}],covers:{}},m=ghMerge({...L,customers:[...L.customers,{cid:"d"}]},R,B);
+  console.assert(JSON.stringify(m.customers)==='[{"cid":"a","n":2},{"cid":"d"},{"cid":"c","n":1}]'&&!m.covers.x,"동기화 합치기")}
+const ghCfg=()=>store.get("ghSync",null);
+const ghApi=(c,path,opt={})=>fetch(`https://api.github.com/repos/${c.repo}/contents/${path}`,{cache:"no-store",...opt,headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json",...(opt.headers||{})}});
+let ghBusy=null,ghAgain=false,ghTimer=0;
+async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
+  ghBusy=(async()=>{const c=ghCfg();if(!c)return;
+    try{for(let tries=0;tries<3;tries++){
+      const ls=await ghApi(c,"");if(ls.status===401)throw new Error("열쇠");if(ls.status===404)throw new Error("저장소");if(!ls.ok)throw new Error("연결");
+      const f=(await ls.json()).find(x=>x.name==="data.enc");let R={};
+      if(f){const raw=await ghApi(c,"data.enc",{headers:{Accept:"application/vnd.github.raw"}});if(!raw.ok)throw new Error("연결");
+        try{R=await ghOpen(await raw.text(),c.pw)}catch{throw new Error("비번")}} // 못 열면 절대 덮어쓰지 않음
+      customers.forEach(cidOf);hist.forEach(h=>{if(!h.id)h.id="h"+Math.random().toString(36).slice(2,11)});
+      const L={claimHistory:hist,customers,covers:store.get("covers",{}),tplMap:store.get("tplMap",{}),agentName:store.get("agentName",""),agentPhone:store.get("agentPhone","")};
+      const m=ghMerge(L,R,store.get("ghBase",{}));
+      ghApply(m);
+      if(JSON.stringify(m)!==JSON.stringify(R)){
+        const put=await ghApi(c,"data.enc",{method:"PUT",body:JSON.stringify({message:"sync",content:btoa(await ghLock(m,c.pw)),...(f?{sha:f.sha}:{})})});
+        if(put.status===409||put.status===422)continue; // 그 사이 다른 기기가 먼저 씀 → 다시 받아서 합침
+        if(!put.ok)throw new Error("연결")}
+      _localSet("ghBase",m);ghSay(`자동 맞춤 켜짐 · ${new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 맞춤 (고객 ${customers.length}명, 청구 ${hist.length}건)`);return}
+      throw new Error("연결")}
+    catch(e){ghSay({열쇠:"GitHub 토큰이 틀렸거나 기간이 끝났어요. 새 토큰을 넣어 주세요.",저장소:"저장소를 못 찾았어요. 저장소 이름과 토큰 권한을 확인해 주세요.",비번:"비밀번호가 달라요. 다른 기기에서 쓴 비밀번호와 똑같이 넣어 주세요. (서버 내용은 건드리지 않았어요)"}[e.message]||"지금은 연결이 안 돼요. 이 기기에는 그대로 저장돼 있고, 연결되면 다시 맞춰요.")}})();
+  try{await ghBusy}finally{ghBusy=null;if(ghAgain){ghAgain=false;ghSync()}}}
+function ghApply(m){hist=m.claimHistory;customers=m.customers;
+  for(const k of GH_KEYS)if(m[k]!==undefined)_localSet(k,m[k]);
+  for(const k of["agentName","agentPhone"])if(typeof m[k]==="string"&&document.activeElement!==$(k))$(k).value=m[k];
+  if(m.tplMap){tplMap={...TPL_MAP0,...m.tplMap};try{tplUi()}catch{}}
+  try{renderHist();renderCust();if(!$("v-home").hidden)renderHome()}catch{}}
+const ghSoon=()=>{clearTimeout(ghTimer);ghTimer=setTimeout(ghSync,2500)};
+{const prev=store.set;store.set=(k,v)=>{prev(k,v);if(GH_KEYS.includes(k)&&ghCfg())ghSoon()}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ghCfg())ghSync()});
+setInterval(()=>{if(!document.hidden&&ghCfg())ghSync()},60000);
+$("ghOn").onclick=async()=>{const repo=$("ghRepo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/$/,""),tok=$("ghTok").value.trim(),pw=$("ghPw").value;
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){ghSay("저장소는 '아이디/저장소이름' 모양으로 써 주세요. 예: xpowq14-collab/claim-data");return}
+  if(!tok){ghSay("GitHub 토큰을 넣어 주세요.");return}if(pw.length<8){ghSay("비밀번호는 8글자 이상으로 해 주세요.");return}
+  _localSet("ghSync",{repo,tok,pw});$("ghTok").value="";$("ghPw").value="";ghSay("맞추는 중…");await ghSync();ghUi()};
+$("ghOff").onclick=()=>{localStorage.removeItem("ghSync");ghSay("이 기기에서 자동 맞춤을 껐어요. 이 기기 내용은 그대로 있어요.");ghUi()};
+function ghUi(){const c=ghCfg();$("ghForm").hidden=!!c;$("ghOff").hidden=!c;if(c)$("ghRepo").value=c.repo}
+ghUi();if(ghCfg()){ghSay("맞추는 중…");ghSync()}else ghSay("아직 꺼져 있어요.");
 applyInsurer();
 // 고객 합치기: 주민번호가 같으면 같은 사람, 주민번호가 한쪽에 없으면 이름(+전화)로 맞춤. 빈 칸만 채우고 기존 값은 안 바꿈
 // 주민번호로 만 19세 미만인지 (뒷자리 3·4·7·8이면 2000년대생)
