@@ -2262,7 +2262,7 @@ const ghCfg=()=>store.get("ghSync",null);
 const ghApi=(c,path,opt={})=>fetch(`https://api.github.com/repos/${c.repo}/contents/${path}`,{cache:"no-store",...opt,headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json",...(opt.headers||{})}});
 // data.enc 한 버전 읽기 (ref 없으면 최신). 1MB 넘으면 내용이 비어 와서 blob으로 다시 받음
 async function ghRead(c,ref){const r=await ghApi(c,"data.enc"+(ref?"?ref="+ref:""));
-  if(r.status===404){const t=await fetch(`https://api.github.com/repos/${c.repo}`,{cache:"no-store",headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json"}});if(t.status===401)throw new Error("열쇠");if(!t.ok)throw new Error("저장소");return null}
+  if(r.status===404){const t=await fetch(`https://api.github.com/repos/${c.repo}`,{cache:"no-store",headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json"}});if(t.status===401)throw new Error("열쇠");if(!t.ok){ghWhy=`${c.repo} → ${t.status}`;throw new Error("저장소")}return null}
   if(r.status===401)throw new Error("열쇠");if(!r.ok)throw new Error("연결");const j=await r.json();let b=j.content;
   if(!b){const g=await fetch(`https://api.github.com/repos/${c.repo}/git/blobs/${j.sha}`,{cache:"no-store",headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json"}});if(!g.ok)throw new Error("연결");b=(await g.json()).content}
   return{sha:j.sha,text:new TextDecoder().decode(unb64(b.replace(/\s/g,"")))}}
@@ -2278,7 +2278,7 @@ $("ghRestore").onclick=async()=>{const c=ghCfg();if(!c){ghSay("먼저 자동 맞
     try{renderHist();renderCust()}catch{}
     ghSay(`되살렸어요: 고객 ${customers.length-c0}명, 청구 ${hist.length-h0}건을 다시 넣었어요. (버전 ${list.length}개 확인)`)}
   catch{ghSay("예전 버전을 못 읽었어요. 인터넷과 토큰을 확인하고 다시 눌러 주세요.")}};
-let ghLast="",ghBusy=null,ghAgain=false,ghTimer=0;
+let ghWhy="",ghLast="",ghBusy=null,ghAgain=false,ghTimer=0;
 async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
   ghBusy=(async()=>{const c=ghCfg();if(!c)return;
     try{for(let tries=0;tries<3;tries++){
@@ -2299,7 +2299,7 @@ async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
         if(!put.ok)throw new Error("연결")}
       ghLast="ok";_localSet("ghBase",m);ghSay(`자동 맞춤 켜짐 · ${new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 맞춤 (고객 ${customers.length}명, 청구 ${hist.length}건)`);return}
       throw new Error("연결")}
-    catch(e){ghLast=e.message;ghSay({열쇠:"GitHub 토큰이 틀렸거나 기간이 끝났어요. 새 토큰을 넣어 주세요.",저장소:"저장소를 못 찾았어요. 저장소 이름과 토큰 권한을 확인해 주세요.",비번:"비밀번호가 달라요. 다른 기기에서 쓴 비밀번호와 똑같이 넣어 주세요. (서버 내용은 건드리지 않았어요)"}[e.message]||"지금은 연결이 안 돼요. 이 기기에는 그대로 저장돼 있고, 연결되면 다시 맞춰요.")}})();
+    catch(e){ghLast=e.message;ghSay({열쇠:"GitHub 토큰이 틀렸거나 기간이 끝났어요. 새 토큰을 넣어 주세요.",저장소:`저장소를 못 찾았어요 (${ghWhy}). 저장소 이름과 토큰 권한을 확인해 주세요.`,비번:"비밀번호가 달라요. 다른 기기에서 쓴 비밀번호와 똑같이 넣어 주세요. (서버 내용은 건드리지 않았어요)"}[e.message]||"지금은 연결이 안 돼요. 이 기기에는 그대로 저장돼 있고, 연결되면 다시 맞춰요.")}})();
   try{await ghBusy}finally{ghBusy=null;if(ghAgain){ghAgain=false;ghSync()}}}
 function ghApply(m){hist=m.claimHistory;customers=m.customers;
   for(const k of GH_KEYS)if(m[k]!==undefined)_localSet(k,m[k]);
@@ -2311,7 +2311,7 @@ const ghSoon=()=>{clearTimeout(ghTimer);ghTimer=setTimeout(ghSync,2500)};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ghCfg())ghSync()});
 setInterval(()=>{if(!document.hidden&&ghCfg())ghSync()},60000);
 // 비밀번호로 잠근 토큰. 이게 있으면 비밀번호만 넣으면 됨 (잠겨 있어서 앱 주소가 공개돼도 못 씀)
-const GH_KEY="";
+const GH_KEY="{\"v\":1,\"salt\":\"dWhRE18RVPvzDw3/YfLvMQ==\",\"iv\":\"FtBtigIOM1imSUGp\",\"ct\":\"fDU0CgVS/dw/I6v1qJaFkaINT3TWUQiqJOYj3hinQ/13j0zB5nbrScaC1EgoIaQAgfDOxH7yiYbXeh/VE46b2g5sGO2ByFOteOJDxSrUcnIxn3v2/u+zTZyXiD0KV3n7BeRffTm067Dr7rKDPSL4\"}";
 $("ghOn").onclick=async()=>{const repo=$("ghRepo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/$/,""),pw=$("ghPw").value;let tok=$("ghTok").value.trim();
   if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){ghSay("저장소는 '아이디/저장소이름' 모양으로 써 주세요. 예: xpowq14-collab/claim-data");return}
   if(pw.length<8){ghSay("비밀번호는 8글자 이상으로 해 주세요.");return}
