@@ -1036,7 +1036,11 @@ function docScan(c){const W=c.width,H=c.height,sm=document.createElement("canvas
   for(let i=0;i<w*h;i++)d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=B[i];sg.putImageData(d,0,0);
   const bg=document.createElement("canvas");bg.width=W;bg.height=H;const bgg=bg.getContext("2d");bgg.filter="blur(12px)";bgg.drawImage(sm,0,0,W,H);
   const bd=bgg.getImageData(0,0,W,H).data,g=c.getContext("2d"),id=g.getImageData(0,0,W,H),p=id.data;
-  for(let i=0;i<p.length;i+=4){const r=p[i]/Math.max(bd[i],1),v=r>=.9?255:r<=.55?0:(r-.55)/.35*255;p[i]=p[i+1]=p[i+2]=v}g.putImageData(id,0,0);return c}
+  for(let i=0;i<p.length;i+=4){const r=p[i]/Math.max(bd[i],1),v=r>=.9?255:r<=.55?0:(r-.55)/.35*255;p[i]=p[i+1]=p[i+2]=v}
+  // 글씨는 가늘어서 한 칸(32px)의 70% 넘게 까만 곳은 책상·손 같은 배경 → 흰색으로
+  const K=32;for(let by=0;by<H;by+=K)for(let bx=0;bx<W;bx+=K){let n=0,dk=0;for(let y=by;y<Math.min(H,by+K);y+=2)for(let x=bx;x<Math.min(W,bx+K);x+=2){n++;if(p[(y*W+x)*4]<128)dk++}
+    if(dk>n*.7)for(let y=by;y<Math.min(H,by+K);y++)for(let x=bx;x<Math.min(W,bx+K);x++){const j=(y*W+x)*4;p[j]=p[j+1]=p[j+2]=255}}
+  g.putImageData(id,0,0);return c}
 // ── 청구서 양식 (한번에 청구서 PDF). PDF 안의 입력칸 이름(피이름·수이름 등)이 모든 보험사 쪽에 같이 들어 있어서,
 //    값을 한 번 정하면 고른 보험사 쪽에 전부 들어감. 양식은 이 휴대폰(IndexedDB)에 저장, 새 버전은 다시 넣으면 교체.
 const TPL_MAP0={3:"3-6",2:"7-11",1:"12-17",14:"18-22",4:"23-26",5:"27-29",15:"30-34",9:"35-40",13:"41-45",6:"46-50",8:"51-54",12:"55-59",16:"60-65",7:"66-69",21:"70-73",
