@@ -2147,7 +2147,7 @@ $("talkReset").onclick=()=>{if(confirm("고친 대본을 모두 처음 내용으
 
 
 // ── 백업 저장·불러오기 (파일은 사용자 휴대폰에만. 서버로 안 보냄)
-const BK_KEYS=["claimHistory","customers","agentName","agentPhone","tplMap","lastInsurer"];
+const BK_KEYS=["claimHistory","customers","agentName","agentPhone","tplMap","lastInsurer","covers"];
 const bkSay=t=>{$("backupMsg").textContent=t};
 $("backupSave").onclick=async()=>{
   if(!downloads){bkSay("이 화면에서는 파일 저장을 쓸 수 없어요. 휴대폰 Claude 앱이나 claude.ai에서 이 페이지를 열어 주세요.");return}
@@ -2161,7 +2161,8 @@ function mergeBackup(d){const byId=(a,b,k)=>{const m=new Map(a.map(x=>[x[k],x]))
   hist=byId(hist,d.claimHistory,"id").sort((a,b)=>b.at-a.at);mergeCusts(d.customers);
   store.set("claimHistory",hist);store.set("customers",customers);
   for(const k of["agentName","agentPhone","lastInsurer"])if(d[k]&&!store.get(k,""))store.set(k,d[k]);
-  if(d.tplMap)store.set("tplMap",{...d.tplMap,...store.get("tplMap",{})});  return[hist.length-h0,customers.length-c0]}
+  if(d.tplMap)store.set("tplMap",{...d.tplMap,...store.get("tplMap",{})});
+  if(d.covers)store.set("covers",{...d.covers,...store.get("covers",{})});  return[hist.length-h0,customers.length-c0]}
 $("backupLoad").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
   let d;try{d=JSON.parse(await f.text())}catch{d=null}
   if(!d||d.app!=="claim-backup"){bkSay("이 파일은 청구서 백업 파일이 아니에요. '보험금청구_백업_날짜.json' 파일을 골라 주세요.");return}
