@@ -1002,7 +1002,7 @@ async function drawPages(){await document.fonts.ready;
   return pages}
 async function photoPage(file){const bmp=await createImageBitmap(file);const land=bmp.width>bmp.height;const[c,g]=blank();
   const iw=land?bmp.height:bmp.width,ih=land?bmp.width:bmp.height,s=Math.min((W-80)/iw,(H-80)/ih),dw=iw*s,dh=ih*s;
-  g.save();g.translate(W/2,H/2);if(land)g.rotate(Math.PI/2);g.filter="grayscale(1) contrast(1.25) brightness(1.05)"; // 팩스는 흑백: 회색으로 바꾸면 글씨는 또렷, 용량은 작게const w=land?dh:dw,h=land?dw:dh;g.drawImage(bmp,-w/2,-h/2,w,h);g.restore();bmp.close&&bmp.close();return c}
+  g.save();g.translate(W/2,H/2);if(land)g.rotate(Math.PI/2);g.filter="grayscale(1) contrast(1.25) brightness(1.05)";/* 팩스는 흑백: 회색으로 바꾸면 글씨는 또렷, 용량은 작게 */const w=land?dh:dw,h=land?dw:dh;g.drawImage(bmp,-w/2,-h/2,w,h);g.restore();bmp.close&&bmp.close();return c}
 // ── 청구서 양식 (한번에 청구서 PDF). PDF 안의 입력칸 이름(피이름·수이름 등)이 모든 보험사 쪽에 같이 들어 있어서,
 //    값을 한 번 정하면 고른 보험사 쪽에 전부 들어감. 양식은 이 휴대폰(IndexedDB)에 저장, 새 버전은 다시 넣으면 교체.
 const TPL_MAP0={3:"3-6",2:"7-11",1:"12-17",14:"18-22",4:"23-26",5:"27-29",15:"30-34",9:"35-40",13:"41-45",6:"46-50",8:"51-54",12:"55-59",16:"60-65",7:"66-69",21:"70-73",
