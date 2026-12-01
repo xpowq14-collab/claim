@@ -621,11 +621,11 @@ try{applyTheme(JSON.parse(localStorage.getItem("uiTheme")))}catch{}</script>
     <p class="note">고객·청구내역·보장분석을 내 GitHub 비공개 저장소에 <b>내 비밀번호로 잠가서</b> 올려요. 컴퓨터와 핸드폰에 똑같이 켜 두면 서로 자동으로 맞춰져요. 비밀번호를 잊으면 서버 내용은 못 열어요(각 기기 내용은 남아 있어요).</p>
     <div id="ghForm" style="display:grid;gap:8px;margin-top:10px">
       <label class="f">저장소 (아이디/이름)<input id="ghRepo" value="xpowq14-collab/claim-data" autocomplete="off"></label>
-      <label class="f">GitHub 토큰<input id="ghTok" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+      <label class="f" id="ghTokRow">GitHub 토큰<input id="ghTok" type="password" autocomplete="off" placeholder="github_pat_…"></label>
       <label class="f">잠금 비밀번호 (모든 기기에 똑같이)<input id="ghPw" type="password" autocomplete="new-password"></label>
       <button class="btn small primary" type="button" id="ghOn">자동 맞춤 켜기</button>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn small primary" type="button" id="ghRestore" hidden>예전 내용 되살리기</button><button class="btn small" type="button" id="ghOff" hidden>이 기기에서 끄기</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn small primary" type="button" id="ghRestore" hidden>예전 내용 되살리기</button><button class="btn small" type="button" id="ghKeyOut" hidden>핸드폰용 잠긴 열쇠 저장</button><button class="btn small" type="button" id="ghOff" hidden>이 기기에서 끄기</button></div>
     <p class="note" id="ghMsg" role="status" style="margin-top:8px"></p>
   </section>
 </div>
@@ -2310,12 +2310,20 @@ const ghSoon=()=>{clearTimeout(ghTimer);ghTimer=setTimeout(ghSync,2500)};
 {const prev=store.set;store.set=(k,v)=>{prev(k,v);if(GH_KEYS.includes(k)&&ghCfg())ghSoon()}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ghCfg())ghSync()});
 setInterval(()=>{if(!document.hidden&&ghCfg())ghSync()},60000);
-$("ghOn").onclick=async()=>{const repo=$("ghRepo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/$/,""),tok=$("ghTok").value.trim(),pw=$("ghPw").value;
+// 비밀번호로 잠근 토큰. 이게 있으면 비밀번호만 넣으면 됨 (잠겨 있어서 앱 주소가 공개돼도 못 씀)
+const GH_KEY="";
+$("ghOn").onclick=async()=>{const repo=$("ghRepo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/$/,""),pw=$("ghPw").value;let tok=$("ghTok").value.trim();
   if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){ghSay("저장소는 '아이디/저장소이름' 모양으로 써 주세요. 예: xpowq14-collab/claim-data");return}
-  if(!tok){ghSay("GitHub 토큰을 넣어 주세요.");return}if(pw.length<8){ghSay("비밀번호는 8글자 이상으로 해 주세요.");return}
+  if(pw.length<8){ghSay("비밀번호는 8글자 이상으로 해 주세요.");return}
+  if(!tok&&GH_KEY)try{tok=await ghOpen(GH_KEY,pw)}catch{ghSay("비밀번호가 달라요. 컴퓨터에서 쓴 비밀번호와 똑같이 넣어 주세요.");return}
+  if(!tok){ghSay("GitHub 토큰을 넣어 주세요.");return}
   _localSet("ghSync",{repo,tok,pw});$("ghTok").value="";$("ghPw").value="";ghSay("맞추는 중…");await ghSync();ghUi()};
 $("ghOff").onclick=()=>{localStorage.removeItem("ghSync");ghSay("이 기기에서 자동 맞춤을 껐어요. 이 기기 내용은 그대로 있어요.");ghUi()};
-function ghUi(){const c=ghCfg();$("ghForm").hidden=!!c;$("ghOff").hidden=!c;$("ghRestore").hidden=!c;if(c)$("ghRepo").value=c.repo}
+// 토큰을 비밀번호로 잠가 파일로 저장 → Claude가 앱에 넣어 줌 (토큰 원문은 파일에 안 들어감)
+$("ghKeyOut").onclick=async()=>{const c=ghCfg();if(!c)return;
+  try{await downloads.save({filename:"청구기_잠긴열쇠.txt",data:new Blob([await ghLock(c.tok,c.pw)],{type:"text/plain"})});ghSay("잠긴 열쇠를 다운로드 폴더에 저장했어요. Claude에게 '저장했어'라고 알려 주세요.")}
+  catch{ghSay("저장하지 못했어요. 다시 눌러 주세요.")}};
+function ghUi(){const c=ghCfg();$("ghForm").hidden=!!c;$("ghOff").hidden=!c;$("ghRestore").hidden=!c;$("ghKeyOut").hidden=!c||!!GH_KEY;$("ghTokRow").hidden=!!GH_KEY;if(c)$("ghRepo").value=c.repo}
 ghUi();if(ghCfg()){ghSay("맞추는 중…");ghSync()}else ghSay("아직 꺼져 있어요.");
 applyInsurer();
 // 고객 합치기: 주민번호가 같으면 같은 사람, 주민번호가 한쪽에 없으면 이름(+전화)로 맞춤. 빈 칸만 채우고 기존 값은 안 바꿈
