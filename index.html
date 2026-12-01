@@ -2262,7 +2262,7 @@ const ghCfg=()=>store.get("ghSync",null);
 const ghApi=(c,path,opt={})=>fetch(`https://api.github.com/repos/${c.repo}/contents/${path}`,{cache:"no-store",...opt,headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json",...(opt.headers||{})}});
 // data.enc 한 버전 읽기 (ref 없으면 최신). 1MB 넘으면 내용이 비어 와서 blob으로 다시 받음
 async function ghRead(c,ref){const r=await ghApi(c,"data.enc"+(ref?"?ref="+ref:""));
-  if(r.status===404){const t=await ghApi(c,"");if(t.status===401)throw new Error("열쇠");if(!t.ok)throw new Error("저장소");return null}
+  if(r.status===404){const t=await fetch(`https://api.github.com/repos/${c.repo}`,{cache:"no-store",headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json"}});if(t.status===401)throw new Error("열쇠");if(!t.ok)throw new Error("저장소");return null}
   if(r.status===401)throw new Error("열쇠");if(!r.ok)throw new Error("연결");const j=await r.json();let b=j.content;
   if(!b){const g=await fetch(`https://api.github.com/repos/${c.repo}/git/blobs/${j.sha}`,{cache:"no-store",headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json"}});if(!g.ok)throw new Error("연결");b=(await g.json()).content}
   return{sha:j.sha,text:new TextDecoder().decode(unb64(b.replace(/\s/g,"")))}}
