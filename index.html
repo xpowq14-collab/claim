@@ -172,6 +172,19 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .ctotal{font-size:18px;font-weight:700}.ctotal small{font-size:13px;font-weight:400;color:var(--muted,#6b7280);margin-left:6px}
 @media (max-width:760px){.crow{grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;padding:8px 10px}.crow.head,.crow .rr,.crow .memoT{display:none}.crow b{cursor:pointer}}
 .grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.hc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px 10px;display:flex;flex-direction:column;gap:2px}
+.hc-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}.hc-top .logo{flex:none;width:auto;height:20px;display:block}.hc-top .logo img{height:18px;width:auto;max-width:70px}.hc-top b{font-size:17px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hc-top .pill{flex:none;white-space:nowrap}.hc-ago{margin-left:auto;flex:none;white-space:nowrap;font-size:12px;color:var(--muted)}
+.hc-row{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:8px 0;font:inherit;font-size:14px;color:inherit;text-align:left;cursor:pointer}
+.hc-row .ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;flex:none}.hc-row .chev{margin-left:auto;color:var(--muted);transition:transform .2s}.hc-row[aria-expanded=true] .chev{transform:rotate(180deg)}
+.ic.u{background:#f3e8ff}.ic.f{background:#e8efff}.ic.a{background:#ede9fe}
+.hc-files{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;padding:4px 0 8px}.hc-files img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:zoom-in}
+.hc-agree{font-size:13px;color:var(--muted);padding:0 0 8px 34px}
+.hc-foot{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);margin-top:6px;padding-top:8px;position:relative}
+.hc-foot .pv{background:none;border:0;font:inherit;font-size:13px;font-weight:600;color:inherit;cursor:pointer;padding:6px 0}
+.hc-more{margin-left:auto;background:none;border:0;font-size:20px;line-height:1;letter-spacing:1px;padding:4px 8px;cursor:pointer;color:inherit;border-radius:8px}
+.hc-menu{position:absolute;right:0;bottom:40px;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px;min-width:130px;display:flex;flex-direction:column}
+.hc-menu[hidden]{display:none}
+.hc-menu button{background:none;border:0;font:inherit;font-size:14px;text-align:left;padding:10px 12px;border-radius:8px;cursor:pointer;color:inherit}.hc-menu button:hover{background:var(--line)}.hc-menu .del{color:#d92d20}
 .mini{display:flex;flex-direction:column}.mini>*{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
 .mini>*:first-child{border-top:0}.mini small{color:var(--muted);font-variant-numeric:tabular-nums}
 .mini button{font:inherit;background:none;border:0;color:inherit;cursor:pointer;text-align:left;padding:0}
@@ -432,7 +445,7 @@ try{applyTheme(JSON.parse(localStorage.getItem("uiTheme")))}catch{}</script>
     <h2>첨부서류</h2>
     <p class="note" id="docHint">진단서 또는 소견서, 진료비 영수증, 진료비 세부내역서, (새 계좌면) 통장 사본</p>
     <div class="row">
-      <label class="btn pick">사진 고르기<input type="file" id="files" accept="image/*" multiple aria-label="사진 고르기"></label>
+      <label class="btn pick">사진 고르기<input type="file" id="files" accept="image/*,application/pdf,.pdf" multiple aria-label="사진·PDF 고르기"></label>
       <label class="btn pick">카메라로 찍기<input type="file" id="filesCam" accept="image/*" capture="environment" aria-label="카메라로 찍기"></label>
     </div>
     <div class="q" style="margin-top:10px">보험사가 여러 곳일 때 첨부서류 사진</div>
@@ -460,7 +473,7 @@ try{applyTheme(JSON.parse(localStorage.getItem("uiTheme")))}catch{}</script>
 
 <!-- ───────── 청구내역 ───────── -->
 <div class="wrap" id="v-hist" hidden>
-  <div><h1>청구내역</h1><p class="lead">이 휴대폰에서 만든 청구서 기록이에요. 주민번호와 서류 사진은 남기지 않아요.</p></div>
+  <div><h1>청구내역</h1><p class="lead">컴퓨터와 핸드폰에서 같이 보여요. 첨부서류는 30일이 지나면 자동으로 지워져요.</p></div>
   <p class="note" id="syncMsg" role="status">자동 맞춤 확인 중…</p>
   <div class="counts" id="histCounts"></div>
   <input type="search" id="histSearch" placeholder="고객 이름이나 보험사로 찾기" aria-label="청구내역 찾기">
@@ -947,9 +960,17 @@ document.querySelectorAll("[data-clear]").forEach(b=>b.onclick=()=>pads[b.datase
 // ── 첨부
 let files=[];
 let pasteN=0;
-function addFiles(list){const all=[...list],imgs=all.filter(f=>f.type.startsWith("image/"));
+async function pdfToImgs(f){const lib=await pdfjs(),doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,out=[];
+  for(let i=1;i<=Math.min(doc.numPages,60);i++){const p=await doc.getPage(i),v0=p.getViewport({scale:1}),v=p.getViewport({scale:Math.min(3,1654/Math.min(v0.width,v0.height))}),c=document.createElement("canvas");
+    c.width=v.width;c.height=v.height;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);await p.render({canvasContext:g,viewport:v}).promise;
+    out.push(new File([await new Promise(r=>c.toBlob(r,"image/jpeg",.85))],f.name.replace(/\.pdf$/i,"")+`_${i}.jpg`,{type:"image/jpeg"}));c.width=0}
+  return out}
+async function addFiles(list){const all=[...list],pdfs=all.filter(f=>f.type==="application/pdf"||/\.pdf$/i.test(f.name));
+  if(pdfs.length){say("PDF를 사진으로 바꾸는 중…","ok");for(const p of pdfs){try{files.push(...await pdfToImgs(p))}catch{say(`"${p.name}" PDF를 열지 못했어요.`,"err")}}renderThumbs()}
+  addImgs(all.filter(f=>!pdfs.includes(f)))}
+function addImgs(all){const imgs=all.filter(f=>f.type.startsWith("image/"));
   files.push(...imgs.map(f=>f.name&&f.name!=="image.png"?f:new File([f],`붙여넣은사진_${++pasteN}.${(f.type.split("/")[1]||"png").replace("jpeg","jpg")}`,{type:f.type})));
-  if(all.length>imgs.length)say("사진(JPG·PNG 등)만 넣을 수 있어요. PDF나 다른 파일은 빼고 넣었어요.","warn");
+  if(all.length>imgs.length)say("사진과 PDF만 넣을 수 있어요. 다른 파일은 빼고 넣었어요.","warn");
   if(imgs.length){renderThumbs();$("attachSec").scrollIntoView({behavior:"smooth",block:"nearest"})}}
 ["files","filesCam"].forEach(id=>$(id).addEventListener("change",e=>{addFiles(e.target.files);e.target.value=""}));
 // 붙여넣기: 화면 어디서든 사진이 들어오면 첨부로 (글자 붙여넣기는 그대로 둠)
@@ -1292,7 +1313,9 @@ $("printBtn").onclick=async()=>{const btn=$("printBtn");btn.disabled=true;btn.te
 
 // ── 청구내역 (이 휴대폰에만. 주민번호·사진 없음)
 let hist=store.get("claimHistory",[]);
-function addHistory(h){hist=hist.filter(x=>x.grp!=="draft");hist.unshift({...h,at:Date.now(),sent:true,st:"done",id:Math.random().toString(36).slice(2)});store.set("claimHistory",hist);
+function addHistory(h){hist=hist.filter(x=>!(x.grp==="draft"&&(!x.did||x.did===curDraft)));
+  if(files.length){if(!curDraft)curDraft=newId();if(addHistory.done!==curDraft){addHistory.done=curDraft;const sn=draftSnap();delete sn.sig;docPut(curDraft,sn)}} // 보낸 기록은 서명 빼고 보관
+  hist.unshift({...h,at:Date.now(),sent:true,st:"done",id:Math.random().toString(36).slice(2),doc:files.length?curDraft:null,docAt:Date.now(),nf:files.length});store.set("claimHistory",hist);
   // 재청구 때 그대로 불러오도록 이번 청구서 내용을 고객별로 저장 (서명·사진은 저장 안 함)
   const k=$("rrn").value.trim()||h.name;if(k){const sn=draftSnap();delete sn.sig;delete sn.files;const m=store.get("lastClaims",{});m[k]=sn;store.set("lastClaims",m)}}
 // 상태: 출력완료(done) / 임시저장(draft). 예전 기록은 오픈아레나 '임시저장'만 임시저장으로 봄
@@ -1303,32 +1326,90 @@ console.assert(dayOf(new Date(2026,0,5,23,59).getTime())===new Date(2026,0,5,23,
 function histGroups(list=hist){const m=new Map();
   for(const h of list){const k=h.grp==="draft"?"draft":h.name+"|"+dayOf(h.at);if(!m.has(k))m.set(k,{key:k,name:h.name,at:h.at,items:[]});const g=m.get(k);g.items.push(h);if(h.at>g.at)g.at=h.at}
   const gs=[...m.values()];gs.forEach(g=>{g.st=g.items.some(h=>hSt(h)==="draft")?"draft":"done"});return gs.sort((a,b)=>b.at-a.at)}
-const histOpen=new Set();
+// ── 첨부서류 보관: 이 기기(IndexedDB) + 내 GitHub 저장소(docs/번호.enc, 비밀번호로 잠금). 30일 지나면 지움
+const DOC_DAYS=30;let curDraft=null;
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const packMemo=new WeakMap();
+async function packFile(f){const bm=await createImageBitmap(f),k=Math.min(1,2000/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+  const g=c.getContext("2d");g.filter="grayscale(1)";g.drawImage(bm,0,0,c.width,c.height);bm.close&&bm.close();const b=await new Promise(r=>c.toBlob(r,"image/jpeg",.6));c.width=0;
+  return new File([b],(f.name||"서류").replace(/\.\w+$/,"")+".jpg",{type:"image/jpeg"})}
+const toUrl=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});
+const fromUrl=(u,n)=>{const[h,d]=u.split(","),bin=atob(d),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new File([a],n,{type:h.slice(5).split(";")[0]})};
+async function docPut(id,snap){const fl=[];for(const f of snap.files||[]){let p=packMemo.get(f);if(!p){try{p=await packFile(f)}catch{continue}packMemo.set(f,p);packMemo.set(p,p)}fl.push(p)}
+  const rec={...snap,files:fl,did:id};await idb("readwrite",s=>s.put(rec,"doc_"+id)).catch(()=>{});
+  const pend=new Set(store.get("docPend",[]));pend.add(id);store.set("docPend",[...pend]);await docUp(id,rec)}
+async function docUp(id,rec){const c=ghCfg();if(!c||!rec)return;
+  try{const body={...rec,files:await Promise.all(rec.files.map(toUrl)),names:rec.files.map(f=>f.name)},path="docs/"+id+".enc";
+    let sha;const g=await ghApi(c,path);if(g.ok)sha=(await g.json()).sha;
+    const r=await ghApi(c,path,{method:"PUT",body:JSON.stringify({message:"doc",content:btoa(await ghLock(body,c.pw)),...(sha?{sha}:{})})});
+    if(r.ok)store.set("docPend",store.get("docPend",[]).filter(x=>x!==id))}catch{}}
+let docRetrying=false;
+async function docRetry(){if(docRetrying)return;docRetrying=true;try{docPurge();for(const id of store.get("docPend",[]))await docUp(id,await idb("readonly",s=>s.get("doc_"+id)).catch(()=>null))}finally{docRetrying=false}}
+async function docGet(id){if(!id)return null;const r=await idb("readonly",s=>s.get("doc_"+id)).catch(()=>null);if(r)return r;const c=ghCfg();if(!c)return null;
+  try{const f=await ghRead(c,null,"docs/"+id+".enc");if(!f)return null;const o=await ghOpen(f.text,c.pw);
+    o.files=(o.files||[]).map((u,i)=>fromUrl(u,(o.names||[])[i]||`서류${i+1}.jpg`));o.files.forEach(p=>packMemo.set(p,p));delete o.names;
+    await idb("readwrite",s=>s.put(o,"doc_"+id)).catch(()=>{});return o}catch{return null}}
+async function docDel(id){if(!id)return;await idb("readwrite",s=>s.delete("doc_"+id)).catch(()=>{});store.set("docPend",store.get("docPend",[]).filter(x=>x!==id));const c=ghCfg();if(!c)return;
+  try{const p="docs/"+id+".enc",g=await ghApi(c,p);if(!g.ok)return;const{sha}=await g.json();await ghApi(c,p,{method:"DELETE",body:JSON.stringify({message:"del",sha})})}catch{}}
+function docPurge(){const lim=Date.now()-DOC_DAYS*864e5,old=new Set(),keep=new Set();
+  for(const h of hist)if(h.doc)(h.grp!=="draft"&&(h.docAt||h.at)<lim?old:keep).add(h.doc);
+  const gone=[...old].filter(d=>!keep.has(d));if(!gone.length)return;
+  hist.forEach(h=>{if(gone.includes(h.doc)){h.doc=null;h.docGone=true}});store.set("claimHistory",hist);gone.forEach(docDel)}
+setTimeout(docRetry,8000);
+
+// ── 청구내역: 보험사마다 카드 하나 (오픈아레나처럼). 첨부파일·동의서는 눌러서 펼침, [⋯]에 재청구·삭제
+const ago=t=>{const s=(Date.now()-t)/1e3;return s<60?"방금":s<3600?Math.floor(s/60)+"분 전":s<86400?Math.floor(s/3600)+"시간 전":s<86400*30?Math.floor(s/86400)+"일 전":dayOf(t)};
+console.assert(ago(Date.now()-864e5-1000)==="1일 전"&&ago(Date.now())==="방금","몇 일 전");
+let histLim=60;
+document.addEventListener("click",e=>{if(!e.target.closest(".hc-foot"))document.querySelectorAll(".hc-menu").forEach(m=>m.hidden=true)});
+async function loadRec(h,mode){ // mode: go(이어서 작성) / again(재청구) / pv(미리보기)
+  if(dirty&&!confirm("지금 쓰던 청구서가 지워져요. 불러올까요?"))return;
+  say("불러오는 중…","ok");
+  let d=null;if(mode==="go"){const loc=await idb("readonly",s=>s.get(DRAFT)).catch(()=>null);if(loc&&loc.did===h.did)d=loc}
+  if(!d)d=await docGet(h.doc);
+  if(!d){if(mode==="go"){say("임시저장 내용을 못 받았어요. 저장한 기기에서 인터넷이 연결된 채로 [임시저장]을 다시 눌러 주세요.","err");return}
+    const c=customers.find(x=>x.cid===h.cid)||customers.find(x=>x.name===h.name);if(c){startClaim(c);return}
+    tab("form");if(h.insurerId){$("insurer").value=h.insurerId;applyInsurer()}$("name").value=h.name;say(h.docGone?"30일이 지나 첨부서류는 지워졌어요. 이름만 채웠어요.":"저장된 내용이 없어서 이름만 채웠어요.","warn");return}
+  if(mode!=="go")d={...d,ins:h.insurerId||d.ins,extra:[],did:null};
+  tab("form");draftLoad(d);if(mode!=="go")for(const p of Object.values(pads))p.clear();
+  if(mode==="pv"){$("previewBtn").click();return}
+  say(mode==="go"?"임시저장한 청구서를 불러왔어요. 확인하고 [일괄 PDF 만들기]를 누르세요.":"지난 청구 내용을 불러왔어요. 날짜·서류를 확인하고 서명만 다시 해 주세요.","ok")}
+function delRec(h){const ids=h.grp==="draft"?hist.filter(x=>x.grp==="draft"&&x.did===h.did):[h];const set=new Set(ids);hist=hist.filter(x=>!set.has(x));store.set("claimHistory",hist);
+  if(h.doc&&!hist.some(x=>x.doc===h.doc))docDel(h.doc);
+  if(h.grp==="draft")idb("readonly",s=>s.get(DRAFT)).then(d=>{if(d&&d.did===h.did){$("draftBox").hidden=true;idb("readwrite",s=>s.delete(DRAFT))}}).catch(()=>{});
+  renderHist()}
 function renderHist(){const q=$("histSearch").value.trim();
-  const all=histGroups(),gs=all.filter(g=>!q||g.name.includes(q)||g.items.some(h=>h.insurer.includes(q)));
-  const nd=all.filter(g=>g.st==="draft").length;
-  $("histCounts").innerHTML=`<span>전체 ${all.length}건</span><span>출력완료 ${all.length-nd}</span><span>임시저장 ${nd}</span>`;
-  $("histList").innerHTML=gs.length?"":`<div class="card"><p class="note">${q?"찾는 기록이 없어요.":"아직 기록이 없어요. 청구서를 만들거나 출력하면 여기에 쌓여요."}</p></div>`;
-  for(const g of gs){const d=document.createElement("div");d.className="card";d.style.gap="8px";const open=histOpen.has(g.key);
-    d.innerHTML=`<div class="item" style="cursor:pointer"><div><b></b> <span class="note"></span></div><span class="pill ${g.st==="done"?"sent":"wait"}">${g.st==="done"?"출력완료":"임시저장"}</span>
-      <div class="meta"></div><span class="note">${open?"접기 ▲":"보험사 보기 ▼"}</span></div><div class="ins"${open?"":" hidden"}></div>`;
-    d.querySelector("b").textContent=g.name;d.querySelector(".note").textContent=`보험사 ${g.items.length}곳`;
-    d.querySelector(".meta").textContent=dayOf(g.at)+" · "+g.items.map(h=>h.insurer).join(", ");
-    d.querySelector(".item").onclick=()=>{open?histOpen.delete(g.key):histOpen.add(g.key);renderHist()};
-    if(open){const box=d.querySelector(".ins");box.className="mini";
-      for(const h of g.items){const r=document.createElement("div");r.innerHTML=`<span><b></b> <small></small></span><button class="btn small del" type="button">빼기</button>`;
-        r.querySelector("b").textContent=h.insurer;r.querySelector("small").textContent=[h.kind,h.date&&h.date!=="-"?"사고일 "+h.date:"",h.pages&&h.pages!=="-"?h.pages+"장":"",h.fax?"팩스 "+h.fax:""].filter(Boolean).join(" · ");
-        const del=r.querySelector(".del");del.onclick=()=>{if(del.dataset.armed){hist=hist.filter(x=>x!==h);store.set("claimHistory",hist);renderHist()}else{del.dataset.armed=1;del.textContent="한 번 더"}};box.append(r)}
-      const bt=document.createElement("div");bt.className="lk";bt.style.borderTop="0";
-      bt.innerHTML=(g.key==="draft"?`<button type="button" class="go" style="background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700">이어서 작성</button>`:"")+
-        `<button type="button" class="again">이 고객으로 새 청구</button><button type="button" class="tg">${g.st==="done"?"임시저장으로 바꾸기":"출력완료로 바꾸기"}</button><button type="button" class="da">이 묶음 지우기</button>`;
-      box.append(bt);
-      const go=bt.querySelector(".go");if(go)go.onclick=()=>{tab("form");$("draftGo").click()};
-      bt.querySelector(".again").onclick=()=>{const h=g.items[0],c=customers.find(x=>x.cid===h.cid)||customers.find(x=>x.name===h.name);
-        if(c){startClaim(c);return}tab("form");if(h.insurerId){$("insurer").value=h.insurerId;applyInsurer()}$("name").value=h.name;say(c?`${h.name} 고객 정보를 채웠어요. 사고 내용과 서명, 서류만 새로 넣으면 돼요.`:"저장된 고객 정보가 없어서 이름만 채웠어요.",c?"ok":"warn")};
-      bt.querySelector(".tg").onclick=()=>{const st=g.st==="done"?"draft":"done";g.items.forEach(h=>{h.st=st;h.sent=st==="done"});store.set("claimHistory",hist);renderHist()};
-      const da=bt.querySelector(".da");da.onclick=()=>{if(da.dataset.armed){const set=new Set(g.items);hist=hist.filter(x=>!set.has(x));store.set("claimHistory",hist);if(g.key==="draft")draftClear();renderHist()}else{da.dataset.armed=1;da.textContent="한 번 더 누르면 지워요"}}}
-    $("histList").append(d)}}
+  const seenDraft=new Set(),all=hist.filter(h=>h.grp!=="draft"||!seenDraft.has(h.did||"old")&&seenDraft.add(h.did||"old")); // 임시저장은 한 건에 카드 하나
+  const list=all.filter(h=>!q||(h.name||"").includes(q)||(h.insurer||"").includes(q)).sort((a,b)=>(a.grp==="draft"?0:1)-(b.grp==="draft"?0:1)||b.at-a.at);
+  const nd=all.filter(h=>h.grp==="draft").length;
+  $("histCounts").innerHTML=`<span>전체 ${all.length}건</span><span>발송완료 ${all.length-nd}</span><span>임시저장 ${nd}</span>`;
+  const box=$("histList");box.innerHTML=list.length?"":`<div class="card"><p class="note">${q?"찾는 기록이 없어요.":"아직 기록이 없어요. 청구서를 보내거나 임시저장하면 여기에 쌓여요."}</p></div>`;
+  for(const h of list.slice(0,histLim)){const dr=h.grp==="draft",c=INSURERS.find(x=>x.id===h.insurerId)||{n:h.insurer||"보험사",id:0},d=document.createElement("div");d.className="hc";
+    const insN=dr?hist.filter(x=>x.grp==="draft"&&(x.did||"old")===(h.did||"old")).map(x=>x.insurer):[h.insurer];
+    d.innerHTML=`<div class="hc-top">${logoHtml(c)}<b></b><span class="pill ${dr?"wait":"sent"}">${dr?"임시저장":"발송완료"}</span><span class="hc-ago"></span></div>
+      <button type="button" class="hc-row nm" title="이 고객 기록만 보기"><span class="ic u">👤</span><span class="t"></span></button>
+      <button type="button" class="hc-row fl" aria-expanded="false"><span class="ic f">📎</span><span class="t"></span><span class="chev">⌄</span></button><div class="hc-files" hidden></div>
+      <button type="button" class="hc-row ag" aria-expanded="false"><span class="ic a">🛡</span><span>개인정보 동의서</span><span class="chev">⌄</span></button><div class="hc-agree" hidden></div>
+      <div class="hc-foot">${dr?`<button type="button" class="btn small primary go">이어서 작성</button>`:`<button type="button" class="pv">▤ 양식 미리보기</button>`}
+        <button type="button" class="hc-more" aria-label="더보기">⋯</button><div class="hc-menu" hidden>${dr?"":`<button type="button" class="re">↻ 재청구</button>`}<button type="button" class="del">🗑 삭제</button></div></div>`;
+    d.querySelector(".hc-top b").textContent=insN.join(" · ");d.querySelector(".hc-ago").textContent=ago(h.at);d.querySelector(".hc-ago").title=new Date(h.at).toLocaleString("ko-KR");
+    d.querySelector(".nm .t").textContent=(h.name||"이름 없음")+(h.kind?" · "+h.kind:"")+(h.date&&h.date!=="-"?" · 사고일 "+h.date:"");
+    d.querySelector(".nm").onclick=()=>{$("histSearch").value=h.name||"";histLim=60;renderHist();scrollTo({top:0,behavior:"smooth"})};
+    const fl=d.querySelector(".fl"),fb=d.querySelector(".hc-files");
+    fl.querySelector(".t").textContent=h.doc?`첨부파일 ${h.nf??"?"}건`:h.docGone?"첨부파일 (30일 지나 지웠어요)":"첨부파일 없음";
+    fl.onclick=async()=>{const open=fl.getAttribute("aria-expanded")!=="true";fl.setAttribute("aria-expanded",open);fb.hidden=!open;if(!open||fb.dataset.ok)return;
+      fb.textContent="불러오는 중…";const r=h.doc&&await docGet(h.doc);fb.textContent="";
+      if(!r||!r.files?.length){fb.textContent=h.docGone?"30일이 지나 지웠어요.":h.doc?"서류를 못 받았어요. 인터넷 연결을 확인해 주세요.":"첨부한 서류가 없어요.";return}
+      fb.dataset.ok=1;for(const f of r.files){const im=new Image(),u=URL.createObjectURL(f);im.src=u;im.alt=f.name;im.onclick=()=>window.open(u,"_blank");fb.append(im)}};
+    const ag=d.querySelector(".ag"),ab=d.querySelector(".hc-agree");ab.textContent=`필수 동의 ${AGREE.length}개 모두 동의 · ${dayOf(h.at)}`;
+    ag.onclick=()=>{const open=ag.getAttribute("aria-expanded")!=="true";ag.setAttribute("aria-expanded",open);ab.hidden=!open};
+    const go=d.querySelector(".go");if(go)go.onclick=()=>loadRec(h,"go");
+    const pv=d.querySelector(".pv");if(pv)pv.onclick=()=>loadRec(h,"pv");
+    const menu=d.querySelector(".hc-menu");d.querySelector(".hc-more").onclick=()=>{const was=menu.hidden;document.querySelectorAll(".hc-menu").forEach(m=>m.hidden=true);menu.hidden=!was};
+    const re=d.querySelector(".re");if(re)re.onclick=()=>{menu.hidden=true;loadRec(h,"again")};
+    const del=d.querySelector(".del");del.onclick=()=>{if(del.dataset.armed){delRec(h)}else{del.dataset.armed=1;del.textContent="한 번 더 누르면 지워요"}};
+    box.append(d)}
+  if(list.length>histLim){const b=document.createElement("button");b.className="btn";b.type="button";b.textContent=`더 보기 (${list.length-histLim}건)`;b.onclick=()=>{histLim+=60;renderHist()};box.append(b)}}
 $("histSearch").oninput=renderHist;
 
 // ── 고객 저장·자동 채우기 (이 휴대폰 브라우저에만 저장)
@@ -1368,7 +1449,7 @@ function freshForm(){document.querySelectorAll("#v-form input,#v-form select,#v-
     else if(el.tagName==="SELECT"){const o=[...el.options].find(o=>o.defaultSelected)||el.options[0];el.value=o?o.value:""}
     else el.value=el.defaultValue});
   $("date").value=new Date().toISOString().slice(0,10);
-  for(const p of Object.values(pads))p.clear();files=[];renderThumbs();custPhone="";extra=[];store.set("extraIns",extra);applyInsurer()}
+  for(const p of Object.values(pads))p.clear();files=[];renderThumbs();curDraft=null;custPhone="";extra=[];store.set("extraIns",extra);applyInsurer()}
 const setRadio=(n,v)=>{const r=[...document.querySelectorAll('input[name="'+n+'"]')].find(r=>r.value===v);if(r)r.checked=true};
 // 보험사 이름 비교 (현대해상화재=현대해상, 한화손보=한화손해보험, 생명/손해는 구분)
 const coKey=n=>(n||"").replace(/\s|주식회사|\(주\)/g,"").replace(/(손해보험|손보|화재해상|해상화재|화재|해상|생명보험|생명|라이프)$/,"").slice(0,4);
@@ -2299,7 +2380,7 @@ function ghMerge(L,R,B){const m={};
 const ghCfg=()=>store.get("ghSync",null);
 const ghApi=(c,path,opt={})=>fetch(`https://api.github.com/repos/${c.repo}/contents/${path}`,{cache:"no-store",...opt,headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json",...(opt.headers||{})}});
 // data.enc 한 버전 읽기 (ref 없으면 최신). 1MB 넘으면 내용이 비어 와서 blob으로 다시 받음
-async function ghRead(c,ref){const r=await ghApi(c,"data.enc"+(ref?"?ref="+ref:""));
+async function ghRead(c,ref,path="data.enc"){const r=await ghApi(c,path+(ref?"?ref="+ref:""));
   if(r.status===404){const t=await fetch(`https://api.github.com/repos/${c.repo}`,{cache:"no-store",headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json"}});if(t.status===401)throw new Error("열쇠");if(!t.ok){ghWhy=`${c.repo} → ${t.status}`;throw new Error("저장소")}return null}
   if(r.status===401)throw new Error("열쇠");if(!r.ok)throw new Error("연결");const j=await r.json();let b=j.content;
   if(!b){const g=await fetch(`https://api.github.com/repos/${c.repo}/git/blobs/${j.sha}`,{cache:"no-store",headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json"}});if(!g.ok)throw new Error("연결");b=(await g.json()).content}
@@ -2335,7 +2416,7 @@ async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
         const put=await ghApi(c,"data.enc",{method:"PUT",body:JSON.stringify({message:"sync",content:btoa(await ghLock(m,c.pw)),...(f?{sha:f.sha}:{})})});
         if(put.status===409||put.status===422)continue; // 그 사이 다른 기기가 먼저 씀 → 다시 받아서 합침
         if(!put.ok)throw new Error("연결")}
-      ghLast="ok";_localSet("ghBase",m);ghSay(`자동 맞춤 켜짐 · ${new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 맞춤 (고객 ${customers.length}명, 청구 ${hist.length}건)`);return}
+      ghLast="ok";_localSet("ghBase",m);setTimeout(docRetry,1000);ghSay(`자동 맞춤 켜짐 · ${new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 맞춤 (고객 ${customers.length}명, 청구 ${hist.length}건)`);return}
       throw new Error("연결")}
     catch(e){ghLast=e.message;ghSay({열쇠:"GitHub 토큰이 틀렸거나 기간이 끝났어요. 새 토큰을 넣어 주세요.",저장소:`저장소를 못 찾았어요 (${ghWhy}). 저장소 이름과 토큰 권한을 확인해 주세요.`,비번:"비밀번호가 달라요. 다른 기기에서 쓴 비밀번호와 똑같이 넣어 주세요. (서버 내용은 건드리지 않았어요)"}[e.message]||"지금은 연결이 안 돼요. 이 기기에는 그대로 저장돼 있고, 연결되면 다시 맞춰요.")}})();
   try{await ghBusy}finally{ghBusy=null;if(ghAgain){ghAgain=false;ghSync()}}}
@@ -2415,15 +2496,18 @@ function draftSnap(){const v={},ck={},rd={};
     if(el.type==="radio"){if(el.checked)rd[el.name]=el.value}else if(el.type==="checkbox"){if(el.id)ck[el.id]=el.checked}else if(el.id)v[el.id]=el.value});
   const sig={};for(const[k,p]of Object.entries(pads))if(p.signed)sig[k]=p.pending||p.cv.toDataURL();
   return{at:Date.now(),ins:+$("insurer").value,extra,v,ck,rd,sig,files:[...files]}}
-function draftHist(){const nm=$("name").value.trim();hist=hist.filter(x=>x.grp!=="draft");
-  if(nm){const ids=[+$("insurer").value,...extra];ids.forEach((id,i)=>{const c=INSURERS.find(x=>x.id===id);if(c)hist.unshift({id:"draft_"+i,grp:"draft",st:"draft",sent:false,name:nm,insurer:c.n,insurerId:c.id,kind:radio("kind")||"",date:$("date").value||"",pages:"",fax:"",at:Date.now()})})}
+function draftHist(){const nm=$("name").value.trim();hist=hist.filter(x=>!(x.grp==="draft"&&(!x.did||x.did===curDraft)));
+  if(nm){const ids=[+$("insurer").value,...extra];ids.forEach((id,i)=>{const c=INSURERS.find(x=>x.id===id);if(c)hist.unshift({id:"draft_"+curDraft+"_"+i,grp:"draft",did:curDraft,doc:curDraft,docAt:Date.now(),nf:files.length,st:"draft",sent:false,name:nm,insurer:c.n,insurerId:c.id,kind:radio("kind")||"",date:$("date").value||"",pages:"",fax:"",at:Date.now()})})}
   store.set("claimHistory",hist)}
 async function draftSave(quiet){
-  try{await idb("readwrite",s=>s.put({...draftSnap(),manual:true},DRAFT));dirty=false;draftHist();
+  if(!curDraft)curDraft=newId();
+  try{const sn=draftSnap();await idb("readwrite",s=>s.put({...sn,manual:true,did:curDraft},DRAFT));dirty=false;draftHist();docPut(curDraft,sn);
     if(!quiet)say("임시저장했어요. 다음에 이 페이지를 열면 맨 위 '이어서 작성'으로 불러올 수 있어요.","ok")}
   catch{if(!quiet)say("임시저장하지 못했어요. 휴대폰 저장 공간을 확인해 주세요.","err")}}
-function draftClear(){$("draftBox").hidden=true;if(hist.some(x=>x.grp==="draft")){hist=hist.filter(x=>x.grp!=="draft");store.set("claimHistory",hist)}return idb("readwrite",s=>s.delete(DRAFT)).catch(()=>{})}
-function draftLoad(d){$("insurer").value=d.ins;store.set("lastInsurer",d.ins);
+async function draftClear(){$("draftBox").hidden=true;const did=curDraft;curDraft=null;
+  if(hist.some(x=>x.grp==="draft"&&(!x.did||x.did===did))){hist=hist.filter(x=>!(x.grp==="draft"&&(!x.did||x.did===did)));store.set("claimHistory",hist)}
+  const d=await idb("readonly",s=>s.get(DRAFT)).catch(()=>null);if(!d||!d.did||d.did===did)return idb("readwrite",s=>s.delete(DRAFT)).catch(()=>{})} // 다른 임시저장은 남김
+function draftLoad(d){curDraft=d.did||null;$("insurer").value=d.ins;store.set("lastInsurer",d.ins);
   extra=(d.extra||[]).filter(id=>INSURERS.some(c=>c.id===id));store.set("extraIns",extra);applyInsurer();
   for(const[k,x]of Object.entries(d.v||{}))if($(k))$(k).value=x;
   for(const[k,x]of Object.entries(d.ck||{}))if($(k))$(k).checked=x;
@@ -2442,7 +2526,7 @@ document.addEventListener("pointerdown",e=>{if(e.target.closest?.(".sig"))dirty=
 {const rt=renderThumbs;renderThumbs=(...a)=>{rt(...a);dirty=true}}
 // 자동 임시저장은 안 함: '임시저장' 버튼을 누른 것만 남기고, 나머지는 다음에 열 때 비어 있음
 (async()=>{const d=await idb("readonly",s=>s.get(DRAFT)).catch(()=>null);if(!d)return;
-  if(!d.manual){draftClear();return} // 예전에 저절로 저장된 것은 지움
+  if(!d.manual||(d.did&&!hist.some(h=>h.grp==="draft"&&h.did===d.did)&&hist.some(h=>h.doc===d.did))){curDraft=d.did||null;draftClear();return} /* 다른 기기에서 이미 보낸 임시저장은 정리 */ // 예전에 저절로 저장된 것은 지움
   const c=INSURERS.find(c=>c.id===d.ins);
   $("draftText").textContent=`임시저장한 청구서가 있어요: ${d.v?.name||"이름 없음"} · ${c?c.n:""} · ${new Date(d.at).toLocaleString("ko-KR",{month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"})}`;
   $("draftBox").hidden=false;if(!$("v-home").hidden)renderHome()})();
