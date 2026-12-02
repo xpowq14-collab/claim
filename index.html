@@ -172,6 +172,35 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .ctotal{font-size:18px;font-weight:700}.ctotal small{font-size:13px;font-weight:400;color:var(--muted,#6b7280);margin-left:6px}
 @media (max-width:760px){.crow{grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;padding:8px 10px}.crow.head,.crow .rr,.crow .memoT{display:none}.crow b{cursor:pointer}}
 .grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+/* 청구내역 지갑: 고객마다 카드 한 장, 누르면 서랍처럼 열림 */
+.wc{position:relative;border-radius:22px;background:var(--card);border:1px solid var(--line);margin-top:-22px;box-shadow:0 -8px 18px -12px rgba(0,0,0,.4)}
+.wc:first-child{margin-top:0}.wc:nth-child(even){background:color-mix(in srgb,var(--card) 93%,var(--ink))}
+.wc-h{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:15px 16px 36px}
+.wc.open .wc-h{padding-bottom:8px}.wc-h:last-child{padding-bottom:36px}
+.wc-av{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:700;flex:none;background:color-mix(in srgb,var(--ink) 9%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+.wc-h b{display:block;font-size:16px}.wc.open .wc-h b{font-size:22px;letter-spacing:-.03em}.wc-h small{display:block;font-size:12px;color:var(--muted)}
+.wc-n{margin-left:auto;font-size:12px;color:var(--muted);text-align:right;flex:none}
+.wc-b{padding:0 12px 34px;display:flex;flex-direction:column;gap:8px}.wc-b[hidden]{display:none}
+.wc-st{display:flex;margin:0 4px 4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.wc-st div{flex:1;padding:8px 0 8px 10px;font-size:11.5px;color:var(--muted)}.wc-st div:first-child{padding-left:0}.wc-st div+div{border-left:1px solid var(--line)}.wc-st b{display:block;font-size:18px;color:var(--ink)}
+.wc .hc{background:color-mix(in srgb,var(--bg) 55%,var(--card));border:0;border-radius:16px}
+.hist{gap:0!important}.hist>.btn,.hist>.card{margin-top:12px}
+:root[data-deco="g"]{--bg:#121417;--card:#24272C;--ink:#F2F1ED;--muted:#9A9B95;--line:#363940;--accent:#ef6a62;color-scheme:dark}
+:root[data-deco="g"] .btn{background:linear-gradient(180deg,#3C3F46,#2A2C31);color:#F2F1ED;border:0;border-radius:13px;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.25),0 3px 0 #18191c,0 7px 14px -5px rgba(0,0,0,.5);transition:transform .08s,box-shadow .08s}
+:root[data-deco="g"] .btn.primary{background:linear-gradient(180deg,#FAFAF8,#D6D6D0);color:#111;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.18),0 3px 0 #85857f,0 8px 16px -5px rgba(0,0,0,.45)}
+:root[data-deco="f"]{--bg:#0C1A15;--card:#1A3129;--ink:#EEF0EA;--muted:#9DAAA2;--line:#2D463D;--accent:#ef6a62;color-scheme:dark}
+:root[data-deco="f"] .btn{background:linear-gradient(180deg,#2A4A40,#1A342B);color:#EEF0EA;border:0;border-radius:13px;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.25),0 3px 0 #0b1712,0 7px 14px -5px rgba(0,0,0,.5);transition:transform .08s,box-shadow .08s}
+:root[data-deco="f"] .btn.primary{background:linear-gradient(180deg,#E9D7AA,#B8995A);color:#1B1608;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.18),0 3px 0 #725f38,0 8px 16px -5px rgba(0,0,0,.45)}
+:root[data-deco="p"]{--bg:#E4E6E9;--card:#F8F9FB;--ink:#1A1F26;--muted:#727985;--line:#DDE1E6;--accent:#c8312b;color-scheme:light}
+:root[data-deco="p"] .btn{background:linear-gradient(180deg,#FFFFFF,#E8EBEF);color:#1A1F26;border:0;border-radius:13px;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -2px 0 rgba(0,0,0,.06),0 3px 0 #b4b9c1,0 7px 14px -5px rgba(0,0,0,.2);transition:transform .08s,box-shadow .08s}
+:root[data-deco="p"] .btn.primary{background:linear-gradient(180deg,#3B4A63,#1E2A3E);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.18),0 3px 0 #121a26,0 8px 16px -5px rgba(0,0,0,.45)}
+:root[data-deco] .bar .btn{padding:11px 8px;font-size:14px;word-break:keep-all;line-height:1.25}
+:root[data-deco] .btn:active{transform:translateY(3px);box-shadow:inset 0 2px 5px rgba(0,0,0,.3)}
+:root[data-deco] .card{border-radius:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 24px -16px rgba(0,0,0,.5)}
+:root[data-deco="p"] .card{box-shadow:inset 0 1px 0 #fff,0 10px 24px -16px rgba(30,42,62,.35)}
+:root[data-deco] input[type=search]{background:var(--bg);border-radius:14px;padding:11px 14px;box-shadow:inset 2px 3px 6px rgba(0,0,0,.25)}
+:root[data-deco="f"] h1,:root[data-deco="f"] .wc.open .wc-h b{color:#E6D3A6}
+.decos{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.decos button{font:inherit;font-size:14px;font-weight:600;border:2px solid var(--line);border-radius:14px;padding:10px;display:flex;align-items:center;gap:10px;background:var(--card);color:var(--ink);cursor:pointer}
+.decos button.on{border-color:var(--ink)}.decos i{width:30px;height:30px;border-radius:9px;flex:none;box-shadow:inset 0 -8px 0 var(--b)}
 .hc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px 10px;display:flex;flex-direction:column;gap:2px}
 .hc-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}.hc-top .logo{flex:none;width:auto;height:20px;display:block}.hc-top .logo img{height:18px;width:auto;max-width:70px}.hc-top b{font-size:17px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hc-top .pill{flex:none;white-space:nowrap}.hc-ago{margin-left:auto;flex:none;white-space:nowrap;font-size:12px;color:var(--muted)}
 .hc-row{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:8px 0;font:inherit;font-size:14px;color:inherit;text-align:left;cursor:pointer}
@@ -227,7 +256,9 @@ function applyTheme(t){const r=document.documentElement,st=r.style;
   st.setProperty("--line",H({h:cd.h,s:Math.min(cd.s,30),l:dark?cd.l+14:cd.l-14}));
   st.setProperty("--ink",dark?"#e7eaf0":H({h:cd.h,s:Math.min(cd.s,30),l:14}));
   st.setProperty("--muted",dark?"#a3acbb":H({h:cd.h,s:Math.min(cd.s,15),l:40}))}
-try{applyTheme(JSON.parse(localStorage.getItem("uiTheme")))}catch{}</script>
+try{applyTheme(JSON.parse(localStorage.getItem("uiTheme")))}catch{}
+function applyDeco(k){const r=document.documentElement;if(!k){delete r.dataset.deco;return}applyTheme(null);r.dataset.deco=k;r.dataset.theme=k==="p"?"light":"dark"}
+try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
 
 <nav class="tabs" aria-label="화면"><div class="in" role="tablist">
   <button role="tab" id="t-home" aria-selected="false">홈</button>
@@ -617,6 +648,10 @@ try{applyTheme(JSON.parse(localStorage.getItem("uiTheme")))}catch{}</script>
 <!-- ───────── 설정 ───────── -->
 <div class="wrap" id="v-set" hidden>
   <div><h1>설정</h1><p class="lead">화면 색, 백업처럼 가끔 바꾸는 것들을 모아 뒀어요.</p></div>
+  <section class="card"><h2>디자인 고르기</h2>
+    <p class="note">누르면 바로 바뀌어요. 아래 "화면 색 바꾸기"에서 색을 고르면 기본 디자인으로 돌아가요.</p>
+    <div class="decos" id="decos"></div>
+  </section>
   <section class="card" id="themeCard"><h2>화면 색 바꾸기</h2>
     <p class="note">바꿀 곳을 먼저 고르고, 아래 동그라미를 누르면 바로 바뀌어요. 이 기기에 기억돼요.</p>
     <div class="chips"><label><input type="radio" name="themeT" value="bg" checked><span>바탕색</span></label><label><input type="radio" name="themeT" value="card"><span>칸(카드) 색</span></label></div>
@@ -765,12 +800,17 @@ function renderSwatches(){const t=store.get("uiTheme",{}),k=(document.querySelec
   $("themeNow").textContent="지금: 바탕 "+(t.bgN||"기본")+" · 칸 "+(t.cardN||"자동")}
 function setTheme(k,v,n){const t=store.get("uiTheme",{});if(v){t[k]=v;t[k+"N"]=n}else{delete t[k];delete t[k+"N"]}
   if(t.card&&!t.bg){t.bg={h:225,s:18,l:96};t.bgN="기본 회색"}
-  store.set("uiTheme",t);applyTheme(t);renderSwatches()}
+  store.set("uiTheme",t);store.set("uiDeco",null);applyDeco(null);applyTheme(t);renderSwatches();if(window.renderDecos)renderDecos()}
 document.querySelectorAll('input[name="themeT"]').forEach(r=>r.onchange=renderSwatches);
 $("themePick").oninput=e=>setTheme((document.querySelector("input[name=themeT]:checked")||{}).value||"bg",hexHsl(e.target.value),"직접 고른 색");
 $("themeCardAuto").onclick=()=>setTheme("card",null);
-$("themeReset").onclick=()=>{store.set("uiTheme",{});applyTheme(null);renderSwatches()};
+$("themeReset").onclick=()=>{store.set("uiTheme",{});store.set("uiDeco",null);applyDeco(null);applyTheme(null);renderSwatches();renderDecos()};
 renderSwatches();
+const DECOS=[["","기본","#f3f4f7","#c8312b"],["g","그래파이트","#24272C","#D6D6D0"],["f","숲색 금빛","#1A3129","#B8995A"],["p","도자기 화이트","#F8F9FB","#1E2A3E"]];
+function renderDecos(){const cur=store.get("uiDeco",null)||"";$("decos").innerHTML="";
+  for(const[k,n,a,b]of DECOS){const x=document.createElement("button");x.type="button";x.className=k===cur?"on":"";x.innerHTML=`<i style="background:${a};--b:${b}"></i>`;x.append(n);
+    x.onclick=()=>{store.set("uiDeco",k||null);if(k)applyDeco(k);else{applyDeco(null);applyTheme(store.get("uiTheme",{}))}renderDecos()};$("decos").append(x)}}
+renderDecos();
 const radio=n=>(document.querySelector(`input[name="${n}"]:checked`)||{}).value||"";
 const shown=el=>!el.closest("[hidden]");
 const chips=(name,opts,def)=>opts.map(o=>`<label><input type="radio" name="${name}" value="${o}"${o===def?" checked":""}><span>${o}</span></label>`).join("");
@@ -1378,13 +1418,22 @@ function delRec(h){const ids=h.grp==="draft"?hist.filter(x=>x.grp==="draft"&&x.d
   if(h.doc&&!hist.some(x=>x.doc===h.doc))docDel(h.doc);
   if(h.grp==="draft")idb("readonly",s=>s.get(DRAFT)).then(d=>{if(d&&d.did===h.did){$("draftBox").hidden=true;idb("readwrite",s=>s.delete(DRAFT))}}).catch(()=>{});
   renderHist()}
+var histOpenC=new Set(); // 열어 둔 고객 서랍
 function renderHist(){const q=$("histSearch").value.trim();
   const seenDraft=new Set(),all=hist.filter(h=>h.grp!=="draft"||!seenDraft.has(h.did||"old")&&seenDraft.add(h.did||"old")); // 임시저장은 한 건에 카드 하나
   const list=all.filter(h=>!q||(h.name||"").includes(q)||(h.insurer||"").includes(q)).sort((a,b)=>(a.grp==="draft"?0:1)-(b.grp==="draft"?0:1)||b.at-a.at);
   const nd=all.filter(h=>h.grp==="draft").length;
   $("histCounts").innerHTML=`<span>전체 ${all.length}건</span><span>발송완료 ${all.length-nd}</span><span>임시저장 ${nd}</span>`;
   const box=$("histList");box.innerHTML=list.length?"":`<div class="card"><p class="note">${q?"찾는 기록이 없어요.":"아직 기록이 없어요. 청구서를 보내거나 임시저장하면 여기에 쌓여요."}</p></div>`;
-  for(const h of list.slice(0,histLim)){const dr=h.grp==="draft",c=INSURERS.find(x=>x.id===h.insurerId)||{n:h.insurer||"보험사",id:0},d=document.createElement("div");d.className="hc";
+  const grp=new Map();for(const h of list){const k=h.name||"이름 없음";if(!grp.has(k))grp.set(k,[]);grp.get(k).push(h)}
+  const gs=[...grp].slice(0,histLim);
+  for(const[nm,items]of gs){const open=!!q||histOpenC.has(nm),w=document.createElement("div"),h0=items[0],nd=items.filter(x=>x.grp==="draft").length;w.className="wc"+(open?" open":"");
+    w.innerHTML=`<button type="button" class="wc-h" aria-expanded="${open}"><span class="wc-av"></span><span><b></b><small></small></span><span class="wc-n"></span></button><div class="wc-b"${open?"":" hidden"}><div class="wc-st"><div><b>${items.length}건</b>청구</div><div><b>${items.reduce((a,x)=>a+(x.doc?x.nf||0:0),0)}장</b>보관 서류</div><div><b>${nd}건</b>임시저장</div></div></div>`;
+    w.querySelector(".wc-av").textContent=nm[0];w.querySelector(".wc-h b").textContent=nm;w.querySelector(".wc-h small").textContent=(h0.insurer||"")+" · "+ago(h0.at);
+    w.querySelector(".wc-n").innerHTML=`청구 ${items.length}건<br>${nd?"임시저장 있음":"발송완료"}`;
+    w.querySelector(".wc-h").onclick=()=>{histOpenC.has(nm)?histOpenC.delete(nm):histOpenC.add(nm);renderHist()};
+    const wb=w.querySelector(".wc-b");box.append(w);
+  for(const h of open?items:[]){const dr=h.grp==="draft",c=INSURERS.find(x=>x.id===h.insurerId)||{n:h.insurer||"보험사",id:0},d=document.createElement("div");d.className="hc";
     const insN=dr?hist.filter(x=>x.grp==="draft"&&(x.did||"old")===(h.did||"old")).map(x=>x.insurer):[h.insurer];
     d.innerHTML=`<div class="hc-top">${logoHtml(c)}<b></b><span class="pill ${dr?"wait":"sent"}">${dr?"임시저장":"발송완료"}</span><span class="hc-ago"></span></div>
       <button type="button" class="hc-row nm" title="이 고객 기록만 보기"><span class="ic u">👤</span><span class="t"></span></button>
@@ -1408,8 +1457,8 @@ function renderHist(){const q=$("histSearch").value.trim();
     const menu=d.querySelector(".hc-menu");d.querySelector(".hc-more").onclick=()=>{const was=menu.hidden;document.querySelectorAll(".hc-menu").forEach(m=>m.hidden=true);menu.hidden=!was};
     const re=d.querySelector(".re");if(re)re.onclick=()=>{menu.hidden=true;loadRec(h,"again")};
     const del=d.querySelector(".del");del.onclick=()=>{if(del.dataset.armed){delRec(h)}else{del.dataset.armed=1;del.textContent="한 번 더 누르면 지워요"}};
-    box.append(d)}
-  if(list.length>histLim){const b=document.createElement("button");b.className="btn";b.type="button";b.textContent=`더 보기 (${list.length-histLim}건)`;b.onclick=()=>{histLim+=60;renderHist()};box.append(b)}}
+    wb.append(d)}}
+  if(grp.size>histLim){const b=document.createElement("button");b.className="btn";b.type="button";b.textContent=`고객 더 보기 (${grp.size-histLim}명)`;b.onclick=()=>{histLim+=60;renderHist()};box.append(b)}}
 $("histSearch").oninput=renderHist;
 
 // ── 고객 저장·자동 채우기 (이 휴대폰 브라우저에만 저장)
