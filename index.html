@@ -706,6 +706,10 @@ button.mzJ{display:grid;grid-template-columns:1fr 210px;gap:12px}.mzJN{font-weig
 .csMore{margin:0 0 10px;padding-left:18px;line-height:1.7}.csCard textarea{width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);box-sizing:border-box}
 .csPh{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.csPh figure{position:relative;margin:0}.csPh img{width:150px;height:110px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in}
 .csPh figure button{position:absolute;top:4px;right:4px;border:0;border-radius:50%;width:24px;height:24px;background:#0008;color:#fff;cursor:pointer}
+.slAll{font:inherit;font-weight:700;width:100%;min-height:48px;margin:4px 0 10px;border:0;border-radius:12px;background:var(--accent);color:#fff;cursor:pointer;font-size:16px}
+.slThumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}@media(min-width:600px){.slThumbs{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+.slThumbs button{position:relative;aspect-ratio:1;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);color:var(--ink);cursor:pointer;display:grid;place-items:center;font:inherit}
+.slThumbs img,.slThumbs video{width:100%;height:100%;object-fit:cover;display:block}.slThumbs .slTx{font-size:11px;padding:6px;overflow:hidden;max-height:100%}
 .slTopics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:8px 0}
 .slTopics button{font:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 10px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:120px}
 .slTopics i{font-style:normal;font-size:36px}.slTopics b{font-size:17px}.slTopics span{font-size:13px;color:var(--muted)}
@@ -1123,7 +1127,7 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
   <div><h1>상담 자료</h1><p class="lead">주제를 누르면 넣어 둔 사진·동영상을 화면 가득 넘겨 보며 상담해요. 사진은 '슬라이드 자료 수정하기'에서 넣어요.</p></div>
   <div class="csChips" id="csMode"></div><div id="csBody"></div>
   <div id="slOv" hidden><div class="slTop"><b id="slTitle"></b><span id="slNum"></span><span class="slSp"></span>
-    <button type="button" id="slPen" aria-pressed="false">✏️ 펜</button><button type="button" id="slClr">지우기</button><button type="button" id="slMemoB">📝 메모</button><button type="button" id="slX">닫기 ✕</button></div>
+    <button type="button" id="slPen" aria-pressed="false">✏️ 펜</button><button type="button" id="slClr">지우기</button><button type="button" id="slMemoB">📝 메모</button><button type="button" id="slGrid">⊞ 바둑판</button><button type="button" id="slX">닫기 ✕</button></div>
     <div class="slStage" id="slStage"><div id="slBox"></div><canvas id="slInk"></canvas><button type="button" class="slNav l" id="slPrev" aria-label="앞 장">‹</button><button type="button" class="slNav r" id="slNext" aria-label="다음 장">›</button></div>
     <textarea id="slMemo" hidden placeholder="이 장에 남길 메모 (자동 저장)"></textarea></div>
 </div>
@@ -2301,11 +2305,20 @@ async function slUrl(k){if(!k)return"";if(slU.has(k))return slU.get(k);const b=a
 const slDrop=async x=>{for(const k of [x.m,"ink_"+x.id])if(k){await idb("readwrite",s=>s.delete(k)).catch(()=>null);slU.delete(k)}};
 const slText=tid=>{const c=CONS.find(c=>c.id===tid);if(!c)return '<div class="slCard"><p>글 슬라이드</p></div>';
   return `<div class="slCard"><h2>${c.ic} ${esc(c.n)}</h2><p class="csSay">“${esc(c.say)}”</p>${(c.num||[]).length?`<div class="csNums">${c.num.map(([b,t])=>`<div><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join("")}</div>`:""}${(c.more||[]).length?`<ul class="csMore">${c.more.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:""}</div>`};
-let slMode="show",slTopic=null,slS=null;
+let slMode="show",slTopic=null,slS=null,slGT=null;
 async function renderCons(){const d=slDeck(),B=$("csBody");
   $("csMode").innerHTML=[["show","▶ 상담하기"],["edit","✎ 슬라이드 자료 수정하기"]].map(([k,t])=>`<button type="button" data-mode="${k}" aria-pressed="${slMode===k}">${t}</button>`).join("");
+  if(slMode==="show"&&slGT){const tp=d.topics.find(t=>t.id===slGT);const ls=(d.tiles[slGT]||[]).filter(x=>x.k);if(!tp){slGT=null;return renderCons()}
+    B.innerHTML=`<div class="slBar"><button type="button" data-back="1">← 주제 목록</button><b>${tp.ic||"📌"} ${esc(tp.n)}</b><span class="note">${ls.length}장</span></div>
+    ${ls.length?`<button type="button" class="slAll" data-at="0">▶ 처음부터 넘겨 보기</button><div class="slThumbs">${ls.map((x,i)=>`<button type="button" data-at="${i}" aria-label="${i+1}번부터 보기"><span class="slNo">${i+1}</span></button>`).join("")}</div>`
+      :`<p class="note">아직 넣은 자료가 없어요. '슬라이드 자료 수정하기'에서 사진을 넣어 주세요.</p>`}`;
+    for(const [i,x] of ls.entries()){const p=B.querySelector(`.slThumbs [data-at="${i}"]`);if(!p)continue;
+      if(x.k==="t"){const c=CONS.find(c=>c.id===slGT);p.insertAdjacentHTML("beforeend",`<div class="slTx">📝 ${esc(c?c.say:"글 슬라이드")}</div>`);continue}
+      const u=await slUrl(x.m);if(slGT!==tp.id)return;
+      p.insertAdjacentHTML("beforeend",!u?`<div class="slTx">이 기기에 없는 ${x.k==="v"?"동영상":"사진"}</div>`:x.k==="v"?`<video src="${u}#t=0.1" muted playsinline preload="metadata"></video><i class="slV">▶</i>`:`<img src="${u}" alt="">`)}
+    return}
   if(slMode==="show"){B.innerHTML=`<div class="slTopics">${d.topics.map(t=>`<button type="button" data-play="${t.id}"><i>${t.ic||"📌"}</i><b>${esc(t.n)}</b><span>${(d.tiles[t.id]||[]).filter(x=>x.k).length}장</span></button>`).join("")}</div>
-    <p class="note">주제를 누르면 1번부터 화면 가득 보여요. 손가락으로 좌우로 밀어 넘기고, ✏️ 펜으로 체크·밑줄, 📝 메모를 남길 수 있어요.</p>`;return}
+    <p class="note">주제를 누르면 사진이 바둑판처럼 쫙 보여요. 한 장을 누르면 그 장부터 화면 가득 보여요. 손가락으로 좌우로 밀어 넘기고, ✏️ 펜으로 체크·밑줄, 📝 메모를 남길 수 있어요.</p>`;return}
   if(!d.topics.some(t=>t.id===slTopic))slTopic=(d.topics[0]||{}).id;const ts=d.tiles[slTopic]||[],tp=d.topics.find(t=>t.id===slTopic)||{};
   B.innerHTML=`<div class="slEdT">${d.topics.map(t=>`<button type="button" data-tp="${t.id}" aria-pressed="${t.id===slTopic}">${t.ic||"📌"} ${esc(t.n)}</button>`).join("")}<button type="button" data-tadd="1">＋ 주제 추가</button></div>
     ${tp.id?`<div class="slBar"><b>${tp.ic||"📌"} ${esc(tp.n)}</b><button type="button" data-tmv="-1">◀ 주제 앞으로</button><button type="button" data-tmv="1">주제 뒤로 ▶</button><button type="button" data-tren="1">이름 바꾸기</button><button type="button" data-tdel="1">주제 지우기</button></div>
@@ -2319,8 +2332,10 @@ async function renderCons(){const d=slDeck(),B=$("csBody");
     const u=await slUrl(x.m);p.innerHTML=!u?`<div class="slTx">이 기기에 없는 ${x.k==="v"?"동영상":"사진"}</div>`:x.k==="v"?`<video src="${u}" muted playsinline preload="metadata"></video><i class="slV">▶</i>`:`<img src="${u}" alt="${i+1}번 사진">`}}
 const slMove=(a,i,j)=>{if(j<0||j>=a.length||i===j)return false;a.splice(j,0,a.splice(i,1)[0]);return true};
 $("v-cons").onclick=async e=>{const b=e.target.closest("button");if(!b||b.closest("#slOv"))return;const d=b.dataset,D=slDeck(),ts=D.tiles[slTopic]||[];
-  if(d.mode){slMode=d.mode;return renderCons()}
-  if(d.play)return slPlay(d.play);
+  if(d.mode){slMode=d.mode;slGT=null;return renderCons()}
+  if(d.play){slGT=d.play;scrollTo(0,0);return renderCons()}
+  if(d.back){slGT=null;return renderCons()}
+  if(d.at!=null)return slPlay(slGT,+d.at);
   if(d.tp){slTopic=d.tp;return renderCons()}
   if(d.tadd){const n=(prompt("새 주제 이름 (예: 간병인, 독감)")||"").trim();if(!n)return;const id="u"+Date.now();D.topics.push({id,n,ic:"📌"});D.tiles[id]=Array.from({length:10},slEmpty);slTopic=id}
   else if(d.tmv){const i=D.topics.findIndex(t=>t.id===slTopic);if(!slMove(D.topics,i,i+ +d.tmv))return}
@@ -2342,9 +2357,9 @@ $("v-cons").addEventListener("pointerdown",e=>{const g=e.target.closest("[data-g
     if(t&&t!==tile){const D=slDeck();if(slMove(D.tiles[slTopic],from,+t.dataset.i)){slSave(D);renderCons()}}};
   addEventListener("pointermove",mv);addEventListener("pointerup",up)});
 // ── 전체화면 슬라이드: 좌우로 밀어 넘기기, 펜(체크·밑줄), 장마다 메모
-async function slPlay(tid){const D=slDeck(),list=(D.tiles[tid]||[]).filter(x=>x.k),tp=D.topics.find(t=>t.id===tid)||{};
+async function slPlay(tid,at=0){const D=slDeck(),list=(D.tiles[tid]||[]).filter(x=>x.k),tp=D.topics.find(t=>t.id===tid)||{};
   if(!list.length){alert("아직 넣은 자료가 없어요. '슬라이드 자료 수정하기'에서 사진을 넣어 주세요.");return}
-  slS={tid,list,i:0,pen:false,ink:[]};$("slTitle").textContent=`${tp.ic||""} ${tp.n||""}`;$("slOv").hidden=false;document.body.style.overflow="hidden";
+  slS={tid,list,i:Math.min(at,list.length-1),pen:false,ink:[]};$("slTitle").textContent=`${tp.ic||""} ${tp.n||""}`;$("slOv").hidden=false;document.body.style.overflow="hidden";
   try{await $("slOv").requestFullscreen?.()}catch{}slPenSet(false);slShow()}
 function slClose(){if(!slS)return;$("slBox").innerHTML="";$("slOv").hidden=true;document.body.style.overflow="";slS=null;if(document.fullscreenElement)document.exitFullscreen().catch(()=>null);renderCons()}
 async function slShow(){const s=slS;if(!s)return;const x=s.list[s.i],box=$("slBox");$("slNum").textContent=`${s.i+1} / ${s.list.length}`;
@@ -2367,7 +2382,7 @@ function slDraw(){const c=$("slInk"),g=c.getContext("2d");g.clearRect(0,0,c.widt
 const slInkSave=()=>{const s=slS;if(s)idb("readwrite",st=>st.put(s.ink,"ink_"+s.list[s.i].id)).catch(()=>null)};
 function slPenSet(on){if(slS)slS.pen=on;$("slPen").setAttribute("aria-pressed",on);$("slPen").textContent=on?"✏️ 펜 끄기":"✏️ 펜";$("slInk").classList.toggle("on",on)}
 const slGo=n=>{const s=slS;if(!s)return;const j=s.i+n;if(j<0||j>=s.list.length)return;const v=$("slBox").querySelector("video");if(v)v.pause();s.i=j;slShow()};
-$("slPrev").onclick=()=>slGo(-1);$("slNext").onclick=()=>slGo(1);$("slX").onclick=slClose;
+$("slPrev").onclick=()=>slGo(-1);$("slNext").onclick=()=>slGo(1);$("slX").onclick=()=>{slGT=null;slClose()};$("slGrid").onclick=slClose;
 $("slPen").onclick=()=>slPenSet(!slS.pen);
 $("slClr").onclick=()=>{if(!slS||!slS.ink.length)return;slS.ink=[];slDraw();slInkSave()};
 $("slMemoB").onclick=()=>{const m=$("slMemo");m.hidden=!m.hidden;if(!m.hidden)m.focus()};
@@ -3445,7 +3460,7 @@ function mergeCusts(list){let add=0,upd=0;
   store.set("customers",customers);return[add,upd]}
 // 카톡·오픈아레나 고객 묶음(양식/고객등록.js)은 버전마다 한 번만 합침 (지운 고객이 다시 생기지 않게)
 if(window.SEED&&store.get("seedDone","")!==SEED.v){ // 예전에 설계사 번호가 고객 전화로 잘못 들어간 경우 고객 본인 번호로 바로잡음
-  // (웹 버전: 고객 번호 고치기 한 줄은 개인정보라 뺌)
+// (개인 정보 줄은 웹용에서 뺌)
   // 예전 묶음에서 잘못 뽑힌 사람(계좌번호 등) 빼고, "카톡 고객등록…" 같은 자동 메모 지우고, 아이(만 19세 미만) 전화는 비움
   const seedR=new Set(SEED.customers.filter(x=>x.rrn).map(x=>x.rrn));
   customers=customers.filter(c=>!(/^카톡 고객등록/.test(c.memo||"")&&c.rrn&&!seedR.has(c.rrn))&&!(/^(피보험자|계약자|수익자)$/.test(c.name)&&!c.rrn));
