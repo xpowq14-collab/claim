@@ -2896,6 +2896,9 @@ function mzFromText(t){t=String(t||"").replace(/\r/g,"");const m=t.match(/정상
       const k=ks.find(k=>k.상품명===b[0]);if(k&&!k.담보.some(x=>x.보장명===b[1]))k.담보.push({보장구분:g,보장명:b[1],금액:b[2],상태:"정상"})}
     if(GR.includes(b[b.length-1]))g=b[b.length-1]}
   const w=t.match(/(\d{4}\.\d\d\.\d\d)\s*·?\s*(남|여)\s*·?\s*(\d+)세/)||[];
+  // 계약 창(증권번호) 글도 같이 붙여 넣었으면: 그 계약의 보험사·증권번호·담보 전체·실손으로 바꿔 넣음
+  for(const c of covParse(t)){const k=ks.find(k=>k.상품명===c.prod);if(!k)continue;k.보험사=c.ins;k.증권번호=c.no;
+    if(c.cov.length)k.담보=c.cov.map(x=>({보장구분:x.cat,보장명:x.name,금액:mzWon(x.amt),상태:x.st||"정상"}));k.실손=c.sil.map(x=>({구분:x.cat,보장명:x.name,한도:mzWon(x.amt),기간:x.period,상태:x.st}))}
   return{고객:(t.match(/^\s*(\S{2,5}) 고객님/m)||[])[1]||"",생년월일:w[1]||"",성별:w[2]||"",나이:+w[3]||0,실효해지:+((t.match(/실효해지 (\d+)건/)||[])[1]||0),
     모은날:new Date().toISOString().slice(0,10),출처:"붙여넣기",계약:ks,보장진단:D,원문:t}}
 // 메리츠 글이 계약 상세(증권번호)뿐이면: 이미 읽은 계약으로 가입현황·상세창을 채움 (보장진단은 보장상세 글이 있어야 생김)
