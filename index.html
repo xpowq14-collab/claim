@@ -697,6 +697,15 @@ button.mzJ{display:grid;grid-template-columns:1fr 210px;gap:12px}.mzJN{font-weig
 #cvPane3 .mzCovH h2{font-size:26px}#cvPane3 .mzRecm{background:#fff3f1}#cvPane3 .mzDonut{background:conic-gradient(#f7b51c calc(var(--p)*1%),#eee 0)}
 #cvPane3 .mzCnt span:nth-child(2) b{color:var(--mzR)}#cvPane3 .mzCnt span:nth-child(3) b{color:var(--mzB)}
 #mzWatch.on{background:#eaf7ee;border-color:#3a9a5b;color:#1f6b3a}
+.csChips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}.csChips button{font:inherit;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+.csChips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.csCard h2{margin:0 0 8px;display:flex;align-items:center;gap:10px}.csDel{font:inherit;font-size:12px;margin-left:auto;border:1px solid var(--line);background:none;border-radius:8px;padding:4px 10px;cursor:pointer;color:var(--muted)}
+.csSay{font-size:18px;font-weight:700;background:#fff3f1;color:#c23a24;border-radius:12px;padding:14px 18px;margin:0 0 14px}
+.csNums{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px}.csNums div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.csNums b{display:block;font-size:22px;color:#e5412b;margin-bottom:4px}.csNums span{font-size:13px;color:var(--muted)}
+.csMore{margin:0 0 10px;padding-left:18px;line-height:1.7}.csCard textarea{width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);box-sizing:border-box}
+.csPh{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.csPh figure{position:relative;margin:0}.csPh img{width:150px;height:110px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in}
+.csPh figure button{position:absolute;top:4px;right:4px;border:0;border-radius:50%;width:24px;height:24px;background:#0008;color:#fff;cursor:pointer}
 .mzLogo{display:inline-flex;align-items:center}.mzLogo .logo{display:inline-flex;align-items:center}.mzLogo .logo img{height:18px;width:auto;max-width:130px}.mzLogo .mono{font-size:13px;font-weight:800;color:#1f3a68}
 #mzDlg{width:min(860px,96vw);border-radius:6px;background:#fff;color:#222}#mzDlg .mzDH{background:#232323;font-size:18px;padding:14px 22px}#mzDlg .mzDB{padding:20px 22px}
 .mzPH{display:grid;grid-template-columns:1fr auto 250px;gap:20px;align-items:center;border-bottom:1px solid #eee;padding-bottom:18px}
@@ -736,6 +745,7 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
   <button role="tab" id="t-cover" aria-selected="false">보장분석</button>
   <button role="tab" id="t-cmp" aria-selected="false">담보 비교표</button>
   <button role="tab" id="t-talk" aria-selected="false">상담·반론</button>
+<button role="tab" id="t-cons" aria-selected="false">상담 자료</button>
   <button role="tab" id="t-news" aria-selected="false">카드뉴스</button>
   <button role="tab" id="t-doc" aria-selected="false">문서·이미지</button>
   <button role="tab" id="t-info" aria-selected="false">청구서 양식</button>
@@ -1084,6 +1094,10 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
 </div>
 
 <!-- ───────── 카드뉴스 ───────── -->
+<div class="wrap wide" id="v-cons" hidden>
+  <div><h1>상담 자료</h1><p class="lead">항목을 누르면 고객에게 보여 줄 숫자와 한마디가 나와요. 내 메모·사진도 항목마다 넣을 수 있어요 (이 기기에 저장).</p></div>
+  <div class="csChips" id="csChips"></div><div id="csBody"></div>
+</div>
 <div class="wrap wide" id="v-news" hidden>
   <div><h1>카드뉴스 만들기</h1><p class="lead">제목과 본문을 쓰면 인스타그램·카톡용 그림(1080×1350)으로 만들어요. 본문은 빈 줄로 나누면 한 장씩 나뉘어요.</p></div>
   <div class="cols">
@@ -2196,9 +2210,77 @@ $("infoSearch").oninput=renderInfo;
 $("infoBody").onclick=$("infoBody").onkeydown=e=>{if(e.type==="keydown"&&e.key!=="Enter")return;const c=e.target.closest("[data-n]");if(c)isOpen(c.dataset.n)};
 
 // ── 탭
-const views={home:"v-home",form:"v-form",hist:"v-hist",cust:"v-cust",links:"v-links",calc:"v-calc",cover:"v-cover",cmp:"v-cmp",talk:"v-talk",news:"v-news",doc:"v-doc",info:"v-info",set:"v-set"};
+const views={home:"v-home",form:"v-form",hist:"v-hist",cust:"v-cust",links:"v-links",calc:"v-calc",cover:"v-cover",cmp:"v-cmp",talk:"v-talk",cons:"v-cons",news:"v-news",doc:"v-doc",info:"v-info",set:"v-set"};
 function tab(k){for(const[n,v]of Object.entries(views)){$(v).hidden=n!==k;$("t-"+n).setAttribute("aria-selected",n===k)}if(k==="cover")cvFit();
-  $("bar").hidden=k!=="form";if(k==="hist")renderHist();if(k==="info")renderInfo();if(k==="cust")renderCust();if(k==="home")renderHome();if(k==="links")renderLinks();if(k==="cmp")renderCmp();if(k==="cover")renderCover();if(k==="news")renderNews();if(k==="doc")renderDoc();if(k==="talk")renderTalk();if(k==="calc"&&!loadFx.done){loadFx.done=1;loadFx()}if(k==="form")Object.values(pads).forEach(p=>p.size());scrollTo(0,0)}
+  $("bar").hidden=k!=="form";if(k==="hist")renderHist();if(k==="info")renderInfo();if(k==="cust")renderCust();if(k==="home")renderHome();if(k==="links")renderLinks();if(k==="cmp")renderCmp();if(k==="cover")renderCover();if(k==="news")renderNews();if(k==="doc")renderDoc();if(k==="talk")renderTalk();if(k==="cons")renderCons();if(k==="calc"&&!loadFx.done){loadFx.done=1;loadFx()}if(k==="form")Object.values(pads).forEach(p=>p.size());scrollTo(0,0)}
+// ── 상담 자료: 메리츠 보장분석 '니즈환기' 화면 13장을 항목별로 요약 (2026.12 확인, 원 출처: 통계청·건강보험심사평가원·국민건강보험공단 등)
+// 숫자 = [큰 글씨, 설명]. 내 메모·사진은 store "consMemo"/"consPh"(사진은 IndexedDB "cons_…")에 기기별로 저장
+const CONS=[
+ {id:"death",n:"사망",ic:"💗",say:"예상하기 어려운 가장의 부재, 미리 대비하는 게 가장 중요해요.",
+  num:[["1억 8,777만원","가장이 없을 때 필요한 최소 자금 (4인 가구 1년 생활비 7,794만 + 자녀 교육비 1,450만 + 가구 평균 부채 9,534만)"],["1위 암","2025년 사망원인 (인구 10만 명당 암 177.1명 · 심장질환 66.3 · 폐렴 60.8 · 뇌혈관 48.7 · 알츠하이머 26.8)"],["하루 994명","2025년 사망자 36만 2,968명 — 태어나는 아이보다 1.4배 많아요"]]},
+ {id:"disab",n:"후유장해",ic:"♿",say:"소득이 있는 지금, 65세 이전에 후유장해를 준비해야 해요.",
+  num:[["88.1%","장애인 10명 중 9명은 살다가 장애가 생겨요 (질환 58.1% · 사고 29.9%)"],["34.0%","장애인 고용률 (전체 인구 63.4%) — 장애가 생기면 일을 계속하기 어려워요"],["절반 이상 50대 이하","후유장해로 이어지는 질환·사고 (발목 인대 87% · 무릎 인대 75% · 망막박리 63% · 목디스크 55% · 허리디스크 51%)"]],
+  more:["예시: 가입금액 1억 × 척추 운동장해 30% = 3,000만원"]},
+ {id:"cancer",n:"암",ic:"🎗️",say:"암은 '걸릴까?'가 아니라 '언제?'의 문제예요.",
+  num:[["28만 8,613명","한 해 새로 암 진단 (하루 약 791명)"],["남 44.6% · 여 38.2%","평생 암에 걸릴 확률 (남자 2명 중 1명, 여자 3명 중 1명)"],["26.5%","일하던 암 환자 4명 중 1명은 실직 (여성은 남성보다 약 2배)"],["9,243만원","암 진단 후 1년 필요한 최소 자금 (생활비 7,794만 + 교육비 1,450만)"]],
+  more:["많이 생기는 암: 갑상선 12.3% · 폐 11.4% · 대장 11.3% · 유방 10.3% · 위 10.0% · 전립선 7.8% · 간 5.1%","치료비: 수술 평균 약 1,000만(800만~3,800만) · 면역항암 약물 연 약 7,302만 · 중입자 방사선 5,000만~7,500만"]},
+ {id:"treat",n:"치료비",ic:"💉",say:"진단은 한 번, 치료는 계속돼요.",
+  num:[["62.1%","진단 후 5년 넘게 치료·관리 중인 암 경험자"],["16.0%","암 진료비 중 비급여 비중"],["25.3%","뇌졸중 재발 비중"],["최대 30일","뇌·심장 산정특례 기간 (암은 5년)"]],
+  more:["진단비 = 확정되면 1회 목돈 (생활비·소득 공백 대비)","치료비 = 검사·치료받을 때마다 (재발·장기 치료·비급여 대비)","암 통합치료비: 검사(MRI·PET·CT) · 수술·항암방사선·항암약물 · 다빈치 로봇·표적·면역항암 · 통증 · 재활","뇌·심장 통합치료비: 검사 · 혈전용해·혈관중재술 · 중환자실 · 수술 · 재활"]},
+ {id:"brain",n:"뇌혈관질환",ic:"🧠",say:"뇌혈관질환 환자의 92%는 뇌출혈이 아닌 다른 병이에요.",
+  num:[["100 : 65 : 7.9","같은 '뇌 보장'이라도 받을 수 있는 환자 수가 달라요 (뇌혈관질환 : 뇌졸중 : 뇌출혈)"],["39.6%","뇌혈관 환자 중 뇌경색 (뇌출혈만 보장이면 못 받아요)"],["하루 310건","한 해 뇌졸중 11만 3,098건"],["4건 중 1건","뇌졸중 재발 (25.3%) · 32.3%는 50대 이하"]]},
+ {id:"heart",n:"심장질환",ic:"❤️",say:"급성심근경색만 보장되면, 가장 흔한 협심증은 못 받을 수 있어요.",
+  num:[["100 : 12.8","허혈성심장질환 : 급성심근경색 (받을 수 있는 환자 수)"],["4.8배","협심증 환자는 급성심근경색 환자의 약 4.8배 (협심증 60.9%)"],["81%","협심증 환자 10명 중 8명은 60대 이상"],["3.3배","고지혈증이면 급성심근경색 위험 (당뇨 2.4배 · 고혈압 1.9배)"]],
+  more:["놓치기 쉬운 전조증상: 가슴을 쥐어짜는 통증 · 20분 넘는 통증과 식은땀·호흡곤란 · 가슴 두근거림"]},
+ {id:"dementia",n:"치매",ic:"🧩",say:"완치는 어렵지만, 대비는 할 수 있어요.",
+  num:[["11명 중 1명","65세 이상 치매 유병률 9.25% — 2026년 101만 명, 2044년 201만 명 예상"],["2,639만원","치매 환자 1인 연간 관리비용 (중증 1등급은 연 2,384만 장기요양 급여비)"],["38.3%","치매 가족이 꼽은 가장 큰 어려움: 경제적 부담"],["3,900만~5,070만원","신약 레켐비 18개월 약값 (전액 본인 부담, PET·MRI 별도)"]]},
+ {id:"silson",n:"실손의료비",ic:"🏥",say:"가장 좋은 실손은 '끝까지 유지할 수 있는' 실손이에요.",
+  num:[["65%","건강보험이 보장하는 진료비 — 나머지는 본인 부담·비급여"],["550.8만원","65세 이상 1인당 연간 진료비 (전체 평균의 2.4배)"]],
+  more:["1세대(~2009.9): 자기부담 거의 없음","2세대(2009.10~2017.3): 10~20%","3세대(2017.4~2021.6): 급여 10~20% · 비급여 20~30%","4세대(2021.7~2026.5): 급여 20% · 비급여 30%","5세대(2026.5~): 급여 20% · 중증 30% · 비중증 비급여 50%","나이 들수록 갱신 보험료가 크게 올라요 → 옛날 실손은 해지하지 말고 유지"]},
+ {id:"surg",n:"수술비",ic:"✂️",say:"진단비는 한 번이지만, 수술비는 수술할 때마다 받아요.",
+  num:[["496만원","2025년 주요 수술 건당 평균 진료비 (큰 수술은 수천만 원)"],["58%","수술 환자 중 60대 이상"],["약 1,000만원","로봇수술 평균 (비급여)"]],
+  more:["수술별: 심장 4,808만 · 관상동맥우회 4,329만 · 줄기세포 이식 2,732만 · 무릎 인공관절 약 1,004만 · 척추 약 510만 · 백내장 131만","필요한 이유: 실손 자기부담 보완 · 수술할 때마다 반복 보장 · 로봇 등 비싼 신의료기술 대비"]},
+ {id:"hosp",n:"입원·간병",ic:"🛏️",say:"간병비는 부모님과 나, 두 세대 모두의 문제예요.",
+  num:[["월 370만원","간병인 고용 비용 (하루 약 12만원) — 40대 자녀 가구 중위소득의 60% 이상"],["72.8%","노후 간병을 걱정하는 사람 — 그중 67.9%는 대비를 못 했어요"],["2명 중 1명","성인 2명 중 1명은 걱정만 하고 준비가 없어요"]],
+  more:["부모님 간병 걱정: 1위 경제적 부담 · 2위 간병 우울증 · 3위 오랜 간병 불안 · 4위 본인 건강 악화"]},
+ {id:"drive",n:"운전자",ic:"🚗",say:"자동차보험은 상대방을, 운전자보험은 나를 지켜요.",
+  num:[["하루 531건","2025년 교통사고 19만 3,889건 (부상 27만 1,751명 · 사망 2,549명)"],["+8.3%","고령 운전자 사고 4만 5,873건"]],
+  more:["자동차보험(의무): 상대방 손해배상(민사)","운전자보험(선택): 형사 책임 — 교통사고처리지원금 · 변호사선임비용 · 벌금, 면허 정지·취소 위로금","12대 중과실은 종합보험이 있어도 형사처벌: 신호위반 · 중앙선 침범 · 20km 넘는 과속 · 앞지르기 위반 · 철길 건널목 · 횡단보도 · 무면허 · 음주·약물 · 보도 침범 · 승객 추락 방지 · 어린이보호구역 · 화물 고정"]},
+ {id:"law",n:"법률·배상책임",ic:"⚖️",say:"작은 실수 하나가 큰 배상으로 이어질 수 있어요.",
+  num:[["민법 750조","잘못으로 남에게 손해를 입히면 배상할 책임이 있어요"]],
+  more:["보상 사례: 자전거로 넘어져 남의 차 파손 · 우리 집 누수로 아랫집 피해 · 남의 휴대폰을 떨어뜨려 파손","종류: 자녀 배상 · 일상생활(본인·배우자) · 가족일상생활(같이 사는 가족까지) — 물건 피해는 자기부담 20만원(가족형 50만원)"]},
+ {id:"tooth",n:"치아",ic:"🦷",say:"치아보험은 건강할 때만 가입할 수 있어요.",
+  num:[["5명 중 2명","국민이 잇몸병으로 진료 (치주질환 1,997만 명, 외래 1위 3년 연속)"],["약 50%","만성 치주염의 유전 요인 — 부모가 잇몸병이면 위험"],["118.1만원","임플란트 평균 (최고 593.7만) · 크라운 약 49만 · 온레이 약 42만 · 인레이 약 36만"]],
+  more:["가입할 때 알려야 할 것: 지금 틀니 사용 · 최근 1년 충치·잇몸 치료 · 최근 5년 치아 빠짐·수술 → 해당되면 가입이 제한될 수 있어요"]},
+ {id:"fract",n:"골절·화상",ic:"🦴",say:"뼈가 부러지거나 데었을 때, 작은 보장이 바로 도움이 돼요.",
+  num:[],more:["메리츠 자료에 이 항목만 따로 나온 화면은 없어요. 아래 메모·사진으로 채워 주세요.","확인할 것: 골절 진단비(치아 파절 포함인지) · 5대 골절 · 깁스 치료비 · 화상 진단·수술비"]},
+];
+let csCur=store.get("consCur","cancer");
+const csItems=()=>CONS.concat(store.get("consAdd",[]).map(x=>({...x,ic:"📌",num:[],more:[],mine:1})));
+async function renderCons(){const L=csItems(),it={more:[],num:[],...(L.find(x=>x.id===csCur)||L[0])};csCur=it.id;
+  $("csChips").innerHTML=L.map(x=>`<button type="button" data-c="${x.id}" aria-pressed="${x.id===it.id}">${x.ic} ${esc(x.n)}</button>`).join("")+`<button type="button" data-add="1">＋ 항목 추가</button>`;
+  const memo=store.get("consMemo",{})[it.id]||"",ph=store.get("consPh",{})[it.id]||[];
+  const urls=await Promise.all(ph.map(async k=>{const b=await idb("readonly",s=>s.get(k)).catch(()=>null);return [k,b?URL.createObjectURL(b):""]}));
+  $("csBody").innerHTML=`<div class="card csCard"><h2>${it.ic} ${esc(it.n)}${it.mine?' <button type="button" class="csDel" data-del="1">항목 지우기</button>':""}</h2>
+    ${it.say?`<p class="csSay">“${esc(it.say)}”</p>`:""}
+    ${it.num.length?`<div class="csNums">${it.num.map(([b,t])=>`<div><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join("")}</div>`:""}
+    ${it.more.length?`<ul class="csMore">${it.more.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:""}
+    <h3>내 메모</h3><textarea id="csMemo" rows="4" placeholder="이 항목 상담할 때 쓸 말, 사례 등을 적어 두세요">${esc(memo)}</textarea>
+    <h3>내 사진</h3><div class="csPh">${urls.map(([k,u])=>u?`<figure><img src="${u}" alt="상담 자료 사진" data-big="1"><button type="button" data-rm="${k}" aria-label="사진 지우기">×</button></figure>`:"").join("")}
+      <label class="btn pick">＋ 사진 넣기<input type="file" id="csFile" accept="image/*" multiple hidden></label></div>
+    <p class="note">${it.mine?"직접 추가한 항목이에요.":"숫자는 메리츠 보장분석 니즈환기 화면(통계청·건강보험심사평가원 등 자료)을 요약한 거예요."}</p></div>`;
+  $("csMemo").oninput=e=>{const m=store.get("consMemo",{});m[it.id]=e.target.value;store.set("consMemo",m)};
+  $("csFile").onchange=async e=>{const P=store.get("consPh",{}),a=P[it.id]||[];
+    for(const fl of e.target.files){const k="cons_"+it.id+"_"+Math.random().toString(36).slice(2,9);await idb("readwrite",s=>s.put(fl,k));a.push(k)}
+    P[it.id]=a;store.set("consPh",P);renderCons()};
+  urls.forEach(([,u])=>u&&setTimeout(()=>URL.revokeObjectURL(u),60000))}
+$("v-cons").onclick=async e=>{const b=e.target.closest("button,img");if(!b)return;const d=b.dataset;
+  if(d.c){csCur=d.c;store.set("consCur",csCur);renderCons()}
+  else if(d.add){const n=(prompt("새 항목 이름 (예: 간병인, 독감)")||"").trim();if(!n)return;const A=store.get("consAdd",[]);const id="u"+Date.now();A.push({id,n});store.set("consAdd",A);csCur=id;store.set("consCur",id);renderCons()}
+  else if(d.del){if(!confirm("이 항목과 메모·사진을 지울까요?"))return;store.set("consAdd",store.get("consAdd",[]).filter(x=>x.id!==csCur));
+    const P=store.get("consPh",{});for(const k of P[csCur]||[])await idb("readwrite",s=>s.delete(k)).catch(()=>null);delete P[csCur];store.set("consPh",P);csCur="cancer";renderCons()}
+  else if(d.rm){if(!confirm("이 사진을 지울까요?"))return;const P=store.get("consPh",{});P[csCur]=(P[csCur]||[]).filter(k=>k!==d.rm);store.set("consPh",P);await idb("readwrite",s=>s.delete(d.rm)).catch(()=>null);renderCons()}
+  else if(d.big)window.open(b.src,"_blank")};
 for(const k of Object.keys(views))$("t-"+k).onclick=()=>tab(k);
 // ── 보험사 전산·약관 주소 (각 보험사 공식 주소, 2026-11-30 확인). [설계사 전산, 약관, 청구 안내]
 const LINKS={1:["https://erp.samsungfire.com/","https://www.samsungfire.com/page/VH.REIF0011.do"],
