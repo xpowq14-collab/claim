@@ -696,6 +696,7 @@ button.mzJ{display:grid;grid-template-columns:1fr 210px;gap:12px}.mzJN{font-weig
 #cvPane3 .mzDetR{background:#f5f5f5}#cvPane3 .mzDet .mzLine{border-top:1px solid #eee}#cvPane3 .mzDet .mzLine b{color:var(--mzR)}
 #cvPane3 .mzCovH h2{font-size:26px}#cvPane3 .mzRecm{background:#fff3f1}#cvPane3 .mzDonut{background:conic-gradient(#f7b51c calc(var(--p)*1%),#eee 0)}
 #cvPane3 .mzCnt span:nth-child(2) b{color:var(--mzR)}#cvPane3 .mzCnt span:nth-child(3) b{color:var(--mzB)}
+#mzWatch.on{background:#eaf7ee;border-color:#3a9a5b;color:#1f6b3a}
 .mzLogo{display:inline-flex;align-items:center}.mzLogo .logo{display:inline-flex;align-items:center}.mzLogo .logo img{height:18px;width:auto;max-width:130px}.mzLogo .mono{font-size:13px;font-weight:800;color:#1f3a68}
 #mzDlg{width:min(860px,96vw);border-radius:6px;background:#fff;color:#222}#mzDlg .mzDH{background:#232323;font-size:18px;padding:14px 22px}#mzDlg .mzDB{padding:20px 22px}
 .mzPH{display:grid;grid-template-columns:1fr auto 250px;gap:20px;align-items:center;border-bottom:1px solid #eee;padding-bottom:18px}
@@ -1060,7 +1061,7 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
   <section class="card">
     <div class="row" style="max-width:560px"><label class="f">고객 이름<input type="text" id="cvName" placeholder="예: 홍길동"></label><label class="f">성별<select id="cvSex"><option value="">모름</option><option>여</option><option>남</option></select></label><label class="f">나이<input type="text" inputmode="numeric" id="cvAge" placeholder="붙여넣으면 자동"></label></div>
     <label class="f">메리츠 화면 글 붙여넣기<textarea id="cvPaste" rows="6" placeholder="① 가입현황 화면에서 Ctrl+A → Ctrl+C → 여기에 붙여넣기&#10;② 진단/상세 → 보장상세 화면에서 Ctrl+A → Ctrl+C → 이어서 붙여넣기" spellcheck="false"></textarea></label>
-    <div class="lk"><button type="button" id="cvRun">분석하기</button><button type="button" id="cvSave">고객에 저장</button><button type="button" id="cvXlsx">엑셀 받기</button><button type="button" id="cvPdf">PDF 받기</button><button type="button" id="cvPrint">인쇄</button><button type="button" id="cvReset">새로 만들기</button><button type="button" id="mzLoad">메리츠 자료 불러오기</button><button type="button" id="mzShell">메리츠 화면 틀 보기</button><button type="button" id="mzTxt">엑셀 보장분석표용 글 저장</button><input type="file" id="mzFile" accept=".json,application/json" hidden></div>
+    <div class="lk"><button type="button" id="cvRun">분석하기</button><button type="button" id="cvSave">고객에 저장</button><button type="button" id="cvXlsx">엑셀 받기</button><button type="button" id="cvPdf">PDF 받기</button><button type="button" id="cvPrint">인쇄</button><button type="button" id="cvReset">새로 만들기</button><button type="button" id="mzLoad">메리츠 자료 불러오기</button><button type="button" id="mzWatch" hidden>메리츠 글 폴더 연결</button><button type="button" id="mzShell">메리츠 화면 틀 보기</button><button type="button" id="mzTxt">엑셀 보장분석표용 글 저장</button><input type="file" id="mzFile" accept=".json,application/json" hidden></div>
     <p class="note" id="cvMsg" role="status"></p>
   </section>
   <div class="cvTabs" role="tablist"><button type="button" role="tab" id="cvTab3" aria-selected="false">메리츠 화면</button><button type="button" role="tab" id="cvTab1" aria-selected="true">보장분석표</button><button type="button" role="tab" id="cvTab2" aria-selected="false">상황별 보험금</button></div>
@@ -2984,6 +2985,36 @@ function mzShell(){const S=["충분","부족","미가입"],it={"사망":["일반
   cvS={name:"홍길동",sex:"남",age:40,text:"",lastAuto:"",tab:3,mz:{고객:"홍길동",생년월일:"1986.01.01",성별:"남",나이:40,실효해지:3,계약:K,보장진단:D,원문:""}};cvSave();renderCover();
   cvSay("가짜 고객(홍길동)으로 메리츠 화면 틀을 보여 줘요. 디자인 확인용이라 고객관리에는 저장되지 않아요.")}
 $("mzShell").onclick=mzShell;
+// ── 메리츠 글 폴더 자동 넣기 (컴퓨터 Edge·크롬만): 고른 폴더(Downloads보장분석표)를 5초마다 살펴서
+//    '…_메리츠글.txt'가 새로 생기거나 바뀌면 이름·생년월일로 고객을 찾아 보장분석을 저장함 → GitHub 맞춤으로 휴대폰에도 감
+let mzDir=null,mzBusy=false;
+const mzWSay=(t,on)=>{const b=$("mzWatch");b.textContent=t;b.classList.toggle("on",!!on)};
+async function mzWatchTick(){if(!mzDir||mzBusy)return;mzBusy=true;
+  try{const seen=store.get("mzSeen",{}),got=[];
+    const walk=async(d,p,dep)=>{for await(const [n,e] of d.entries()){if(e.kind==="directory"&&dep<2)await walk(e,p+n+"/",dep+1);else if(e.kind==="file"&&/_메리츠글.txt$/.test(n))got.push([p+n,e])}};
+    await walk(mzDir,"",0);
+    for(const [p,e] of got){const fl=await e.getFile();if(seen[p]===fl.lastModified)continue;
+      // 수집기가 아직 쓰는 중일 수 있어 10초 동안 안 바뀐 파일만 넣음
+      if(Date.now()-fl.lastModified<10000)continue;seen[p]=fl.lastModified;
+      const t=await fl.text(),mz=mzFromText(t);if(!mz){cvSay(p+": 가입현황·보장상세가 아직 다 모이지 않았어요.");continue}
+      const nm=mz.고객,b6=(mz.생년월일||"").replace(/D/g,"").slice(2,8);let cs=customers.filter(c=>c.name===nm);
+      if(cs.length>1&&b6){const m=cs.filter(c=>(c.rrn||"").replace(/D/g,"").startsWith(b6));if(m.length)cs=m}
+      if(cs.length!==1){cvSay(cs.length?`'${nm}'님이 ${cs.length}명이라 자동으로 못 넣었어요. 글을 붙여넣고 '고객에 저장'으로 넣어 주세요.`:`고객관리에 '${nm}'님이 없어서 자동으로 못 넣었어요.`);continue}
+      const all=store.get("covers",{}),k=cidOf(cs[0]),old=all[k]||{};
+      all[k]={sex:mz.성별,age:mz.나이,text:t,at:Date.now(),mz,...(old.edit?{edit:old.edit}:{})};store.set("covers",all);store.set("customers",customers);
+      if(typeof renderCust==="function")renderCust();cvSay(`${nm}님 메리츠 보장분석을 자동으로 넣었어요 (정상계약 ${mz.계약.length}건). 고객관리에서 이름을 누르면 보여요.`)}
+    store.set("mzSeen",seen)}
+  catch(e){mzDir=null;mzWSay("메리츠 글 폴더 다시 연결")}
+  mzBusy=false}
+async function mzWatchOn(d){mzDir=d;mzWSay("● 메리츠 글 폴더 연결됨: "+d.name,true);mzWatchTick()}
+if(window.showDirectoryPicker){$("mzWatch").hidden=false;setInterval(mzWatchTick,5000);
+  idb("readonly",s=>s.get("mzDir")).catch(()=>null).then(async d=>{if(!d)return;
+    if(await d.queryPermission({mode:"read"})==="granted")mzWatchOn(d);else{mzWSay("메리츠 글 폴더 연결 켜기 (한 번 누르기)");$("mzWatch").dataset.h="1";window._mzD=d}});
+  $("mzWatch").onclick=async()=>{try{let d=window._mzD;
+      if(d&&await d.requestPermission({mode:"read"})==="granted"){window._mzD=null;mzWatchOn(d);return}
+      d=await showDirectoryPicker({id:"mzw",mode:"read"});await idb("readwrite",s=>s.put(d,"mzDir"));mzWatchOn(d);
+      cvSay("이제 이 폴더에 '…_메리츠글.txt'가 생기면 자동으로 고객 보장분석에 넣어요. (보통 Downloads\보장분석표 폴더를 고르세요)")}
+    catch(e){if(e.name!=="AbortError")cvSay("폴더 연결이 안 됐어요.")}}}
 // 붙여넣은 글을 Downloads에 저장 → 보장분석표_도구의 보장분석표_만들기.bat이 가장 최근 글로 엑셀·PDF를 만듦
 $("mzTxt").onclick=()=>{const t=$("cvPaste").value;if(!mzFromText(t)){cvSay("가입현황 글과 보장상세 글을 둘 다 붙여넣은 뒤 눌러 주세요.");return}
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/plain"}));a.download=(mzFromText(t).고객||"고객")+"_메리츠글.txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
