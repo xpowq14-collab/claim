@@ -2898,7 +2898,12 @@ function mzFromText(t){t=String(t||"").replace(/\r/g,"");const m=t.match(/정상
   const w=t.match(/(\d{4}\.\d\d\.\d\d)\s*·?\s*(남|여)\s*·?\s*(\d+)세/)||[];
   return{고객:(t.match(/^\s*(\S{2,5}) 고객님/m)||[])[1]||"",생년월일:w[1]||"",성별:w[2]||"",나이:+w[3]||0,실효해지:+((t.match(/실효해지 (\d+)건/)||[])[1]||0),
     모은날:new Date().toISOString().slice(0,10),출처:"붙여넣기",계약:ks,보장진단:D,원문:t}}
-function mzRender(){const j=cvS.mz,P=$("cvPane3");
+// 메리츠 글이 계약 상세(증권번호)뿐이면: 이미 읽은 계약으로 가입현황·상세창을 채움 (보장진단은 보장상세 글이 있어야 생김)
+function mzFromCov(t){const ks=covParse(t).filter(covLive);if(!ks.length)return null;const w=covWho(t)||{};
+  return{고객:cvS.name||"고객",생년월일:"",성별:cvS.sex||w.sex||"",나이:cvS.age||w.age||0,실효해지:covParse(t).length-ks.length,출처:"계약상세",원문:t,보장진단:[],
+    계약:ks.map(k=>({보험사:k.ins,상품명:k.prod,증권번호:k.no,계약일:k.from,만기:k.to,납입주기:k.pay.split(" ")[0]||"",납기:k.pay.split(" ").slice(1).join(" "),월보험료:k.prem,납입횟수:"",납입완료:k.st==="완납",
+      담보:k.cov.map(c=>({보장구분:c.cat,보장명:c.name,금액:mzWon(c.amt),상태:c.st||"정상"})),실손:k.sil.map(c=>({구분:c.cat,보장명:c.name,한도:mzWon(c.amt),기간:c.period,상태:c.st}))}))}}
+function mzRender(){if(!cvS.mz&&cvS.text){const m=mzFromCov(cvS.text);if(m)cvS.mz=m}const j=cvS.mz,P=$("cvPane3");
   if(!j){P.innerHTML=`<p class="note" style="padding:14px">'메리츠 자료 불러오기'로 고객 자료(…_메리츠자료.json)를 열면 메리츠와 같은 배치(보장현황·가입현황·진단/상세)로 보여 줘요. 위 붙여넣기 칸에 가입현황·보장상세 글을 붙여넣고 '분석'을 눌러도 돼요.</p>`;return}
   const v=["cov","join","diag"].includes(cvS.mzv)?cvS.mzv:"cov",ks=j.계약||[],D=j.보장진단||[],tot=ks.reduce((a,k)=>a+(k.납입완료?0:k.월보험료||0),0),cnt=s=>D.filter(d=>d.상태===s).length,G=[...new Set(D.map(d=>d.분류))];
   const ix=s=>["미가입","부족","충분"].indexOf(s),gst=g=>mzGst(D.filter(d=>d.분류===g)),lapse=j.실효해지!=null?j.실효해지+"건":"-";
@@ -2932,6 +2937,7 @@ function mzRender(){const j=cvS.mz,P=$("cvPane3");
       `<div class="mzDet"><div class="mzDetH"><b>${esc(d.항목)}</b>${d.상태!=="충분"&&(d.부족||mzRec(d))?`<span class="mzShort">부족금액 : ${esc(d.부족||mzRec(d))}</span>`:""}${mzSt(d.상태)}</div>
        <div class="mzDetR"><span>권장금액 : <b>${esc(mzRec(d)||"-")}</b></span><span>가입금액 : <b>${esc(d.가입||"0원")}</b></span></div>
        ${(d.내역||[]).map(x=>`<button type="button" class="mzLine" data-p="${esc(x.상품명)}"><span>${mzLogo(mzIns(x.상품명,x.보험사))}<br>${esc(x.상품명)}</span><span style="text-align:right"><span class="note">${esc(x.보장명)}</span><br><b>${esc(x.금액)}</b></span></button>`).join("")}</div>`).join("")).join(""))}
+  if(!D.length&&v!=="join")h=`<p class="note" style="padding:10px 0">이 고객은 메리츠 <b>진단/상세 → 보장상세</b> 글이 없어서 보장진단을 못 만들었어요. 가입현황에서 계약을 눌러 보장 내용은 볼 수 있어요. 보장상세 글을 이어서 붙여넣고 <b>분석하기</b>를 누르면 채워져요.</p>`+h;
   P.innerHTML=`<div class="mz"><nav class="mzNav">${[["cov","◔","보장현황"],["join","▤","가입현황"],["diag","✚","진단/상세"]].map(([k,ic,t])=>`<button type="button" data-v="${k}" aria-current="${k===v}"><i>${ic}</i>${t}</button>`).join("")}</nav><div>${v==="cov"?"":top}${h}</div></div>`}
 $("cvPane3").onclick=e=>{const b=e.target.closest("button");if(!b||!cvS.mz)return;const d=b.dataset,G=[...new Set((cvS.mz.보장진단||[]).map(x=>x.분류))];
   if(d.v)cvS.mzv=d.v;else if(d.s)cvS.mzs=d.s;else if(d.o!=null)cvS.mzo=cvS.mzo===d.o?"":d.o;else if(d.f!=null)cvS.mzf=d.f;
@@ -2971,7 +2977,7 @@ function mzShell(){const S=["충분","부족","미가입"],it={"사망":["일반
       내역:s==="미가입"?[]:[{상품명:P[n%4],보험사:I[n%4],보장명:x+" 담보",금액:"1,000만원"}]}}));
   const K=P.map((p,i)=>({보험사:I[i],상품명:p,계약일:"2020.01.01",만기:"2080.01.01",납기:"20년",납입주기:"매월납",월보험료:[50000,80000,30000,15000][i],납입횟수:"60/240회",납입완료:false,
     담보:D.filter(d=>d.내역.some(x=>x.상품명===p)).map(d=>({보장구분:d.분류,보장명:d.항목+" 담보",금액:"1,000만원",상태:"정상"})),
-    실손:i?[]:[{실손구분:"질병입원",보장명:"질병입원의료비",금액:"5,000만원",보장기간:"2020.01.01~2080.01.01",상태:"정상"}]}));
+    실손:i?[]:[{구분:"질병입원",보장명:"질병입원의료비",한도:"5,000만원",기간:"2020.01.01~2080.01.01",상태:"정상"}]}));
   cvS={name:"홍길동",sex:"남",age:40,text:"",lastAuto:"",tab:3,mz:{고객:"홍길동",생년월일:"1986.01.01",성별:"남",나이:40,실효해지:3,계약:K,보장진단:D,원문:""}};cvSave();renderCover();
   cvSay("가짜 고객(홍길동)으로 메리츠 화면 틀을 보여 줘요. 디자인 확인용이라 고객관리에는 저장되지 않아요.")}
 $("mzShell").onclick=mzShell;
