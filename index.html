@@ -3238,10 +3238,12 @@ let mzDir=null,mzBusy=false;
 function mzPut(t,p){const mz=mzFromText(t);if(!mz){cvSay(p+": 가입현황·보장상세가 아직 다 모이지 않았어요.");return false}
   const nm=mz.고객,b6=(mz.생년월일||"").replace(/D/g,"").slice(2,8);let cs=customers.filter(c=>c.name===nm);
   if(cs.length>1&&b6){const m=cs.filter(c=>(c.rrn||"").replace(/D/g,"").startsWith(b6));if(m.length)cs=m}
-  if(cs.length!==1){cvSay(cs.length?`'${nm}'님이 ${cs.length}명이라 자동으로 못 넣었어요. 글을 붙여넣고 '고객에 저장'으로 넣어 주세요.`:`고객관리에 '${nm}'님이 없어서 자동으로 못 넣었어요.`);return false}
+  // 메리츠에는 있는데 고객관리에 없는 사람 → 이름·생년월일만으로 새 고객을 만들어 넣음
+  let added=false;if(!cs.length&&nm){const c={name:nm,...(mz.생년월일?{birth:mz.생년월일}:{}),memo:"메리츠 보장분석에서 자동 추가",at:Date.now()};cidOf(c);customers.unshift(c);cs=[c];added=true}
+  if(cs.length!==1){cvSay(`'${nm}'님이 ${cs.length}명이라 자동으로 못 넣었어요. 글을 붙여넣고 '고객에 저장'으로 넣어 주세요.`);return false}
   const all=store.get("covers",{}),k=cidOf(cs[0]),old=all[k]||{};
   all[k]={sex:mz.성별,age:mz.나이,text:t,at:Date.now(),mz,...(old.edit?{edit:old.edit}:{})};store.set("covers",all);store.set("customers",customers);
-  if(typeof renderCust==="function")renderCust();cvSay(`${nm}님 메리츠 보장분석을 자동으로 넣었어요 (정상계약 ${mz.계약.length}건). 고객관리에서 이름을 누르면 보여요.`);return true}
+  if(typeof renderCust==="function")renderCust();cvSay(`${nm}님${added?"을 고객관리에 새로 추가하고":""} 메리츠 보장분석을 자동으로 넣었어요 (정상계약 ${mz.계약.length}건). 고객관리에서 이름을 누르면 보여요.`);return true}
 // 자동 받기 (컴퓨터에서 파일로 열 때만): 글 모으기가 표·안내서를 다 만들면 양식/메리츠자동.js에 글을 적어 둠 → 5초마다 읽어서 넣음. 버튼·폴더 연결 필요 없음
 if(location.protocol==="file:")setInterval(()=>{if(mzBusy)return;const s=document.createElement("script");s.src="양식/메리츠자동.js?"+Date.now();
   s.onload=()=>{s.remove();const seen=store.get("mzSeen",{});let ch=false;
