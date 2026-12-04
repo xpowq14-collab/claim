@@ -706,6 +706,8 @@ button.mzJ{display:grid;grid-template-columns:1fr 210px;gap:12px}.mzJN{font-weig
 .csMore{margin:0 0 10px;padding-left:18px;line-height:1.7}.csCard textarea{width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);box-sizing:border-box}
 .csPh{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.csPh figure{position:relative;margin:0}.csPh img{width:150px;height:110px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in}
 .csPh figure button{position:absolute;top:4px;right:4px;border:0;border-radius:50%;width:24px;height:24px;background:#0008;color:#fff;cursor:pointer}
+.mzHelp{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}.mzHelp summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+.mzHelp h4{margin:14px 0 4px}.mzHelp ol,.mzHelp ul{padding-left:20px;margin:4px 0}.mzHelp li{margin:3px 0;line-height:1.5}.mzHelp code{word-break:break-all}
 .slAll{font:inherit;font-weight:700;width:100%;min-height:48px;margin:4px 0 10px;border:0;border-radius:12px;background:var(--accent);color:#fff;cursor:pointer;font-size:16px}
 .slThumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}@media(min-width:600px){.slThumbs{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 .slThumbs button{position:relative;aspect-ratio:1;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);color:var(--ink);cursor:pointer;display:grid;place-items:center;font:inherit}
@@ -1102,6 +1104,42 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
     <label class="f">메리츠 화면 글 붙여넣기<textarea id="cvPaste" rows="6" placeholder="① 가입현황 화면에서 Ctrl+A → Ctrl+C → 여기에 붙여넣기&#10;② 진단/상세 → 보장상세 화면에서 Ctrl+A → Ctrl+C → 이어서 붙여넣기" spellcheck="false"></textarea></label>
     <div class="lk"><button type="button" id="cvRun">분석하기</button><button type="button" id="cvSave">고객에 저장</button><button type="button" id="cvXlsx">엑셀 받기</button><button type="button" id="cvPdf">PDF 받기</button><button type="button" id="cvPrint">인쇄</button><button type="button" id="cvReset">새로 만들기</button><button type="button" id="mzLoad">메리츠 자료 불러오기</button><button type="button" id="mzWatch" hidden>메리츠 글 폴더 연결</button><button type="button" id="mzShell">메리츠 화면 틀 보기</button><button type="button" id="mzTxt">엑셀 보장분석표용 글 저장</button><input type="file" id="mzFile" accept=".json,application/json" hidden></div>
     <p class="note" id="cvMsg" role="status"></p>
+    <details class="mzHelp"><summary>📖 F8 한 번으로 메리츠 글 자동 모으기 — 사용법 (눌러서 펼치기)</summary>
+      <p><b>이게 뭐예요?</b> 메리츠 보장분석 화면을 띄워 놓고 <b>F8 한 번</b> 누른 뒤 <b>클릭만</b> 하면, 화면 글을 알아서 복사해 모아 줘요. 다 모이면 <b>보장분석표(엑셀·PDF)</b>와 <b>상황별 보험금 안내서(PDF)</b>까지 저절로 만들어져요. (컴퓨터에서만 돼요)</p>
+      <h4>0. 처음 한 번만</h4>
+      <ol><li>문서 → <code>보장분석표_도구</code> → <code>메리츠_글모으기</code> 폴더를 열어요.</li>
+        <li><code>메리츠_글모으기.bat</code>를 바탕화면에 바로가기로 만들어 두면 편해요. (오른쪽 클릭 → 보내기 → 바탕 화면에 바로 가기 만들기)</li></ol>
+      <h4>1. 수집기 켜기</h4>
+      <ol><li><code>메리츠_글모으기.bat</code>를 더블클릭 → 화면 오른쪽 위에 작은 창이 떠요.</li>
+        <li>작은 창에 <b>고객: …, ① 가입현황 —, ② 보장상세 —, ③ 계약 창 0</b> 이 보이면 준비 끝이에요.</li></ol>
+      <h4>2. 메리츠에서 F8 → 클릭만</h4>
+      <ol><li>메리츠 보장분석에서 고객을 조회해 <b>가입현황</b> 화면을 띄워요.</li>
+        <li><b>F8</b>을 한 번 눌러요 → "● 자동 모으기 켜짐"으로 바뀌고 지금 화면(가입현황)을 바로 모아요. ① 가입현황에 ✔, ③ 계약 창이 <b>0/5</b>처럼 몇 개 남았는지 나와요.</li>
+        <li>이제 <b>클릭만</b> 해요. 화면이 바뀌고 1.3초쯤 지나 <b>'띵'</b> 소리가 나면 모아진 거예요.
+          <ul><li><b>진단/상세 → 보장상세</b> 탭 클릭 → ② 보장상세 ✔</li>
+            <li>가입현황의 <b>계약을 하나씩 눌러 계약 창(보장상세내역)</b>을 열기 → 띵 → 창 닫기 → 다음 계약… (③ 계약 창이 1/5, 2/5… 올라가요)</li></ul></li>
+        <li>클릭은 '띵' 소리를 듣고 다음으로 넘어가세요. 너무 빨리 넘기면 못 모을 수 있어요.</li>
+        <li>끄기: 다시 <b>F8</b>.</li></ol>
+      <h4>3. 다 모이면 (자동)</h4>
+      <ul><li>계약 창이 다 모이면(예: 5/5) 수집기가 알아서 표·안내서를 만들어요. 1~2분 걸리고 끝나면 소리가 나요.</li>
+        <li>덜 모였어도 작은 창의 <b>'표·안내서 만들기'</b> 버튼을 누르면 바로 만들어요.</li>
+        <li>저장 위치: <code>다운로드\보장분석표\&lt;이름&gt;님 보장분석 및 상황별 보험금\</code>
+          <br>· <code>&lt;이름&gt;님_메리츠글.txt</code> (모은 글) · <code>&lt;이름&gt;님_보장분석표.xlsx / .pdf</code> · <code>&lt;이름&gt;님_상황별_보험금_안내서.pdf</code></li>
+        <li>작은 창의 <b>'폴더 열기'</b>를 누르면 그 폴더가 열려요.</li></ul>
+      <h4>4. 청구기에 넣기 (둘 중 하나)</h4>
+      <ul><li><b>자동</b>: 이 화면의 <b>'메리츠 글 폴더 연결'</b>을 눌러 <code>다운로드\보장분석표</code> 폴더를 한 번 골라 두면, 5초마다 새 글을 찾아 고객관리의 그 고객에게 저절로 넣어요. (Edge·크롬 각각 한 번씩 연결. 컴퓨터를 다시 켠 뒤엔 '연결 켜기'를 한 번 눌러 줘요)</li>
+        <li><b>손으로</b>: 작은 창의 <b>'모은 글 복사'</b> → 위 '메리츠 화면 글 붙여넣기' 칸에 붙여넣기 → <b>분석하기</b> → <b>고객에 저장</b>.</li>
+        <li>넣은 뒤 고객관리에서 이름을 누르면 메리츠 화면 그대로 볼 수 있어요. 폰에서도 자동 맞춤 뒤에 보여요.</li></ul>
+      <h4>5. 다음 고객</h4>
+      <ul><li>작은 창의 <b>'새 고객'</b>을 누르거나, 메리츠에서 다른 고객을 조회하면 이름이 바뀌어 자동으로 새로 시작해요.</li></ul>
+      <h4>안 될 때</h4>
+      <ul><li><b>F8을 눌러도 반응이 없어요</b> → 작은 창이 켜져 있는지 확인. 없으면 bat를 다시 더블클릭.</li>
+        <li><b>'띵'이 안 나요</b> → 메리츠 창을 한 번 클릭해서 앞으로 가져온 뒤 다시 클릭. 그래도 안 되면 F8을 껐다 켜기(켤 때 지금 화면을 바로 모아요).</li>
+        <li><b>계약 창 숫자가 안 올라가요</b> → 계약 창이 완전히 열린 뒤 띵 소리를 기다리세요.</li>
+        <li><b>표·안내서가 안 생겨요</b> → '표·안내서 만들기'를 다시 눌러 보세요. 그래도 안 되면 Claude에게 "메리츠 표 안 만들어져" 라고 말해 주세요.</li>
+        <li><b>보험사 이름이 '모름'으로 나와요</b> → 메리츠 글에 회사 이름이 없는 경우예요. 표에서 직접 고쳐 주세요.</li></ul>
+      <p class="note">※ 모은 글에는 고객 개인정보가 있어요. 카톡·메일로 보내지 말고 컴퓨터 안에만 두세요.</p>
+    </details>
   </section>
   <div class="cvTabs" role="tablist"><button type="button" role="tab" id="cvTab3" aria-selected="false">메리츠 화면</button><button type="button" role="tab" id="cvTab1" aria-selected="true">보장분석표</button><button type="button" role="tab" id="cvTab2" aria-selected="false">상황별 보험금</button></div>
   <div class="lk" style="align-items:center"><button type="button" id="cvZo">－ 작게</button><button type="button" id="cvZ1">폭에 맞추기</button><button type="button" id="cvZi">＋ 크게</button><button type="button" id="cvFull">⛶ 전체화면</button><span class="note" id="cvZv"></span></div>
