@@ -1126,8 +1126,9 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
         <li>저장 위치: <code>다운로드\보장분석표\&lt;이름&gt;님 보장분석 및 상황별 보험금\</code>
           <br>· <code>&lt;이름&gt;님_메리츠글.txt</code> (모은 글) · <code>&lt;이름&gt;님_보장분석표.xlsx / .pdf</code> · <code>&lt;이름&gt;님_상황별_보험금_안내서.pdf</code></li>
         <li>작은 창의 <b>'폴더 열기'</b>를 누르면 그 폴더가 열려요.</li></ul>
-      <h4>4. 청구기에 넣기 (둘 중 하나)</h4>
-      <ul><li><b>자동</b>: 이 화면의 <b>'메리츠 글 폴더 연결'</b>을 눌러 <code>다운로드\보장분석표</code> 폴더를 한 번 골라 두면, 5초마다 새 글을 찾아 고객관리의 그 고객에게 저절로 넣어요. (Edge·크롬 각각 한 번씩 연결. 컴퓨터를 다시 켠 뒤엔 '연결 켜기'를 한 번 눌러 줘요)</li>
+      <h4>4. 청구기에 넣기 — 저절로 돼요</h4>
+      <ul><li><b>아무것도 안 눌러도 돼요.</b> 표·안내서가 다 만들어지면, 컴퓨터에 켜 둔 청구기(바탕화면 <code>보험금 청구서 작성기</code> 폴더의 <code>청구서작성기.html</code>)가 5초 안에 그 고객의 <b>메리츠 화면·보장분석표·상황별 보험금</b>을 고객관리에 넣어요. 청구기가 꺼져 있었으면 다음에 켤 때 들어가요. (최근 5명까지)</li>
+        <li><b>예전 방식(폴더 연결)</b>: 이 화면의 <b>'메리츠 글 폴더 연결'</b>을 눌러 <code>다운로드\보장분석표</code> 폴더를 한 번 골라 두면, 5초마다 새 글을 찾아 고객관리의 그 고객에게 저절로 넣어요. (Edge·크롬 각각 한 번씩 연결. 컴퓨터를 다시 켠 뒤엔 '연결 켜기'를 한 번 눌러 줘요)</li>
         <li><b>손으로</b>: 작은 창의 <b>'모은 글 복사'</b> → 위 '메리츠 화면 글 붙여넣기' 칸에 붙여넣기 → <b>분석하기</b> → <b>고객에 저장</b>.</li>
         <li>넣은 뒤 고객관리에서 이름을 누르면 메리츠 화면 그대로 볼 수 있어요. 폰에서도 자동 맞춤 뒤에 보여요.</li></ul>
       <h4>5. 다음 고객</h4>
@@ -3225,6 +3226,20 @@ $("mzShell").onclick=mzShell;
 // ── 메리츠 글 폴더 자동 넣기 (컴퓨터 Edge·크롬만): 고른 폴더(Downloads보장분석표)를 5초마다 살펴서
 //    '…_메리츠글.txt'가 새로 생기거나 바뀌면 이름·생년월일로 고객을 찾아 보장분석을 저장함 → GitHub 맞춤으로 휴대폰에도 감
 let mzDir=null,mzBusy=false;
+// 메리츠 글 하나를 이름·생년월일로 고객에게 찾아 넣음 (폴더 연결·자동 받기 공용)
+function mzPut(t,p){const mz=mzFromText(t);if(!mz){cvSay(p+": 가입현황·보장상세가 아직 다 모이지 않았어요.");return false}
+  const nm=mz.고객,b6=(mz.생년월일||"").replace(/D/g,"").slice(2,8);let cs=customers.filter(c=>c.name===nm);
+  if(cs.length>1&&b6){const m=cs.filter(c=>(c.rrn||"").replace(/D/g,"").startsWith(b6));if(m.length)cs=m}
+  if(cs.length!==1){cvSay(cs.length?`'${nm}'님이 ${cs.length}명이라 자동으로 못 넣었어요. 글을 붙여넣고 '고객에 저장'으로 넣어 주세요.`:`고객관리에 '${nm}'님이 없어서 자동으로 못 넣었어요.`);return false}
+  const all=store.get("covers",{}),k=cidOf(cs[0]),old=all[k]||{};
+  all[k]={sex:mz.성별,age:mz.나이,text:t,at:Date.now(),mz,...(old.edit?{edit:old.edit}:{})};store.set("covers",all);store.set("customers",customers);
+  if(typeof renderCust==="function")renderCust();cvSay(`${nm}님 메리츠 보장분석을 자동으로 넣었어요 (정상계약 ${mz.계약.length}건). 고객관리에서 이름을 누르면 보여요.`);return true}
+// 자동 받기 (컴퓨터에서 파일로 열 때만): 글 모으기가 표·안내서를 다 만들면 양식/메리츠자동.js에 글을 적어 둠 → 5초마다 읽어서 넣음. 버튼·폴더 연결 필요 없음
+if(location.protocol==="file:")setInterval(()=>{if(mzBusy)return;const s=document.createElement("script");s.src="양식/메리츠자동.js?"+Date.now();
+  s.onload=()=>{s.remove();const seen=store.get("mzSeen",{});let ch=false;
+    for(const x of window.MZ_AUTO||[]){const key="auto:"+x.f;if(seen[key]===x.at)continue;seen[key]=x.at;ch=true;mzPut(x.t,x.f)}
+    window.MZ_AUTO=null;if(ch)store.set("mzSeen",seen)};
+  s.onerror=()=>s.remove();document.head.appendChild(s)},5000);
 const mzWSay=(t,on)=>{const b=$("mzWatch");b.textContent=t;b.classList.toggle("on",!!on)};
 async function mzWatchTick(){if(!mzDir||mzBusy)return;mzBusy=true;
   try{const seen=store.get("mzSeen",{}),got=[];
@@ -3233,13 +3248,7 @@ async function mzWatchTick(){if(!mzDir||mzBusy)return;mzBusy=true;
     for(const [p,e] of got){const fl=await e.getFile();if(seen[p]===fl.lastModified)continue;
       // 수집기가 아직 쓰는 중일 수 있어 10초 동안 안 바뀐 파일만 넣음
       if(Date.now()-fl.lastModified<10000)continue;seen[p]=fl.lastModified;
-      const t=await fl.text(),mz=mzFromText(t);if(!mz){cvSay(p+": 가입현황·보장상세가 아직 다 모이지 않았어요.");continue}
-      const nm=mz.고객,b6=(mz.생년월일||"").replace(/D/g,"").slice(2,8);let cs=customers.filter(c=>c.name===nm);
-      if(cs.length>1&&b6){const m=cs.filter(c=>(c.rrn||"").replace(/D/g,"").startsWith(b6));if(m.length)cs=m}
-      if(cs.length!==1){cvSay(cs.length?`'${nm}'님이 ${cs.length}명이라 자동으로 못 넣었어요. 글을 붙여넣고 '고객에 저장'으로 넣어 주세요.`:`고객관리에 '${nm}'님이 없어서 자동으로 못 넣었어요.`);continue}
-      const all=store.get("covers",{}),k=cidOf(cs[0]),old=all[k]||{};
-      all[k]={sex:mz.성별,age:mz.나이,text:t,at:Date.now(),mz,...(old.edit?{edit:old.edit}:{})};store.set("covers",all);store.set("customers",customers);
-      if(typeof renderCust==="function")renderCust();cvSay(`${nm}님 메리츠 보장분석을 자동으로 넣었어요 (정상계약 ${mz.계약.length}건). 고객관리에서 이름을 누르면 보여요.`)}
+      mzPut(await fl.text(),p)}
     store.set("mzSeen",seen)}
   catch(e){mzDir=null;mzWSay("메리츠 글 폴더 다시 연결")}
   mzBusy=false}
