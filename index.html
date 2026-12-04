@@ -669,6 +669,9 @@ button.mzJ{display:grid;grid-template-columns:1fr 210px;gap:12px}.mzJN{font-weig
 .trow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 
 /* ── 메리츠 보장분석 모양: 색·카드·창 (이필숙님 화면 기준) */
+/* 메리츠 화면·계약 창은 어두운 테마에서도 메리츠처럼 늘 하얗게 */
+#cvPane3,#mzDlg{--bg:#f3f4f7;--card:#fff;--ink:#1b2333;--muted:#667085;--line:#dde1e8;--accent:#c8312b;--accent-soft:#fbeceb;color-scheme:light;color:#222}
+#cvPane3{background:#f3f4f7;border-radius:12px}
 #cvPane3{--mzR:#f0462d;--mzB:#4b57e8;--mzPk:#fdeeec;--mzBl:#eef0fe;--mzG:#f3f4f6;color:#222}
 #cvPane3 .mz{background:#fff;border:1px solid #e6e6e6;border-radius:10px;gap:0;grid-template-columns:96px 1fr;overflow:hidden}#cvPane3 .mz>div{padding:16px 22px;min-width:0}
 #cvPane3 .mzNav{position:static;gap:4px;padding:16px 0;border-right:1px solid #ececec;background:#fff}
@@ -1112,16 +1115,14 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
       <h4>1. 수집기 켜기</h4>
       <ol><li><code>메리츠_글모으기.bat</code>를 더블클릭 → 화면 오른쪽 위에 작은 창이 떠요.</li>
         <li>작은 창에 <b>고객: …, ① 가입현황 —, ② 보장상세 —, ③ 계약 창 0</b> 이 보이면 준비 끝이에요.</li></ol>
-      <h4>2. 메리츠에서 F8 → 클릭만</h4>
-      <ol><li>메리츠 보장분석에서 고객을 조회해 <b>가입현황</b> 화면을 띄워요.</li>
-        <li><b>F8</b>을 한 번 눌러요 → "● 자동 모으기 켜짐"으로 바뀌고 지금 화면(가입현황)을 바로 모아요. ① 가입현황에 ✔, ③ 계약 창이 <b>0/5</b>처럼 몇 개 남았는지 나와요.</li>
-        <li>이제 <b>클릭만</b> 해요. 화면이 바뀌고 1.3초쯤 지나 <b>'띵'</b> 소리가 나면 모아진 거예요.
-          <ul><li><b>진단/상세 → 보장상세</b> 탭 클릭 → ② 보장상세 ✔</li>
-            <li>가입현황의 <b>계약을 하나씩 눌러 계약 창(보장상세내역)</b>을 열기 → 띵 → 창 닫기 → 다음 계약… (③ 계약 창이 1/5, 2/5… 올라가요)</li></ul></li>
-        <li>클릭은 '띵' 소리를 듣고 다음으로 넘어가세요. 너무 빨리 넘기면 못 모을 수 있어요.</li>
-        <li>끄기: 다시 <b>F8</b>.</li></ol>
+      <h4>2. 메리츠에서 F8 한 번 → 끝</h4>
+      <ol><li>메리츠 보장분석에서 고객을 조회해 띄워요. (어느 화면이든 괜찮아요)</li>
+        <li><b>F8</b>을 한 번 눌러요. 그다음은 <b>손대지 말고 기다리기만</b> 하면 돼요. (2~3분)
+          <ul><li>수집기가 알아서 <b>가입현황</b> → <b>계약 창을 하나씩 열어 정액형·실손형 둘 다</b> → <b>진단/상세 → 보장상세</b>까지 눌러 가며 글을 모아요.</li>
+            <li>작은 창의 숫자가 1/11, 2/11…로 올라가요. 도는 동안 마우스가 잠깐씩 움직여요.</li></ul></li>
+        <li>중간에 멈추고 싶으면 <b>F8</b>을 한 번 더 누르면 돼요.</li></ol>
       <h4>3. 다 모이면 (자동)</h4>
-      <ul><li>계약 창이 다 모이면(예: 5/5) 수집기가 알아서 표·안내서를 만들어요. 1~2분 걸리고 끝나면 소리가 나요.</li>
+      <ul><li>다 모이면 수집기가 알아서 표·안내서를 만들어요. 1~2분 걸리고 끝나면 소리가 나요.</li>
         <li>덜 모였어도 작은 창의 <b>'표·안내서 만들기'</b> 버튼을 누르면 바로 만들어요.</li>
         <li>저장 위치: <code>다운로드\보장분석표\&lt;이름&gt;님 보장분석 및 상황별 보험금\</code>
           <br>· <code>&lt;이름&gt;님_메리츠글.txt</code> (모은 글) · <code>&lt;이름&gt;님_보장분석표.xlsx / .pdf</code> · <code>&lt;이름&gt;님_상황별_보험금_안내서.pdf</code></li>
@@ -1135,8 +1136,8 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
       <ul><li>작은 창의 <b>'새 고객'</b>을 누르거나, 메리츠에서 다른 고객을 조회하면 이름이 바뀌어 자동으로 새로 시작해요.</li></ul>
       <h4>안 될 때</h4>
       <ul><li><b>F8을 눌러도 반응이 없어요</b> → 작은 창이 켜져 있는지 확인. 없으면 bat를 다시 더블클릭.</li>
-        <li><b>'띵'이 안 나요</b> → 메리츠 창을 한 번 클릭해서 앞으로 가져온 뒤 다시 클릭. 그래도 안 되면 F8을 껐다 켜기(켤 때 지금 화면을 바로 모아요).</li>
-        <li><b>계약 창 숫자가 안 올라가요</b> → 계약 창이 완전히 열린 뒤 띵 소리를 기다리세요.</li>
+        <li><b>중간에 '오류'가 떠요</b> → 메리츠 창에 다른 팝업이 떠 있으면 닫고 F8을 다시 눌러요. (처음부터 다시 모아요)</li>
+        <li><b>메리츠 보장분석 창을 먼저 띄워 주세요</b>라고 나와요 → 메리츠에서 보장분석 화면을 연 뒤 F8.</li>
         <li><b>표·안내서가 안 생겨요</b> → '표·안내서 만들기'를 다시 눌러 보세요. 그래도 안 되면 Claude에게 "메리츠 표 안 만들어져" 라고 말해 주세요.</li>
         <li><b>보험사 이름이 '모름'으로 나와요</b> → 메리츠 글에 회사 이름이 없는 경우예요. 표에서 직접 고쳐 주세요.</li></ul>
       <p class="note">※ 모은 글에는 고객 개인정보가 있어요. 카톡·메일로 보내지 말고 컴퓨터 안에만 두세요.</p>
