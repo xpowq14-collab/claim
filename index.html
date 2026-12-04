@@ -2667,7 +2667,9 @@ function covParse(txt){let det=null;if(!/증권번호/.test(txt)&&/가입금액\
   const base=n=>n.replace(/\([^()]*(간편|갱신|고지|최초|무배당)[^()]*\)/g,"");
   for(const k of out){const ns=k.cov.map(x=>x.name),bs=ns.map(base);k.cov=k.cov.filter(x=>{const b=base(x.name);return!ns.some((n,i)=>n!==x.name&&(n.startsWith(x.name+"(")||bs[i].startsWith(b+"(")))})}
   // 메리츠 글의 보험사 이름은 믿을 수 없음(목록은 모두 '한화생명', 상세 창은 모두 '삼성생명'으로 찍힘) → 상품명으로만 정하고, 모르면 비워서 사용자에게 물음
-  const mem=store.get("insProd",{});for(const k of out)k.ins=mem[k.prod]||covIns(k.prod)||"";
+  // 보험사표: 메리츠 글모으기가 로고 그림으로 알아낸 보험사 (상품명 앞부분이 같으면 같은 계약)
+  const sp=s=>s.replace(/\s/g,""),insT=[...txt.matchAll(/^보험사표\t(.+?)\t(.+)$/gm)].map(m=>[sp(m[1]),m[2].trim()]),insOf=p=>(insT.find(([a])=>a&&(sp(p).startsWith(a)||a.startsWith(sp(p))))||[])[1];
+  const mem=store.get("insProd",{});for(const k of out)k.ins=mem[k.prod]||insOf(k.prod)||covIns(k.prod)||"";
   if(det)out.items=det.items;return out}
 const covLive=k=>!k.st||/정상|납입면제|완납/.test(k.st);
 // 납입완료 계약(상품명 모음): 메리츠 자료의 '납입완료', 가입현황 글의 "52/240회", 상세 창 글의 "52회240회"로 판단
@@ -3508,7 +3510,7 @@ function mergeCusts(list){let add=0,upd=0;
   store.set("customers",customers);return[add,upd]}
 // 카톡·오픈아레나 고객 묶음(양식/고객등록.js)은 버전마다 한 번만 합침 (지운 고객이 다시 생기지 않게)
 if(window.SEED&&store.get("seedDone","")!==SEED.v){ // 예전에 설계사 번호가 고객 전화로 잘못 들어간 경우 고객 본인 번호로 바로잡음
-// (개인 정보 줄은 웹용에서 뺌)
+// (웹용: 개인 정보 줄 뺌)
   // 예전 묶음에서 잘못 뽑힌 사람(계좌번호 등) 빼고, "카톡 고객등록…" 같은 자동 메모 지우고, 아이(만 19세 미만) 전화는 비움
   const seedR=new Set(SEED.customers.filter(x=>x.rrn).map(x=>x.rrn));
   customers=customers.filter(c=>!(/^카톡 고객등록/.test(c.memo||"")&&c.rrn&&!seedR.has(c.rrn))&&!(/^(피보험자|계약자|수익자)$/.test(c.name)&&!c.rrn));
