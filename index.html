@@ -2666,7 +2666,9 @@ function covParse(txt){let det=null;if(!/증권번호/.test(txt)&&/가입금액\
     if(c.length>=4){const a=covAmt(c[2]);if(a!==null)cur.cov.push({cat:c[0],name:c[1],amt:a,st:c[3]})}}
   // 같은 계약 안에서 '기타'로 한 번 더 나온 같은 담보는 뺌
   for(const k of out){const seen=new Set(k.cov.filter(x=>x.cat!=="기타").map(x=>x.name+"|"+x.amt));
-    const once=new Set();k.cov=k.cov.filter(x=>{const key=x.cat+"|"+x.name+"|"+x.amt;if(once.has(key))return false;once.add(key);return x.cat!=="기타"||!seen.has(x.name+"|"+x.amt)})}
+    const once=new Set();k.cov=k.cov.filter(x=>{const key=x.cat+"|"+x.name+"|"+x.amt;if(once.has(key))return false;once.add(key);return x.cat!=="기타"||!seen.has(x.name+"|"+x.amt)})
+    // 계약 창을 정액형·실손형 두 번 복사해 이어 붙여서 실손형 줄이 똑같이 두 번 나옴 → 한 번만
+    const s1=new Set();k.sil=k.sil.filter(x=>{const key=[x.cat,x.name,x.amt,x.period,x.st].join("|");if(s1.has(key))return false;s1.add(key);return true})}
   // 묶음 합계 줄(예: "4대유사암진단비" 밑에 "4대유사암진단비(갑상선암)" 등이 따로 있음)은 빼서 두 번 세지 않게
   // "통합암진단비Ⅱ(3N5간편)" 밑에 "통합암진단비Ⅱ(소화기관암)(3N5간편)"처럼 가입조건 괄호가 붙은 경우도 묶음으로 봄
   const base=n=>n.replace(/\([^()]*(간편|갱신|고지|최초|무배당)[^()]*\)/g,"");
@@ -3122,7 +3124,8 @@ const mzIns=(p,fb)=>store.get("insProd",{})[p]||(fb&&fb!=="확인 필요"?fb:"")
 const mzRec=d=>d.권장||d.부족||"";// 미가입은 부족금액 = 권장금액
 // shortcut: 납입완료·예정 = 월보험료×회차. 매월납이 아닌 계약은 오차 있음(메리츠 자료에 금액이 따로 오면 그걸로 바꾸기)
 const mzK=k=>{const p=mzPaid(k),m=k.월보험료||0;return p?[m*p[0],m*Math.max(0,p[1]-p[0])]:[0,0]};
-const mzWon=n=>(n>=1e4?Math.floor(n/1e4)+"억"+(n%1e4?" ":""):"")+(n%1e4?Math.round(n%1e4).toLocaleString()+"만":"")+"원";
+// 1만원 미만(예: 자동차보험 '다른 자동차 운전담보 1천원')은 원 단위로
+const mzWon=n=>n>0&&n<1?Math.round(n*1e4).toLocaleString()+"원":(n>=1e4?Math.floor(n/1e4)+"억"+(n%1e4?" ":""):"")+(n%1e4?Math.round(n%1e4).toLocaleString()+"만":"")+"원";
 console.assert(mzWon(17400)==="1억 7,400만원"&&mzWon(2e4)==="2억원"&&mzWon(500)==="500만원","메리츠 금액 글자");
 // 배치는 메리츠 보장분석(보장현황·가입현황·진단/상세·니즈환기)과 같게, 색·글씨는 청구기 것
 // 붙여넣은 메리츠 글(가입현황 + 진단/상세>보장상세)로 메리츠 화면 자료를 만든다. 계약별 담보는 보장상세 내역에서 모음
