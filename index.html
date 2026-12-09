@@ -4854,7 +4854,10 @@ var MAP=[/^암 진단받으면/,/유사암/,/암 치료받으면|암 수술하�
 function rowsFromKs(ks,sex,age){var rows={},hit=0;
   if(ks.length){var secs=[];try{secs=covSitu2(ks,sex,age)}catch(e){secs=[]}
     var flat={};secs.forEach(function(s){s.rows.forEach(function(r){flat[r.n]=(flat[r.n]||0)+(+r.sum||0)})});
-    MAP.forEach(function(re,i){if(!re)return;var sum=0;Object.keys(flat).forEach(function(n){if(re.test(n))sum+=flat[n]});if(sum>0){rows[i]=String(Math.round(sum));hit++}})}
+    // 리포트의 '암 치료비·수술' 칸엔 일반 질병수술비·종수술비를 넣지 않음 (대표님 지시 2026-12-09). 다른 화면의 상황별 금액은 그대로
+    var noSur=ks.map(function(k){return Object.assign({},k,{cov:(k.cov||[]).filter(function(x){return /암/.test(x.name)||!/수술/.test(x.name)})})}),f2={};
+    try{covSitu2(noSur,sex,age).forEach(function(s){s.rows.forEach(function(r){f2[r.n]=(f2[r.n]||0)+(+r.sum||0)})})}catch(e){}
+    MAP.forEach(function(re,i){if(!re)return;var src=i===2?f2:flat,sum=0;Object.keys(src).forEach(function(n){if(re.test(n))sum+=src[n]});if(sum>0){rows[i]=String(Math.round(sum));hit++}})}
   return{rows:rows,hit:hit}}
 // PDF·엑셀에서 읽은 보험(담보 이름·만원)을 메리츠 글과 같은 모양으로 바꿔 같은 규칙으로 16칸을 채움
 function rowsFromProds(prods,sex,age){return rowsFromKs(prods.map(function(p){return{ins:p.insurer||"",prod:p.product||"",st:"정상",cov:Object.keys(p.vals||{}).map(function(n){return{cat:"",name:n,amt:+p.vals[n]||0}}),sil:[]}}),sex,age)}
