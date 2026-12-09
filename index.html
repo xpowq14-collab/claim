@@ -4763,7 +4763,7 @@ window.sbReportMount=function(host){
    +'<div class="trow"><input id="brQ" type="search" placeholder="고객 이름으로 찾기" style="flex:1"></div>'
    +'<div id="brList" class="tags" style="margin-top:6px"></div></section>'
    +'<section class="card" id="brCard">'
-   +'<div class="brHd"><h2>보장분석 리포트</h2><div class="trow"><button type="button" class="btn small" id="brSave">저장</button><button type="button" class="btn small" id="brPrint">인쇄 / PDF</button></div></div>'
+   +'<div class="brHd"><h2>보장분석 리포트</h2><div class="trow"><button type="button" class="btn small" id="brAuto">📋 수집 글로 전(현재) 채우기</button><button type="button" class="btn small" id="brSave">저장</button><button type="button" class="btn small" id="brPrint">인쇄 / PDF</button></div></div>'
    +'<div class="row"><label class="f">고객명<input id="brName"></label><label class="f">생년월일<input id="brBirth" placeholder="예: 1985-03-12"></label></div>'
    +'<div class="row"><label class="f">상담일<input id="brConsult"></label><label class="f">담당 설계사<input id="brFp"></label></div>'
    +'<div class="row"><label class="f">연락처<input id="brPhone"></label><label class="f">&nbsp;</label></div>'
@@ -4774,7 +4774,7 @@ window.sbReportMount=function(host){
    +'<p class="note" id="brMsg" role="status"></p></section>';
   var byId=function(i){return document.getElementById(i)};
   function paintSum(){
-    var up=0,dn=0;ROWS.forEach(function(_,i){var r=D.rows[i]||{};var b=+r.b||0,a=+r.a||0;if(a>b)up++;else if(a<b&&(b||a))dn++});
+    var up=0,dn=0;ROWS.forEach(function(_,i){var r=D.rows[i]||{};var b=+r.b||0,a=+r.a||0;if(a>b)up++;else if(a<b&&a>0)dn++});
     var pb=+String(D.premB).replace(/\D/g,"")||0,pa=+String(D.premA).replace(/\D/g,"")||0,diff=pa-pb;
     byId("brSum").innerHTML=
       '<div class="brKpi up"><b>'+up+'건</b><span>보장 강화</span></div>'
@@ -4797,6 +4797,23 @@ window.sbReportMount=function(host){
   ["brName","brBirth","brConsult","brFp","brPhone","brPremB","brPremA"].forEach(function(id){byId(id).addEventListener("input",function(){var m={brName:"name",brBirth:"birth",brConsult:"consult",brFp:"fp",brPhone:"phone",brPremB:"premB",brPremA:"premA"};D[m[id]]=byId(id).value;save();if(id==="brPremB"||id==="brPremA")paintSum()})});
   byId("brSave").onclick=function(){save();byId("brMsg").textContent="✅ "+(D.name||"임시")+" 리포트를 저장했어요."};
   byId("brPrint").onclick=function(){printReport(D)};
+  byId("brAuto").onclick=async function(){
+    var txt="";
+    try{txt=await navigator.clipboard.readText()}catch(e){}
+    if(!txt||!txt.trim()){byId("brMsg").textContent="먼저 메리츠에서 수집하고 수집기의 ‘모은 글 복사’(또는 메리츠 화면 복사)를 누른 뒤 이 버튼을 누르세요.";return}
+    fillBefore(txt)};
+  function fillBefore(txt){
+    var ks=[];try{ks=(window.covParse?covParse(txt):[]).filter(window.covLive||function(){return true})}catch(e){ks=[]}
+    if(!ks.length){byId("brMsg").textContent="수집 글에서 계약을 못 읽었어요. 메리츠 ‘가입현황’과 ‘보장상세’ 글이 함께 있는지 확인하세요.";return}
+    var w={};try{w=(window.covWho&&covWho(txt))||{}}catch(e){}
+    var secs=[];try{secs=covSitu2(ks,w.sex,w.age)}catch(e){byId("brMsg").textContent="분석 중 문제가 생겼어요: "+e.message;return}
+    var flat={};secs.forEach(function(s){s.rows.forEach(function(r){flat[r.n]=(flat[r.n]||0)+(+r.sum||0)})});
+    var MAP=[/^암 진단받으면/,/유사암/,/암 치료받으면|암 수술하면/,/^유방암 진단받으면/,/여성 특정질환|자궁근종|난소 혹|자궁·난소암/,/뇌졸중|뇌출혈/,/급성심근경색/,/병으로 입원/,/중환자실/,/다쳐서 수술/,/골절|부러지/,/장해가 남/,/병으로 사망/,/다쳐서 사망/,null,null];
+    var hit=0;ROWS.forEach(function(name,i){var re=MAP[i];if(!re)return;var sum=0;Object.keys(flat).forEach(function(n){if(re.test(n))sum+=flat[n]});if(sum>0){D.rows[i]=D.rows[i]||{};D.rows[i].b=String(Math.round(sum));hit++}});
+    if(!D.name){var nm=(txt.match(/^\s*(\S{2,5}) 고객님\s*$/m)||[])[1];if(nm)D.name=nm}
+    if(!D.birth&&w.yymmdd){var y=w.yymmdd.slice(0,2);D.birth=(+y>25?"19":"20")+y+"-"+w.yymmdd.slice(2,4)+"-"+w.yymmdd.slice(4,6)}
+    save();fillTop();paintRows();paintSum();
+    byId("brMsg").textContent=hit?("✅ 수집 글에서 전(현재) 보장 "+hit+"칸을 채웠어요. 제안(후)을 넣으면 증감이 나와요. 실손은 직접 확인하세요."):"수집 글을 읽었지만 채울 금액을 못 찾았어요. 메리츠 ‘보장상세’ 글이 들어 있는지 확인하세요.";}
   var q=byId("brQ"),list=byId("brList");
   q.oninput=function(){var v=q.value.trim();list.innerHTML="";if(!v)return;
     var cs=CUST().filter(function(c){return (c.name||"").indexOf(v)>=0}).slice(0,8);
@@ -4812,7 +4829,7 @@ function printReport(D){
   var rows=ROWS2.map(function(n,i){var r=(D.rows[i]||{});var b=+r.b||0,a=+r.a||0,d=a-b;if(!b&&!a)return "";
     var c=d>0?"color:#1d53b8":d<0?"color:#c8312b":"";
     return '<tr><td>'+n+'</td><td style="text-align:right">'+(b?b.toLocaleString("ko-KR"):"-")+'</td><td style="text-align:right">'+(a?a.toLocaleString("ko-KR"):"-")+'</td><td style="text-align:right;'+c+'">'+(d?(d>0?"+":"")+d.toLocaleString("ko-KR"):"-")+'</td></tr>'}).join("");
-  var up=0,dn=0;ROWS2.forEach(function(_,i){var r=D.rows[i]||{};var b=+r.b||0,a=+r.a||0;if(a>b)up++;else if(a<b&&(b||a))dn++});
+  var up=0,dn=0;ROWS2.forEach(function(_,i){var r=D.rows[i]||{};var b=+r.b||0,a=+r.a||0;if(a>b)up++;else if(a<b&&a>0)dn++});
   var pb=+String(D.premB).replace(/\D/g,"")||0,pa=+String(D.premA).replace(/\D/g,"")||0,diff=pa-pb;
   var w=window.open("","_blank");if(!w)return;
   w.document.write('<!doctype html><html><head><meta charset="utf8"><title>'+(D.name||"")+' 보장분석 리포트</title>'
