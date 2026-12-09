@@ -1318,7 +1318,7 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
   <section class="card">
     <div class="row" style="max-width:560px"><label class="f">고객 이름<input type="text" id="cvName" placeholder="예: 홍길동"></label><label class="f">성별<select id="cvSex"><option value="">모름</option><option>여</option><option>남</option></select></label><label class="f">나이<input type="text" inputmode="numeric" id="cvAge" placeholder="붙여넣으면 자동"></label></div>
     <label class="f">메리츠 화면 글 붙여넣기<textarea id="cvPaste" rows="6" placeholder="① 가입현황 화면에서 Ctrl+A → Ctrl+C → 여기에 붙여넣기&#10;② 진단/상세 → 보장상세 화면에서 Ctrl+A → Ctrl+C → 이어서 붙여넣기" spellcheck="false"></textarea></label>
-    <div class="lk"><button type="button" id="cvRun">분석하기</button><button type="button" id="cvSave">고객에 저장</button><button type="button" id="cvXlsx">엑셀 받기</button><button type="button" id="cvPdf">PDF 받기</button><button type="button" id="cvPrint">인쇄</button><button type="button" id="cvReset">새로 만들기</button><button type="button" id="mzLoad">메리츠 자료 불러오기</button><button type="button" id="mzWatch" hidden>메리츠 글 폴더 연결</button><button type="button" id="mzShell">메리츠 화면 틀 보기</button><button type="button" id="mzTxt">엑셀 보장분석표용 글 저장</button><input type="file" id="mzFile" accept=".json,application/json" hidden></div>
+    <div class="lk"><button type="button" id="cvCollect">📥 메리츠 수집하기</button><button type="button" id="cvPull">📋 수집 결과 가져오기</button><button type="button" id="cvRun">분석하기</button><button type="button" id="cvSave">고객에 저장</button><button type="button" id="cvXlsx">엑셀 받기</button><button type="button" id="cvPdf">PDF 받기</button><button type="button" id="cvPrint">인쇄</button><button type="button" id="cvReset">새로 만들기</button><button type="button" id="mzLoad">메리츠 자료 불러오기</button><button type="button" id="mzWatch" hidden>메리츠 글 폴더 연결</button><button type="button" id="mzShell">메리츠 화면 틀 보기</button><button type="button" id="mzTxt">엑셀 보장분석표용 글 저장</button><input type="file" id="mzFile" accept=".json,application/json" hidden></div>
     <p class="note" id="cvMsg" role="status"></p>
     <details class="mzHelp"><summary>📖 F8 한 번으로 메리츠 글 자동 모으기 — 사용법 (눌러서 펼치기)</summary>
       <p><b>이게 뭐예요?</b> 메리츠 보장분석 화면을 띄워 놓고 <b>F8 한 번</b> 누른 뒤 <b>클릭만</b> 하면, 화면 글을 알아서 복사해 모아 줘요. 다 모이면 <b>보장분석표(엑셀·PDF)</b>와 <b>상황별 보험금 안내서(PDF)</b>까지 저절로 만들어져요. (컴퓨터에서만 돼요)</p>
@@ -3484,6 +3484,8 @@ $("cvPdf").onclick=async()=>{const two=cvS.tab===2,p=two?$("cvPane2"):$("cvPane1
   catch(e){console.error(e);cvSay(e&&e.code==="declined"?"저장을 취소했어요.":"PDF를 만들지 못했어요. '인쇄'에서 PDF로 저장해 주세요.","err")}};
 // ── 보장분석을 고객에 저장 → 고객관리에서 '보장분석' 버튼으로 다시 보기
 // shortcut: 메리츠 글을 통째로 저장(고객당 약 15KB). 고객 수백 명을 넘으면 정리된 데이터만 저장하도록 바꿀 것
+$("cvCollect").onclick=()=>{try{location.href="ttmeritz:go"}catch(e){}cvSay("메리츠 수집기를 켜려요. 메리츠 보장분석 화면에서 F8로 모은 뒤, 수집기의 ‘모은 글 복사’를 누르고 여기 ‘수집 결과 가져오기’를 누르세요. (처음이면 설치 파일을 먼저 깔아야 해요)")};
+$("cvPull").onclick=async()=>{try{const t=await navigator.clipboard.readText();if(!t||!t.trim()){cvSay("복사된 글이 없어요. 수집기에서 ‘모은 글 복사’를 먼저 누르세요.");return}$("cvPaste").value=t;$("cvRun").click();cvSay("✅ 수집 결과를 가져와 분석했어요. 아래에서 확인하고 ‘고객에 저장’을 누르세요.")}catch(e){cvSay("클립보드를 못 읽었어요. 수집기 ‘모은 글 복사’ 후 다시 누르고, 붙여넣기 권한을 물으면 허용해 주세요.")}};
 $("cvSave").onclick=()=>{if(!cvS.mz&&(!cvS.text||!covParse(cvS.text).length)){cvSay("먼저 메리츠 글을 붙여넣고 '분석하기'를 눌러 주세요.");return}
   const nm=(cvS.name||"").trim();if(!nm){cvSay("고객 이름을 넣어 주세요.");$("cvName").focus();return}
   const w=covWho(cvS.text);let cs=customers.filter(c=>c.name===nm);
