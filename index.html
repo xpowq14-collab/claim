@@ -1370,7 +1370,7 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
       <p class="note">※ 모은 글에는 고객 개인정보가 있어요. 카톡·메일로 보내지 말고 컴퓨터 안에만 두세요.</p>
     </details>
   </section>
-  <div class="cvTabs" role="tablist"><button type="button" role="tab" id="cvTab3" aria-selected="false">메리츠 화면</button><button type="button" role="tab" id="cvTab1" aria-selected="true">보장분석표</button><button type="button" role="tab" id="cvTab2" aria-selected="false">상황별 보험금</button></div>
+  <div class="cvTabs" role="tablist"><button type="button" role="tab" id="cvTab3" aria-selected="false">메리츠 화면</button><button type="button" role="tab" id="cvTab1" aria-selected="true">보장분석표</button><button type="button" role="tab" id="cvTab2" aria-selected="false">상황별 보험금</button><button type="button" role="tab" id="cvTab4" aria-selected="false">리포트</button></div>
   <div class="lk" style="align-items:center"><button type="button" id="cvZo">－ 작게</button><button type="button" id="cvZ1">폭에 맞추기</button><button type="button" id="cvZi">＋ 크게</button><button type="button" id="cvFull">⛶ 전체화면</button><span class="note" id="cvZv"></span></div>
   <div class="lk" id="cvFind" style="align-items:center"><b class="note">상담 찾기</b><button type="button" data-q="미가입">미가입</button><button type="button" data-q="부족">부족</button><button type="button" data-q="암">암</button><button type="button" data-q="뇌">뇌</button><button type="button" data-q="심장">심장</button><button type="button" data-q="수술">수술</button><button type="button" data-q="치료비">치료비</button><button type="button" data-q="상해">상해</button><button type="button" data-q="간병">간병</button><button type="button" data-q="입원">입원</button><button type="button" data-m="-1" aria-label="이전 칸">▲</button><button type="button" data-m="1" aria-label="다음 칸">▼</button><button type="button" data-m="0">지우기</button><span class="note" id="cvFindN"></span></div>
   <div class="lk" id="cvEd" style="align-items:center"><button type="button" data-e="on">✏ 편집</button><span id="cvEdBtns" hidden><button type="button" data-e="add">줄 추가</button> <button type="button" data-e="del">줄 삭제</button> <button type="button" data-e="undo">↶ 되돌리기</button> <button type="button" data-e="reset">처음 표로</button>
@@ -1385,6 +1385,7 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
   <div id="cvPane1"></div>
   <div id="cvPane2" hidden></div>
   <div id="cvPane3" hidden></div>
+  <div id="cvPane4" hidden></div>
   <dialog id="mzDlg"></dialog>
   
 </div>
@@ -3286,7 +3287,9 @@ const fN=v=>v?Number((+v).toFixed(1)).toLocaleString("ko-KR"):"";
 const ymdK=d=>(d||"").replace(/-/g,".");
 const cvSave=()=>store.set("coverPaste",cvS);
 function cvRender(){
-  [1,2,3].forEach(i=>{const on=(cvS.tab||1)===i;$("cvTab"+i).setAttribute("aria-selected",on);$("cvPane"+i).hidden=!on});mzRender();
+  [1,2,3,4].forEach(i=>{const on=(cvS.tab||1)===i;$("cvTab"+i).setAttribute("aria-selected",on);$("cvPane"+i).hidden=!on});mzRender();
+  {const rep=(cvS.tab||1)===4;$("cvFind").hidden=$("cvEd").hidden=rep;$("cvZo").closest(".lk").hidden=rep}/* 리포트 탭에선 표용 도구줄(확대·상담찾기·편집) 숨김 */
+  if((cvS.tab||1)===4)return;
   const all=cvS.text?covParse(cvS.text):[],ks=all.filter(covLive),off=all.length-ks.length;
   if(!ks.length){const e=`<p class="note" style="padding:14px">${cvS.text?"계약을 찾지 못했어요. 메리츠 ① 가입현황 화면, ② 진단/상세 → 보장상세 화면을 각각 모두 선택(Ctrl+A)해서 복사한 뒤 이어서 붙여넣어 주세요.":"위 칸에 메리츠 화면 글을 붙여넣고 '분석하기'를 누르세요."}</p>`;$("cvPane1").innerHTML=$("cvPane2").innerHTML=e;$("cvMsg").textContent="";return}
   const m=covMap(ks),st=covSitu(m),n=ks.length,nm=esc(cvS.name||"고객"),today=ymdK(new Date().toISOString().slice(0,10)),tot=(pd0=>ks.reduce((a,k)=>a+(k.st==="완납"||pd0.has(k.prod)?0:k.prem||0),0))(covPaid(cvS.text,cvS.mz))/* 납입완료는 월 보험료에서 뺌(메리츠와 같음) */;
@@ -3338,6 +3341,9 @@ $("cvRun").onclick=()=>{cvS.text=$("cvPaste").value;{const mz=mzFromText(cvS.tex
 $("cvName").onchange=()=>{cvS.name=$("cvName").value.trim();cvSave();cvRender()};
 $("cvSex").onchange=$("cvAge").onchange=()=>{cvS.sex=$("cvSex").value;cvS.age=+$("cvAge").value||0;cvS.name=$("cvName").value.trim();cvSave();cvRender()};
 $("cvTab1").onclick=()=>{cvS.tab=1;cvSave();cvRender()};$("cvTab3").onclick=()=>{cvS.tab=3;cvSave();cvRender()};$("cvTab2").onclick=()=>{cvS.tab=2;cvSave();cvRender()};
+// 리포트 탭: 지금 보고 있는 보장분석(cvS)을 그대로 리포트로 만들어 옆칸에 보여줌
+function cvMountReport(){if(window.sbReportMount)sbReportMount($("cvPane4"),{name:cvS.name||"",sex:cvS.sex||"",age:cvS.age||0,text:cvS.text||"",birth:""})}
+$("cvTab4").onclick=()=>{cvS.tab=4;cvSave();cvMountReport();cvRender()};
 $("cvReset").onclick=()=>{if(confirm("지금 보장분석을 지우고 새로 만들까요?")){cvS={name:"",sex:"",text:"",tab:1};cvSave();renderCover()}};
 // 지금 보고 있는 칸만 흰 바탕으로 인쇄 (표가 넓으면 가로로)
 $("cvPrint").onclick=()=>{const p=cvS.tab===2?$("cvPane2"):$("cvPane1");if(!p.querySelector(".cvP")){cvSay("먼저 메리츠 글을 붙여넣고 '분석하기'를 눌러 주세요.","err");return}
@@ -3640,6 +3646,7 @@ function mzPut(t,p){const mz=mzFromText(t);if(!mz){cvSay(p+": 가입현황·보�
   if(cs.length!==1){cvSay(`'${nm}'님이 ${cs.length}명이라 자동으로 못 넣었어요. 글을 붙여넣고 '고객에 저장'으로 넣어 주세요.`);return false}
   const all=store.get("covers",{}),k=cidOf(cs[0]),old=all[k]||{};
   all[k]={sex:mz.성별,age:mz.나이,text:t,at:Date.now(),mz,...(old.edit?{edit:old.edit}:{})};store.set("covers",all);store.set("customers",customers);
+  try{if(window.sbReportSaveFromText)sbReportSaveFromText(t,{name:nm,sex:mz.성별,age:mz.나이,phone:cs[0].phone,birth:(mz.생년월일||"").replace(/\./g,"-")})}catch(e){} // 수집과 동시에 보장분석 리포트도 자동 작성·저장
   if(typeof renderCust==="function")renderCust();cvSay(`${nm}님${added?"을 고객관리에 새로 추가하고":""} 메리츠 보장분석을 자동으로 넣었어요 (정상계약 ${mz.계약.length}건). 고객관리에서 이름을 누르면 보여요.`);return true}
 // 자동 받기 (컴퓨터에서 파일로 열 때만): 글 모으기가 표·안내서를 다 만들면 양식/메리츠자동.js에 글을 적어 둠 → 5초마다 읽어서 넣음. 버튼·폴더 연결 필요 없음
 if(location.protocol==="file:")setInterval(()=>{if(mzBusy)return;const s=document.createElement("script");s.src="양식/메리츠자동.js?"+Date.now();
@@ -4755,7 +4762,27 @@ function key(name){return "ttBrpt:"+(name||"_임시")}
 function blank(){return {name:"",birth:"",consult:todayStr(),fp:"",phone:"",premB:"",premA:"",rows:{}}}
 function esc2(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]})}
 var D;
-window.sbReportMount=function(host){
+// 상황별 보험금(covSitu2) → 리포트 16행 매핑. 수집 글/저장된 보장분석 어디서든 같은 방식으로 '전(현재)' 금액을 뽑음
+var MAP=[/^암 진단받으면/,/유사암/,/암 치료받으면|암 수술하면/,/^유방암 진단받으면/,/여성 특정질환|자궁근종|난소 혹|자궁·난소암/,/뇌졸중|뇌출혈/,/급성심근경색/,/병으로 입원/,/중환자실/,/다쳐서 수술/,/골절|부러지/,/장해가 남/,/병으로 사망/,/다쳐서 사망/,null,null];
+function buildFrom(txt,opt){opt=opt||{};
+  var ks=[];try{ks=(window.covParse?covParse(txt):[]).filter(window.covLive||function(){return true})}catch(e){ks=[]}
+  var w={};try{w=(window.covWho&&covWho(txt))||{}}catch(e){}
+  var rows={},hit=0;
+  if(ks.length){var secs=[];try{secs=covSitu2(ks,opt.sex||w.sex,opt.age||w.age)}catch(e){secs=[]}
+    var flat={};secs.forEach(function(s){s.rows.forEach(function(r){flat[r.n]=(flat[r.n]||0)+(+r.sum||0)})});
+    MAP.forEach(function(re,i){if(!re)return;var sum=0;Object.keys(flat).forEach(function(n){if(re.test(n))sum+=flat[n]});if(sum>0){rows[i]={b:String(Math.round(sum))};hit++}})}
+  var name=opt.name||(txt.match(/^\s*(\S{2,5}) 고객님\s*$/m)||[])[1]||"";
+  var birth=opt.birth||"";if(!birth&&w.yymmdd){var y=w.yymmdd.slice(0,2);birth=(+y>25?"19":"20")+y+"-"+w.yymmdd.slice(2,4)+"-"+w.yymmdd.slice(4,6)}
+  return{rows:rows,hit:hit,name:name,birth:birth,ok:ks.length>0}}
+// F8·폴더 자동 수집이 covers에 넣을 때 리포트도 같이 만들어 저장. 이미 저장된 리포트가 있으면 '후(제안)' 값은 지키고 '전'만 갱신
+window.sbReportSaveFromText=function(txt,meta){meta=meta||{};
+  var r=buildFrom(txt,meta);if(!r.ok)return 0;
+  var nm=meta.name||r.name;if(!nm)return 0;
+  var cur=g(key(nm),null),D2=cur?Object.assign(blank(),cur):blank();
+  D2.name=nm;if(!D2.birth)D2.birth=(meta.birth||r.birth||"");if(!D2.phone&&meta.phone)D2.phone=meta.phone;
+  Object.keys(r.rows).forEach(function(i){D2.rows[i]=Object.assign({},D2.rows[i],{b:r.rows[i].b})});
+  try{localStorage.setItem(key(nm),JSON.stringify(D2))}catch(e){}return r.hit};
+window.sbReportMount=function(host,seed){
   D=blank();
   host.innerHTML=
    '<section class="card" style="margin-bottom:12px"><h2>고객 불러오기</h2>'
@@ -4772,7 +4799,7 @@ window.sbReportMount=function(host){
    +'<div style="overflow:auto"><table class="brT"><thead><tr><th>상황 · 보장</th><th>전 (만원)</th><th>후 (만원)</th><th>증감</th></tr></thead><tbody id="brBody"></tbody></table></div>'
    +'<p class="note">금액은 <b>만원</b> 단위예요. 전(현재 보험)·후(제안)를 넣으면 늘어난 보장은 파란색, 줄어든 보장은 빨간색으로 표시돼요. 이 기기에 고객별로 저장돼요.</p>'
    +'<p class="note" id="brMsg" role="status"></p></section>';
-  var byId=function(i){return document.getElementById(i)};
+  var byId=function(i){return host.querySelector("#"+i)}; // host 안에서만 찾음 (리포트가 두 곳에 떠도 서로 안 섞이게)
   function paintSum(){
     var up=0,dn=0;ROWS.forEach(function(_,i){var r=D.rows[i]||{};var b=+r.b||0,a=+r.a||0;if(a>b)up++;else if(a<b&&a>0)dn++});
     var pb=+String(D.premB).replace(/\D/g,"")||0,pa=+String(D.premA).replace(/\D/g,"")||0,diff=pa-pb;
@@ -4802,27 +4829,31 @@ window.sbReportMount=function(host){
     try{txt=await navigator.clipboard.readText()}catch(e){}
     if(!txt||!txt.trim()){byId("brMsg").textContent="먼저 메리츠에서 수집하고 수집기의 ‘모은 글 복사’(또는 메리츠 화면 복사)를 누른 뒤 이 버튼을 누르세요.";return}
     fillBefore(txt)};
-  function fillBefore(txt){
-    var ks=[];try{ks=(window.covParse?covParse(txt):[]).filter(window.covLive||function(){return true})}catch(e){ks=[]}
-    if(!ks.length){byId("brMsg").textContent="수집 글에서 계약을 못 읽었어요. 메리츠 ‘가입현황’과 ‘보장상세’ 글이 함께 있는지 확인하세요.";return}
-    var w={};try{w=(window.covWho&&covWho(txt))||{}}catch(e){}
-    var secs=[];try{secs=covSitu2(ks,w.sex,w.age)}catch(e){byId("brMsg").textContent="분석 중 문제가 생겼어요: "+e.message;return}
-    var flat={};secs.forEach(function(s){s.rows.forEach(function(r){flat[r.n]=(flat[r.n]||0)+(+r.sum||0)})});
-    var MAP=[/^암 진단받으면/,/유사암/,/암 치료받으면|암 수술하면/,/^유방암 진단받으면/,/여성 특정질환|자궁근종|난소 혹|자궁·난소암/,/뇌졸중|뇌출혈/,/급성심근경색/,/병으로 입원/,/중환자실/,/다쳐서 수술/,/골절|부러지/,/장해가 남/,/병으로 사망/,/다쳐서 사망/,null,null];
-    var hit=0;ROWS.forEach(function(name,i){var re=MAP[i];if(!re)return;var sum=0;Object.keys(flat).forEach(function(n){if(re.test(n))sum+=flat[n]});if(sum>0){D.rows[i]=D.rows[i]||{};D.rows[i].b=String(Math.round(sum));hit++}});
-    if(!D.name){var nm=(txt.match(/^\s*(\S{2,5}) 고객님\s*$/m)||[])[1];if(nm)D.name=nm}
-    if(!D.birth&&w.yymmdd){var y=w.yymmdd.slice(0,2);D.birth=(+y>25?"19":"20")+y+"-"+w.yymmdd.slice(2,4)+"-"+w.yymmdd.slice(4,6)}
+  function fillBefore(txt,opt){
+    var r=buildFrom(txt,opt||{});
+    if(!r.ok){byId("brMsg").textContent="보장분석 글에서 계약을 못 읽었어요. 메리츠 ‘가입현황’과 ‘보장상세’ 글이 함께 있는지 확인하세요.";return}
+    Object.keys(r.rows).forEach(function(i){D.rows[i]=D.rows[i]||{};D.rows[i].b=r.rows[i].b});
+    if(!D.name&&r.name)D.name=r.name;
+    if(!D.birth&&r.birth)D.birth=r.birth;
     save();fillTop();paintRows();paintSum();
-    byId("brMsg").textContent=hit?("✅ 수집 글에서 전(현재) 보장 "+hit+"칸을 채웠어요. 제안(후)을 넣으면 증감이 나와요. 실손은 직접 확인하세요."):"수집 글을 읽었지만 채울 금액을 못 찾았어요. 메리츠 ‘보장상세’ 글이 들어 있는지 확인하세요.";}
+    byId("brMsg").textContent=r.hit?("✅ 보장분석에서 전(현재) 보장 "+r.hit+"칸을 채웠어요. 제안(후)을 넣으면 증감이 자동으로 나와요. 실손은 직접 확인하세요."):"보장분석을 읽었지만 채울 금액을 못 찾았어요. 메리츠 ‘보장상세’ 글이 들어 있는지 확인하세요.";}
+  // 고객 하나를 리포트에 적용: 저장된 리포트가 있으면 그걸(후 포함) 불러오고, 없으면 그 사람 보장분석 글로 전(현재)을 자동 채움
+  function applySource(o){
+    var saved=g(key(o.name),null);
+    if(saved){load(o.name);fillTop();paintRows();paintSum();byId("brMsg").textContent="저장된 "+o.name+" 리포트를 불러왔어요. (전/후 그대로)";return}
+    D=blank();D.name=o.name||"";D.birth=o.birth||"";D.phone=o.phone||"";fillTop();
+    if(o.text){fillBefore(o.text,{sex:o.sex,age:o.age,name:o.name,birth:o.birth})}
+    else{paintRows();paintSum();byId("brMsg").textContent=o.name?(o.name+" 고객 정보를 채웠어요. 보장분석이 없어 전/후는 직접 넣어 주세요."):""}}
   var q=byId("brQ"),list=byId("brList");
   q.oninput=function(){var v=q.value.trim();list.innerHTML="";if(!v)return;
     var cs=CUST().filter(function(c){return (c.name||"").indexOf(v)>=0}).slice(0,8);
     if(!cs.length){list.innerHTML='<small class="note">그런 이름의 고객이 없어요.</small>';return}
-    cs.forEach(function(c){var b=document.createElement("button");b.type="button";b.className="btn small";b.textContent=c.name;
-      b.onclick=function(){var saved=g(key(c.name),null);if(saved){load(c.name)}else{D=blank();D.name=c.name;D.birth=birthOf(c);D.phone=c.phone||""}
-        fillTop();paintRows();paintSum();byId("brMsg").textContent=saved?("저장된 "+c.name+" 리포트를 불러왔어요."):(c.name+" 고객 정보를 채웠어요. 전/후 보장 금액을 넣으세요.")};
+    cs.forEach(function(c){var cov=g("covers",{})[c.cid]||null;var b=document.createElement("button");b.type="button";b.className="btn small";
+      b.textContent=c.name+(cov?" ✓보장분석":"");
+      b.onclick=function(){applySource({name:c.name,birth:birthOf(c),phone:c.phone||"",cid:c.cid,text:cov&&cov.text,sex:cov&&cov.sex,age:cov&&cov.age})};
       list.appendChild(b)})};
-  fillTop();paintRows();paintSum();
+  if(seed&&(seed.name||seed.text)){if(seed.text){var card=byId("brQ").closest("section");if(card)card.style.display="none"}applySource(seed)}
+  else{fillTop();paintRows();paintSum()}
 };
 function printReport(D){
   var ROWS2=["암 진단","유사암·소액암","암 치료비·수술","유방암","여성질환 진단·수술","뇌졸중·뇌출혈","급성심근경색","질병 입원(1일)","중환자실(1일)","상해 수술","골절 진단","질병 후유장해(큰 장해)","질병사망","상해사망","실손 입원","실손 통원"];
