@@ -767,6 +767,34 @@ button.mzJ{display:grid;grid-template-columns:1fr 210px;gap:12px}.mzJN{font-weig
 .jfFrame{display:block;width:100%;height:max(640px,calc(100vh - 170px));border:1px solid var(--line,#e5e7eb);border-radius:12px;background:#fff}
 .jfBox.full{position:fixed;inset:0;z-index:9999;margin:0;background:var(--card,#fff);padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 8px;display:flex;flex-direction:column}
 .jfBox.full .jfFrame{flex:1;height:auto}
+.ck{max-width:1100px}.ckHead h2{margin:4px 0 2px}.ckWarn{margin:10px 0 8px;padding:10px 12px;border-radius:10px;background:var(--accent-soft,#fbeceb);font-size:14px}
+.ckQ{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line,#dde1e8);border-radius:12px;background:var(--card,#fff);color:var(--ink);margin-bottom:10px}
+.csChips button small{opacity:.7;font-weight:500;margin-left:2px}.ckF{margin:0 0 6px}.ckK{margin:0 0 8px}
+.ckList{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;align-items:start}
+.ckCard{border:1px solid var(--line,#dde1e8);border-radius:14px;background:var(--card,#fff);overflow:hidden}.ckCard[open]{grid-column:1/-1}
+.ckCard summary{list-style:none;cursor:pointer;padding:14px}.ckCard summary::-webkit-details-marker{display:none}.ckCard summary:hover{background:var(--bg,#f3f4f7)}
+.ckSum{margin:0 0 8px;font-weight:700;line-height:1.5}.ckChips{display:flex;flex-wrap:wrap;gap:5px}.ckChips span{font-size:12.5px;padding:3px 9px;border-radius:999px;background:var(--bg,#f3f4f7);color:var(--muted,#667085)}
+.ckChips .ckPay{font-weight:700}.ckPay.y{background:var(--ok-soft,#e5f3ec);color:var(--ok,#1f7a4d)}.ckPay.p{background:var(--warn-soft,#fff3e0);color:var(--warn,#a15c00)}.ckPay.n{background:var(--accent-soft,#fbeceb);color:var(--accent,#c8312b)}
+.ckAtt{margin:8px 0 0;font-size:13px;color:var(--muted)}.ckOpenT{margin:8px 0 0;font-size:12.5px;color:var(--accent,#c8312b);font-weight:600}.ckCard[open] .ckOpenT{display:none}
+.ckBody{padding:0 14px 16px;border-top:1px dashed var(--line,#dde1e8)}.ckFull{white-space:pre-wrap;line-height:1.75;margin:14px 0 10px}.ckMeta{margin:4px 0;font-size:14px;color:var(--muted)}
+.ckMH{margin:14px 0 6px;font-weight:700;font-size:14px}.ckThumbs{display:flex;flex-wrap:wrap;gap:8px}.ckThumbs button{width:120px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:zoom-in;overflow:hidden;font:inherit}
+.ckThumbs img{display:block;width:100%;height:120px;object-fit:cover}.ckThumbs span{display:block;font-size:12px;padding:4px;color:var(--muted)}.ckAv audio,.ckAv video{width:100%;max-width:520px}
+.ckMore{text-align:center;margin:14px 0}.ckShare{margin-top:18px}.ckFoot{font-size:12px}
+.ckLb{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center}.ckLb[hidden]{display:none}.ckLbBg{position:absolute;inset:0;background:rgba(0,0,0,.85)}
+.ckLb figure{position:relative;margin:0;max-width:94vw;max-height:86vh;text-align:center}.ckLb img{max-width:94vw;max-height:80vh;object-fit:contain}.ckLb figcaption,.ckLbC{color:#fff;font-size:14px;margin:6px 0 0}
+.ckLbC{position:absolute;bottom:12px;left:0;right:0;text-align:center}.ckLbX{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px}.ckLbP,.ckLbN{position:absolute;top:50%;transform:translateY(-50%);font-size:34px;width:48px;height:64px;border:0;border-radius:10px;background:rgba(255,255,255,.15);color:#fff;cursor:pointer}.ckLbP{left:8px}.ckLbN{right:8px}
+.ckLbX{border:0;border-radius:999px;padding:8px 14px;background:rgba(255,255,255,.9);font:inherit;font-weight:700;cursor:pointer}
+@media (max-width:640px){.ckList{grid-template-columns:1fr}}
+.bgGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin:8px 0 18px}
+.bgCard{position:relative;display:flex;flex-direction:column;gap:2px;border:1px solid var(--line,#dde1e8);border-radius:12px;background:var(--card,#fff);padding:8px}
+.bgT{padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--bg,#f3f4f7);cursor:zoom-in;aspect-ratio:3/4}.bgT img{display:block;width:100%;height:100%;object-fit:cover}
+.bgCard b{font-size:14px;line-height:1.35;margin-top:4px}.bgCard small{color:var(--muted);font-size:12px}
+.bgS{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--card,#fff);color:var(--accent,#c8312b);font-size:17px;cursor:pointer}
+.bgRx{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.bgRx button{display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff);color:var(--ink);cursor:pointer}
+.bgRx b{font-size:16px}.bgRx span{font-size:13.5px;color:var(--muted)}.bgRx small{color:var(--accent,#c8312b);font-weight:600}
+.bgLb{flex-direction:column}.bgTop{position:relative;z-index:1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:min(94vw,900px);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 8px) 0 8px}
+.bgTop span{opacity:.8;font-size:13px;flex:1}.bgTop .ckLbX{position:static}.bgLb figure img{max-height:82vh}
+@media (max-width:640px){.bgGrid{grid-template-columns:repeat(2,1fr);gap:8px}}
 .jfLock{max-width:420px;padding:16px;border:1px solid var(--line,#e5e7eb);border-radius:12px;margin-top:10px}.jfLock .row{display:flex;gap:8px}.jfLock input{flex:1;min-width:0}
 .csCard h2{margin:0 0 8px;display:flex;align-items:center;gap:10px}.csDel{font:inherit;font-size:12px;margin-left:auto;border:1px solid var(--line);background:none;border-radius:8px;padding:4px 10px;cursor:pointer;color:var(--muted)}
 .csSay{font-size:18px;font-weight:700;background:#fff3f1;color:#c23a24;border-radius:12px;padding:14px 18px;margin:0 0 14px}
@@ -2613,6 +2641,8 @@ const slText=tid=>{const c=CONS.find(c=>c.id===tid);if(!c)return '<div class="sl
 let slMode="show",slTopic=null,slS=null,slGT=null;
 async function renderCons(){const d=slDeck(),B=$("csBody");
   $("csMode").innerHTML=[["show","▶ 상담하기"],["edit","✎ 슬라이드 자료 수정하기"],...Object.entries(JF_CS).map(([k,v])=>[k,v[2]])].map(([k,t])=>`<button type="button" data-mode="${k}" aria-pressed="${slMode===k}">${t}</button>`).join("");
+  if(slMode==="case")return ckOpen(B);
+  if(slMode==="bogam")return bgOpen(B);
   if(JF_CS[slMode])return jfMount(B,JF_CS[slMode][0],JF_CS[slMode][1]);
   if(slMode==="show"&&slGT){const tp=d.topics.find(t=>t.id===slGT);const ls=(d.tiles[slGT]||[]).filter(x=>x.k);if(!tp){slGT=null;return renderCons()}
     B.innerHTML=`<div class="slBar"><button type="button" data-back="1">← 주제 목록</button><b>${tp.ic||"📌"} ${esc(tp.n)}</b><span class="note">${ls.length}장</span></div>
@@ -2622,7 +2652,7 @@ async function renderCons(){const d=slDeck(),B=$("csBody");
       if(x.k==="t"){const c=CONS.find(c=>c.id===slGT);p.insertAdjacentHTML("beforeend",`<div class="slTx">📝 ${esc(c?c.say:"글 슬라이드")}</div>`);continue}
       const u=await slUrl(x.m);if(slGT!==tp.id)return;
       p.insertAdjacentHTML("beforeend",!u?`<div class="slTx">이 기기에 없는 ${x.k==="v"?"동영상":"사진"}</div>`:x.k==="v"?`<video src="${u}#t=0.1" muted playsinline preload="metadata"></video><i class="slV">▶</i>`:`<img src="${u}" alt="">`)}
-    return}
+    bgTopic(B,tp.id);return}
   if(slMode==="show"){B.innerHTML=`<div class="slTopics">${d.topics.map(t=>`<button type="button" data-play="${t.id}"><i>${t.ic||"📌"}</i><b>${esc(t.n)}</b><span>${(d.tiles[t.id]||[]).filter(x=>x.k).length}장</span></button>`).join("")}</div>
     <p class="note">주제를 누르면 사진이 바둑판처럼 쫙 보여요. 한 장을 누르면 그 장부터 화면 가득 보여요. 손가락으로 좌우로 밀어 넘기고, ✏️ 펜으로 체크·밑줄, 📝 메모를 남길 수 있어요.</p>`;return}
   if(!d.topics.some(t=>t.id===slTopic))slTopic=(d.topics[0]||{}).id;const ts=d.tiles[slTopic]||[],tp=d.topics.find(t=>t.id===slTopic)||{};
@@ -3987,19 +4017,146 @@ window.jfFetch=async(u,o)=>{const url=new URL(u,"https://jfpone.com/"),p=url.pat
 window.jfNav=(fr,h)=>{const m=/^\/([a-z]+)\/?([^#?]*)(?:\?[^#]*)?(?:#(.*))?$/.exec(h)||[];const pg=m[1],hs=m[3]||"";
   if(!["app","notice","bojang","biz","bogam","guide"].includes(pg)||pg==="app"&&!["calc","limits","hira","cases"].includes(hs))return say("탑텐에는 옮기지 않은 화면이에요.","warn");
   jfMount(fr.closest(".jfBox").parentElement,pg,hs)};
-async function jfMount(host,pg,hs){
+// 팀 비밀번호 확인. 열쇠가 없으면 host 에 자물쇠 칸을 그리고, 맞으면 again() 을 다시 부른다
+async function jfGate(host,again){
   if(!JF.key){const pw=localStorage.getItem("jfpPw");if(pw)try{JF.key=await jfKey(pw)}catch(e){localStorage.removeItem("jfpPw")}}
-  if(!JF.key){host.innerHTML=`<div class="jfLock"><p>🔒 JFP 자료는 <b>팀 비밀번호</b>로 잠겨 있어요. 한 번 넣으면 이 기기에서는 다시 묻지 않아요.</p>
+  if(JF.key)return true;
+  host.innerHTML=`<div class="jfLock"><p>🔒 이 자료는 <b>팀 비밀번호</b>로 잠겨 있어요. 한 번 넣으면 이 기기에서는 다시 묻지 않아요.</p>
     <div class="row"><input type="password" class="jfPw" placeholder="팀 비밀번호" autocomplete="off"><button type="button" class="btn primary jfGo">열기</button></div><p class="note jfErr"></p></div>`;
-    const go=async()=>{const pw=host.querySelector(".jfPw").value.trim();if(!pw)return;host.querySelector(".jfErr").textContent="확인 중…";
-      try{JF.key=await jfKey(pw);localStorage.setItem("jfpPw",pw);jfMount(host,pg,hs)}catch(e){host.querySelector(".jfErr").textContent=/못 찾/.test(e.message)?"JFP 자료 파일(jfp 폴더)이 없어요.":"비밀번호가 맞지 않아요."}};
-    host.querySelector(".jfGo").onclick=go;host.querySelector(".jfPw").onkeydown=e=>{if(e.key==="Enter")go()};return}
+  const go=async()=>{const pw=host.querySelector(".jfPw").value.trim();if(!pw)return;host.querySelector(".jfErr").textContent="확인 중…";
+    try{JF.key=await jfKey(pw);localStorage.setItem("jfpPw",pw);again()}catch(e){host.querySelector(".jfErr").textContent=/못 찾/.test(e.message)?"자료 파일(jfp 폴더)이 없어요.":"비밀번호가 맞지 않아요."}};
+  host.querySelector(".jfGo").onclick=go;host.querySelector(".jfPw").onkeydown=e=>{if(e.key==="Enter")go()};return false}
+async function jfMount(host,pg,hs){
+  if(!await jfGate(host,()=>jfMount(host,pg,hs)))return;
   host.innerHTML=`<div class="jfBox"><div class="jfBar"><span class="note">JFP One 원본 화면</span><button type="button" class="btn jfFull">⛶ 크게 보기</button></div><p class="note">불러오는 중…</p></div>`;
   const box=host.querySelector(".jfBox");box.querySelector(".jfFull").onclick=e=>{const on=box.classList.toggle("full");e.target.textContent=on?"✕ 작게 보기":"⛶ 크게 보기"};
   try{localStorage.setItem("jfp_token","local");localStorage.setItem("jfp_team","T.O.P 10팀");
     const b=await jfGet("page/"+pg+".html");if(!b)throw new Error("화면 파일 없음");
     const f=document.createElement("iframe");f.className="jfFrame";f.dataset.h=hs||"";f.title="JFP One "+pg;f.srcdoc=new TextDecoder().decode(b);box.querySelector("p").replaceWith(f)}
   catch(e){box.querySelector("p").textContent="열지 못했어요: "+e.message}}
+/* ── 사례 카드 (원본: JFP One 사례 카드. 글·분류·검색·보는 방법 그대로, 화면만 탑텐) ── */
+const CK={q:"",pay:"",att:false,rows:[],tot:0,more:false,seq:0,meta:null,timer:0,lb:null};
+const ckN=n=>Number(n||0).toLocaleString("ko-KR");
+async function ckOpen(B){if(!await jfGate(B,()=>ckOpen(B)))return;
+  B.innerHTML=`<div class="ck"><div class="ckHead"><h2>📋 사례 카드</h2><p class="note">우리가 직접 진행한 청구·보상 사례를 병력·증상으로 찾습니다</p></div>
+  <p class="ckWarn">검색창에는 <b>병명 · 증상 · 진단명</b>을 적으세요. 예) 대장 용종 · 교통사고 · 치아파절 · 뇌수막종</p>
+  <input type="search" class="ckQ" maxlength="60" autocomplete="off" placeholder="🔎 병명 · 증상 · 진단명" aria-label="병력 · 니즈 · 사례요약으로 찾기">
+  <div class="csChips ckF"></div><div class="csChips ckK"></div><p class="note ckCnt"></p><div class="ckList"></div>
+  <div class="ckMore"><button type="button" class="btn" hidden>더 불러오기</button></div>
+  <p class="note ckShare">이 아카이브는 <b>여러분이 공유한 사례로 자랍니다.</b> 청구·보상 건을 마무리하셨다면 공유방에 남겨 주세요 — 한 건이 쌓일 때마다 본부 전체의 상담 자산이 됩니다.</p>
+  <p class="note ckFoot">T.O.P DIVISION · 사내 열람 전용 · 외부 공유 금지</p></div>`;
+  const q=B.querySelector(".ckQ");q.value=CK.q;
+  q.oninput=()=>{clearTimeout(CK.timer);CK.timer=setTimeout(()=>{const v=q.value.trim();if(v!==CK.q){CK.q=v;ckLoad(B,true)}},250)};
+  q.onkeydown=e=>{if(e.key==="Enter"){clearTimeout(CK.timer);CK.q=q.value.trim();ckLoad(B,true)}};
+  B.querySelector(".ckMore button").onclick=()=>ckLoad(B,false);
+  ckLoad(B,true)}
+async function ckLoad(B,reset){const my=++CK.seq,L=B.querySelector(".ckList");if(!L)return;
+  if(reset){CK.rows=[];L.innerHTML=""}
+  B.querySelector(".ckCnt").textContent=CK.rows.length?"":"사례를 불러오는 중입니다…";
+  try{const r=await jfCases(new URLSearchParams({limit:24,offset:CK.rows.length,q:CK.q,pay:CK.pay,...(CK.att?{media:"1"}:{})}));
+    if(my!==CK.seq)return;CK.meta=r["메타"];CK.tot=r["총건수"];CK.more=r["더있음"];
+    for(const c of r["카드"]){CK.rows.push(c);L.insertAdjacentElement("beforeend",ckCard(c))}}
+  catch(e){B.querySelector(".ckCnt").textContent="사례를 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.";return}
+  ckBar(B)}
+function ckBar(B){const M=CK.meta||{};
+  B.querySelector(".ckF").innerHTML=`<button type="button" aria-pressed="${CK.att}">📎 사진·음성 있는 사례 <small>${ckN(M["붙임있음"])}</small></button>`;
+  B.querySelector(".ckF button").onclick=()=>{CK.att=!CK.att;ckLoad(B,true)};
+  const K=B.querySelector(".ckK");K.innerHTML=["전체","지급","부지급","일부지급"].map(k=>{const v=k==="전체"?"":k,n=k==="전체"?M["누적"]:(M["지급유형별"]||{})[k];
+    return`<button type="button" data-p="${v}" aria-pressed="${CK.pay===v}">${k} <small>${ckN(n)}</small></button>`}).join("");
+  K.onclick=e=>{const b=e.target.closest("[data-p]");if(!b||b.dataset.p===CK.pay)return;CK.pay=b.dataset.p;ckLoad(B,true)};
+  B.querySelector(".ckCnt").textContent=!CK.rows.length?((CK.q||CK.pay||CK.att)?"조건에 맞는 사례가 없습니다 — 다른 병력 키워드로 찾아보세요.":"아직 받아 온 사례가 없습니다.")
+    :`${ckN(CK.tot)}건 중 ${ckN(CK.rows.length)}건 보임`+(CK.q?` · 검색 「${CK.q}」`:"")+(CK.pay?` · ${CK.pay}만`:"")+(CK.att?" · 사진·음성 있는 사례만":"");
+  B.querySelector(".ckMore button").hidden=!CK.more}
+function ckCard(c){const d=document.createElement("details");d.className="ckCard";
+  const rest=[...(c["나이대"]||[]),...(c["병력"]||[])].map(v=>String(v||"").trim()).filter(Boolean),pay=c["지급유형"]||"유형 미상";
+  const att=[c["사진"]>0?"사진 "+c["사진"]:"",c["음성"]>0?"음성·영상 "+c["음성"]:""].filter(Boolean).join(" · ");
+  d.innerHTML=`<summary><p class="ckSum">${esc(c["요약"]||"")}</p><div class="ckChips"><span class="ckPay ${{"지급":"y","일부지급":"p","부지급":"n"}[pay]||""}">${esc(pay)}</span>${rest.slice(0,4).map(v=>`<span>${esc(v)}</span>`).join("")}${rest.length>4?`<span>+${rest.length-4}</span>`:""}</div>
+    ${att?`<p class="ckAtt">📎 ${att}</p>`:""}<p class="ckOpenT">눌러서 카드 전문 보기 ▾</p></summary><div class="ckBody"><p class="note">카드 전문을 불러오는 중입니다…</p></div>`;
+  d.addEventListener("toggle",async()=>{if(!d.open||d.dataset.done)return;const body=d.querySelector(".ckBody");
+    try{const g=await jfJson(`api/cases/text@i=${c["번호"]}`);if(!g)throw 0;d.dataset.done=1;ckFill(body,g)}
+    catch(e){body.innerHTML='<p class="note">카드 전문을 불러오지 못했습니다 — 카드를 닫았다가 다시 열어 주세요.</p>'}});
+  return d}
+const ckBlobU={};
+async function ckBlob(p){if(ckBlobU[p])return ckBlobU[p];const b=await jfGet(p);if(!b)throw new Error("없음");return ckBlobU[p]=URL.createObjectURL(new Blob([b],{type:JF_MIME[p.split(".").pop()]||""}))}
+function ckFill(body,g){const no=g["번호"],ph=(g["사진"]||[]).filter(x=>x["파일"]).map((x,i)=>({p:`cases/media/${no}/${x["파일"]}`,cap:x["설명"]||"사진 "+(i+1)}));
+  body.innerHTML=`<p class="ckFull">${esc(g["전문"]||"")}</p>${(g["상품군"]||[]).length?`<p class="ckMeta">상품군 · ${esc(g["상품군"].join(" · "))}</p>`:""}${(g["니즈"]||[]).length?`<p class="ckMeta">니즈 · ${esc(g["니즈"].join(" · "))}</p>`:""}
+    ${ph.length?`<p class="ckMH">📷 사진</p><div class="ckThumbs">${ph.map((x,i)=>`<button type="button" data-i="${i}"><img alt="${esc(x.cap)}"><span>${esc(x.cap)}</span></button>`).join("")}</div>`:""}
+    ${(g["매체"]||[]).filter(x=>x["파일"]).map(x=>{const v=x["종류"]==="video";return`<div class="ckAv"><p class="ckMH">${v?"🎬 영상":"🎧 음성"} · ${esc(x["설명"]||(v?"영상":"음성"))}</p><button type="button" class="btn" data-av="cases/media/${no}/${esc(x["파일"])}" data-k="${v?"video":"audio"}">${v?"영상":"음성"} 불러오기</button></div>`}).join("")}`;
+  body.querySelectorAll(".ckThumbs button").forEach((b,i)=>{ckBlob(ph[i].p).then(u=>b.querySelector("img").src=u,()=>b.classList.add("x"));b.onclick=()=>ckLb(ph,i)});
+  body.querySelectorAll("[data-av]").forEach(b=>b.onclick=async()=>{if(b.disabled)return;b.disabled=true;b.textContent="불러오는 중…";
+    try{const m=document.createElement(b.dataset.k);m.controls=true;m.preload="metadata";m.setAttribute("playsinline","");m.src=await ckBlob(b.dataset.av);b.replaceWith(m)}
+    catch(e){b.disabled=false;b.textContent="불러오지 못했습니다 — 다시 시도"}})}
+function ckLb(items,at){let L=CK.lb;if(!L){L=CK.lb=document.createElement("div");L.className="ckLb";L.hidden=true;
+    L.innerHTML=`<div class="ckLbBg"></div><figure><img alt=""><figcaption></figcaption></figure><button type="button" class="ckLbX">닫기 ✕</button><button type="button" class="ckLbP" aria-label="이전 사진">‹</button><button type="button" class="ckLbN" aria-label="다음 사진">›</button><p class="ckLbC"></p>`;
+    document.body.append(L);L.querySelector(".ckLbBg").onclick=L.querySelector(".ckLbX").onclick=()=>{L.hidden=true;L.querySelector("img").removeAttribute("src")};
+    L.querySelector(".ckLbP").onclick=()=>L.go(-1);L.querySelector(".ckLbN").onclick=()=>L.go(1);
+    addEventListener("keydown",e=>{if(L.hidden)return;if(e.key==="Escape")L.querySelector(".ckLbX").click();if(e.key==="ArrowLeft")L.go(-1);if(e.key==="ArrowRight")L.go(1)})}
+  const show=i=>{const n=items.length;at=((i%n)+n)%n;const it=items[at],img=L.querySelector("img");img.removeAttribute("src");L.querySelector("figcaption").textContent=it.cap;
+    L.querySelector(".ckLbC").textContent=`사진 ${at+1} / ${n}`;L.querySelector(".ckLbP").hidden=L.querySelector(".ckLbN").hidden=n<2;
+    ckBlob(it.p).then(u=>{if(items[at]===it)img.src=u},()=>{L.querySelector("figcaption").textContent=it.cap+" — 사진을 불러오지 못했습니다."})};
+  L.go=d=>show(at+d);L.hidden=false;show(at)}
+/* ── 보험 동의보감 (원본: JFP One 보험 동의보감 135장·12편·처방전. 그림·분류·찾기 그대로, 화면만 탑텐) ── */
+const BG={d:null,v:"all",q:"",rx:null,lb:null,u:{}};
+const bgFav=()=>{try{return JSON.parse(localStorage.getItem("bgFav")||"[]")}catch(e){return[]}};
+const bgNo=n=>String(n).padStart(3,"0");
+const bgImg=(k,n)=>{const p=`bogam/${k}/${bgNo(n)}.jpg@v=${BG.d.ver}`;return BG.u[p]||(BG.u[p]=jfGet(p).then(b=>b?URL.createObjectURL(new Blob([b],{type:"image/jpeg"})):Promise.reject()))};
+const bgPart=n=>BG.d.parts.find(p=>p.items.includes(n));
+async function bgOpen(B){if(!await jfGate(B,()=>bgOpen(B)))return;
+  try{BG.d=BG.d||await jfJson("bogam/data.json")}catch(e){B.innerHTML='<p class="note">자료를 읽지 못했습니다. 잠시 후 다시 시도해 주세요.</p>';return}
+  const D=BG.d;B.innerHTML=`<div class="bg"><div class="ckHead"><h2>🌿 보험 동의보감</h2><p class="note">${D.count}장 · ${D.parts.length}편 · 상담과 신입 교육용 자료집 · T.O.P 본부</p></div>
+  <p class="ckWarn">사원 참고용 자료입니다 · 수치와 조건은 약관과 최신 자료로 확인해 주세요</p>
+  <input type="search" class="ckQ bgQ" autocomplete="off" placeholder="🔎 찾을 내용 (예: 고지의무, 산정특례, 간병인, 운전자)"><div class="csChips bgC"></div><div class="bgBody"></div></div>`;
+  const q=B.querySelector(".bgQ");q.value=BG.q;q.oninput=()=>{BG.q=q.value.trim();bgDraw(B)};
+  B.querySelector(".bgC").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;BG.v=b.dataset.v;BG.rx=null;BG.q="";q.value="";bgDraw(B)};
+  bgDraw(B)}
+function bgGrid(ns){return`<div class="bgGrid">${ns.map(n=>`<div class="bgCard" data-n="${n}"><button type="button" class="bgT" data-open="${n}"><img alt=""></button>
+  <button type="button" class="bgS" data-star="${n}" aria-pressed="${bgFav().includes(n)}" aria-label="즐겨찾기">${bgFav().includes(n)?"★":"☆"}</button>
+  <b>${esc(BG.d.titles[n]||"")}</b><small>${esc((bgPart(n)||{}).name||"")}</small></div>`).join("")}</div>`}
+function bgDraw(B){const D=BG.d,fav=bgFav(),body=B.querySelector(".bgBody");
+  B.querySelector(".bgC").innerHTML=[["all","전체",D.count],["rx","처방전",D.rx.length],["fav","☆ 즐겨찾기",fav.length],...D.parts.map(p=>[p.id,p.name,p.items.length])]
+    .map(([v,t,n])=>`<button type="button" data-v="${v}" aria-pressed="${!BG.q&&BG.v===v}">${t} <small>${n}</small></button>`).join("");
+  let h="",list=[];
+  if(BG.q){const w=BG.q.toLowerCase().split(/\s+/);list=D.parts.flatMap(p=>p.items).filter(n=>{const s=((D.titles[n]||"")+" "+(D.keywords[n]||"")).toLowerCase();return w.every(t=>s.includes(t))});
+    h=list.length?`<p class="note">「${esc(BG.q)}」 ${list.length}장을 찾았습니다</p>${bgGrid(list)}`:'<p class="note">맞는 자료가 없습니다. 다른 낱말로 찾아보세요.</p>'}
+  else if(BG.v==="rx"&&BG.rx!=null){const r=D.rx[BG.rx];list=r.items;h=`<div class="slBar"><button type="button" data-rxback="1">← 처방전 목록으로</button><b>💊 처방 ${BG.rx+1} · ${esc(r.name)}</b></div><p class="note">${esc(r.desc)}</p><button type="button" class="slAll" data-open="${list[0]}">▶ 순서대로 보기</button>${bgGrid(list)}`}
+  else if(BG.v==="rx")h=`<h3 class="grp">상황별 자료 묶음</h3><p class="note">상담 상황이나 교육 주제에 맞춰 순서대로 넘겨 보는 묶음입니다.</p><div class="bgRx">${D.rx.map((r,i)=>`<button type="button" data-rx="${i}"><small>처방 ${i+1}</small><b>${esc(r.name)}</b><span>${esc(r.desc)}</span><small>${r.items.length}장</small></button>`).join("")}</div>`;
+  else if(BG.v==="fav"){list=fav;h=`<h3 class="grp">자주 쓰는 자료</h3>`+(fav.length?bgGrid(fav):'<p class="note">아직 즐겨찾기한 자료가 없습니다. 카드의 별 단추를 누르면 여기에 모입니다. 이 기기에만 저장됩니다.</p>')}
+  else{const ps=BG.v==="all"?D.parts:D.parts.filter(p=>p.id===BG.v);list=ps.flatMap(p=>p.items);
+    h=ps.map(p=>`<h3 class="grp">제${D.parts.indexOf(p)+1}편 ${esc(p.name)}</h3><p class="note">${esc(p.desc)} · ${p.items.length}장</p>${bgGrid(p.items)}`).join("")}
+  body.innerHTML=h;BG.list=list;
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);const n=+e.target.dataset.n;bgImg("t",n).then(u=>e.target.querySelector("img").src=u,()=>{})}),{rootMargin:"300px"});
+  body.querySelectorAll(".bgCard").forEach(c=>io.observe(c));
+  body.onclick=e=>{const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.rx){BG.rx=+b.dataset.rx;return bgDraw(B)}if(b.dataset.rxback){BG.rx=null;return bgDraw(B)}
+    if(b.dataset.star){bgStar(+b.dataset.star);return bgDraw(B)}
+    if(b.dataset.open){const n=+b.dataset.open;bgView(BG.list.includes(n)?BG.list:[n],n,()=>bgDraw(B))}}}
+// 상담 주제마다 맞는 동의보감 장(편 또는 제목 낱말로 고름). 사례 주제에는 사례 카드 바로가기
+const BG_TOPIC={death:{p:"p9"},disab:{p:"p7"},cancer:{p:"p3"},treat:{re:/치료|항암|방사선/},brain:{p:"p4"},heart:{p:"p5"},dementia:{re:/치매|요양/},
+  silson:{re:/실손|건강보험|산정특례/},surg:{p:"p6"},hosp:{re:/간병|요양|입원/},drive:{p:"p10"},law:{p:"p11"},tooth:{re:/치아/},pet:{re:/펫|반려/},fract:{re:/골절|화상|상해/}};
+async function bgTopic(B,id){const box=document.createElement("div");box.className="bgTopic";B.append(box);
+  if(id==="case"){box.innerHTML='<h3 class="grp">📋 사례 카드</h3><p class="note">우리가 직접 진행한 청구·보상 사례 1,275건을 병명·증상으로 찾아요.</p><button type="button" class="btn" data-mode="case">사례 카드 열기</button>';return}
+  const m=BG_TOPIC[id];if(!m)return;
+  if(!JF.key){const pw=localStorage.getItem("jfpPw");if(pw)try{JF.key=await jfKey(pw)}catch(e){}}
+  if(!JF.key){box.innerHTML='<h3 class="grp">🌿 보험 동의보감 관련 자료</h3><button type="button" class="btn" data-mode="bogam">보험 동의보감 열기 (팀 비밀번호)</button>';return}
+  try{BG.d=BG.d||await jfJson("bogam/data.json")}catch(e){return}
+  const all=BG.d.parts.flatMap(p=>p.items),ns=m.p?BG.d.parts.find(p=>p.id===m.p).items:all.filter(n=>m.re.test(BG.d.titles[n]||""));if(!ns.length)return;
+  box.innerHTML=`<h3 class="grp">🌿 보험 동의보감 관련 자료 <small class="note">${ns.length}장</small></h3>${bgGrid(ns)}`;BG.list=ns;
+  box.querySelectorAll(".bgCard").forEach(c=>bgImg("t",+c.dataset.n).then(u=>c.querySelector("img").src=u,()=>{}));
+  box.onclick=e=>{const b=e.target.closest("button");if(!b)return;e.stopPropagation();if(b.dataset.star){bgStar(+b.dataset.star);b.textContent=bgFav().includes(+b.dataset.star)?"★":"☆";return}
+    if(b.dataset.open)bgView(ns,+b.dataset.open)}}
+function bgStar(n){const f=bgFav(),i=f.indexOf(n);if(i<0)f.push(n);else f.splice(i,1);localStorage.setItem("bgFav",JSON.stringify(f))}
+function bgView(list,n,onStar){let L=BG.lb;if(!L){L=BG.lb=document.createElement("div");L.className="ckLb bgLb";L.hidden=true;
+    L.innerHTML=`<div class="ckLbBg"></div><div class="bgTop"><b></b><span></span><button type="button" class="ckLbX bgSt">☆ 즐겨찾기</button><button type="button" class="ckLbX bgX">닫기 ✕</button></div><figure><img alt=""></figure><button type="button" class="ckLbP" aria-label="앞 장">‹</button><button type="button" class="ckLbN" aria-label="다음 장">›</button>`;
+    document.body.append(L);L.querySelector(".ckLbBg").onclick=L.querySelector(".bgX").onclick=()=>{L.hidden=true};
+    L.querySelector(".ckLbP").onclick=()=>L.go(-1);L.querySelector(".ckLbN").onclick=()=>L.go(1);
+    let sx=0;L.addEventListener("touchstart",e=>sx=e.touches[0].clientX,{passive:true});L.addEventListener("touchend",e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>50)L.go(d<0?1:-1)});
+    addEventListener("keydown",e=>{if(L.hidden)return;if(e.key==="Escape")L.querySelector(".bgX").click();if(e.key==="ArrowLeft")L.go(-1);if(e.key==="ArrowRight")L.go(1)})}
+  let at=list.indexOf(n);const show=i=>{at=(i+list.length)%list.length;const k=list[at],p=bgPart(k),img=L.querySelector("img"),f=bgFav().includes(k);
+    L.querySelector(".bgTop b").textContent=BG.d.titles[k]||"";L.querySelector(".bgTop span").textContent=`${p?p.name:""} · ${at+1} / ${list.length}`;
+    L.querySelector(".bgSt").textContent=f?"★ 즐겨찾기 해제":"☆ 즐겨찾기";L.querySelector(".bgSt").onclick=()=>{bgStar(k);show(at);onStar&&onStar()};
+    L.querySelector(".ckLbP").hidden=L.querySelector(".ckLbN").hidden=list.length<2;img.removeAttribute("src");
+    bgImg("img",k).then(u=>{if(list[at]===k)img.src=u},()=>{L.querySelector(".bgTop span").textContent="그림을 받지 못했습니다"})};
+  L.go=d=>show(at+d);L.hidden=false;show(at)}
 (()=>{const g=$("jfTiles");if(!g)return;let cur="";
   g.innerHTML=JF_TOOLS.map(([p,h,t,s],i)=>`<button type="button" class="tl" data-jf="${i}" aria-pressed="false"><b>${t}</b><small>${s}</small></button>`).join("");
   g.onclick=e=>{const b=e.target.closest("[data-jf]");if(!b)return;const k=b.dataset.jf;cur=cur===k?"":k;
