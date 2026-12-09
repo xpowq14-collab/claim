@@ -767,6 +767,11 @@ button.mzJ{display:grid;grid-template-columns:1fr 210px;gap:12px}.mzJN{font-weig
 .jfFrame{display:block;width:100%;height:max(640px,calc(100vh - 170px));border:1px solid var(--line,#e5e7eb);border-radius:12px;background:#fff}
 .jfBox.full{position:fixed;inset:0;z-index:9999;margin:0;background:var(--card,#fff);padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 8px;display:flex;flex-direction:column}
 .jfBox.full .jfFrame{flex:1;height:auto}
+.sbRef{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}.sbRef a{padding:8px 12px;border:1px solid var(--line,#dde1e8);border-radius:999px;background:var(--card,#fff);color:var(--ink);text-decoration:none;font-size:14px}
+.sbList{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:10px}.sbCard{display:flex;flex-direction:column;border:1px solid var(--line,#dde1e8);border-radius:14px;background:var(--card,#fff);overflow:hidden}
+.sbTh{aspect-ratio:16/9;background:var(--bg,#f3f4f7) center/cover;display:flex;align-items:center;justify-content:center;font-size:34px;text-decoration:none;color:#fff}.sbB{padding:10px 14px 14px;display:flex;flex-direction:column;gap:5px;flex:1}
+.sbB h3{margin:0;font-size:15.5px;line-height:1.4}.sbB p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5;flex:1}.sbTag{align-self:flex-start;font-size:12px;padding:2px 9px;border-radius:999px;background:var(--accent-soft,#fbeceb);color:var(--accent,#c8312b);font-weight:600}
+.sbB small{color:var(--muted);font-size:12px}.sbB .btn{align-self:flex-start;margin-top:4px}
 .ck{max-width:1100px}.ckHead h2{margin:4px 0 2px}.ckWarn{margin:10px 0 8px;padding:10px 12px;border-radius:10px;background:var(--accent-soft,#fbeceb);font-size:14px}
 .ckQ{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line,#dde1e8);border-radius:12px;background:var(--card,#fff);color:var(--ink);margin-bottom:10px}
 .csChips button small{opacity:.7;font-weight:500;margin-left:2px}.ckF{margin:0 0 6px}.ckK{margin:0 0 8px}
@@ -1147,7 +1152,7 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
 <!-- ───────── 영업도구 ───────── -->
 <div class="wrap wide" id="v-sales" hidden>
   <div><h1>영업도구</h1><p class="lead">상담·청구할 때 쓰는 도구를 한곳에 모았어요.</p></div>
-  <section class="card" id="jfCard"><h2>🗂️ 업무 도구 <small class="note">(JFP One 원본 그대로 · 팀 비밀번호로 열려요)</small></h2><div class="tlGrid" id="jfTiles"></div><div id="jfBody"></div></section>
+  <section class="card" id="jfCard"><h2>🗂️ 업무 도구 <small class="note">(팀 비밀번호로 열려요)</small></h2><div class="tlGrid" id="jfTiles"></div><div id="jfBody"></div></section>
   <section class="card" id="sxCard"><h2>🧰 보험 도구 <small class="note">(누르면 아래에 바로 열려요)</small></h2><div class="tlGrid" id="sxTiles"></div><div id="sxBody"></div></section>
   <div class="cols">
     <section class="card"><h2>🧮 계산기</h2><p class="note">보험료·적립금·환율 같은 숫자를 상담 중에 바로 계산해요. 숫자를 바꾸면 바로 다시 계산돼요.</p>
@@ -2643,6 +2648,7 @@ async function renderCons(){const d=slDeck(),B=$("csBody");
   $("csMode").innerHTML=[["show","▶ 상담하기"],["edit","✎ 슬라이드 자료 수정하기"],...Object.entries(JF_CS).map(([k,v])=>[k,v[2]])].map(([k,t])=>`<button type="button" data-mode="${k}" aria-pressed="${slMode===k}">${t}</button>`).join("");
   if(slMode==="case")return ckOpen(B);
   if(slMode==="bogam")return bgOpen(B);
+  if(slMode==="sbf")return sbOpen(B);
   if(JF_CS[slMode])return jfMount(B,JF_CS[slMode][0],JF_CS[slMode][1]);
   if(slMode==="show"&&slGT){const tp=d.topics.find(t=>t.id===slGT);const ls=(d.tiles[slGT]||[]).filter(x=>x.k);if(!tp){slGT=null;return renderCons()}
     B.innerHTML=`<div class="slBar"><button type="button" data-back="1">← 주제 목록</button><b>${tp.ic||"📌"} ${esc(tp.n)}</b><span class="note">${ls.length}장</span></div>
@@ -3985,8 +3991,11 @@ let dmT=0;$("dmQ").oninput=()=>{clearTimeout(dmT);dmT=setTimeout(dmRun,200)};$("
   console.assert(Object.values(AL).every(k=>IBM.d[k])&&Object.keys(IBM.d).length===44,"보험사 44곳·별칭 확인")})();
 /* ── JFP One 업무도구·상담자료 (원본 화면 그대로, jfp/ 폴더의 팀 비밀번호 잠금 묶음에서 꺼내 씀) ── */
 const JF_TOOLS=[["notice","","📋 고지 체크","병력·진료 내역 고지 확인"],["bojang","","📊 보장분석표","보장분석표 만들기"],["app","calc","🧮 재무 계산기","상담용 재무 계산"],
- ["app","limits","📑 업계합산표","업계 가입한도 합산"],["biz","","🏢 사업장 보험 점검","사업장 보험 점검표"],["app","hira","🏥 심평원 안내","내 진료정보 열람 안내"]];
-const JF_CS={case:["app","cases","📋 사례 카드"],bogam:["bogam","","🌿 보험 동의보감"],guide:["guide","","🎓 신입 가이드"]};
+ ["app","limits","📑 업계합산표","업계 가입한도 합산"],["biz","","🏢 사업장 보험 점검","사업장 보험 점검표"],["app","hira","🏥 심평원 안내","내 진료정보 열람 안내"],
+ ["sb/tool/exq.html","","🔎 예외질환 심사 검색","보험사별 간편심사 인수기준"],["sb/tool/hira.html","","🩺 심평원 진료내역 분석","PDF 올리면 질병별 정리·고지 대상"],
+ ["sb/tool/fp.html","","📈 재무설계 상담","노후 돈 흐름 120세까지"],["sb/tool/scripts.html","","🗣️ 상담 스크립트","첫 전화부터 소개 요청까지"],
+ ["sb/tool/roleplay.html","","🎭 반론 롤플레이","거절 멘트에 30초 답하기"],["sb/tool/cmp.html","","⚖️ 담보 비교표","회사별 담보·보험료 비교"],["sb/tool/calchub.html","","🧮 계산기 모음","상담에 쓰는 계산기"]];
+const JF_CS={case:["app","cases","📋 사례 카드"],bogam:["bogam","","🌿 보험 동의보감"],guide:["guide","","🎓 신입 가이드"],sbf:["","","📁 자료실"]};
 const JF={I:null,key:null,got:new Map(),wait:new Map(),cases:null,ix:null};
 window.__jfpI=o=>{JF.I=o};
 window.__jfpP=(id,iv,ct)=>{const w=JF.wait.get(id);if(w){JF.wait.delete(id);w(iv,ct)}};
@@ -4028,11 +4037,11 @@ async function jfGate(host,again){
   host.querySelector(".jfGo").onclick=go;host.querySelector(".jfPw").onkeydown=e=>{if(e.key==="Enter")go()};return false}
 async function jfMount(host,pg,hs){
   if(!await jfGate(host,()=>jfMount(host,pg,hs)))return;
-  host.innerHTML=`<div class="jfBox"><div class="jfBar"><span class="note">JFP One 원본 화면</span><button type="button" class="btn jfFull">⛶ 크게 보기</button></div><p class="note">불러오는 중…</p></div>`;
+  host.innerHTML=`<div class="jfBox"><div class="jfBar"><span></span><button type="button" class="btn jfFull">⛶ 크게 보기</button></div><p class="note">불러오는 중…</p></div>`;
   const box=host.querySelector(".jfBox");box.querySelector(".jfFull").onclick=e=>{const on=box.classList.toggle("full");e.target.textContent=on?"✕ 작게 보기":"⛶ 크게 보기"};
   try{localStorage.setItem("jfp_token","local");localStorage.setItem("jfp_team","T.O.P 10팀");
-    const b=await jfGet("page/"+pg+".html");if(!b)throw new Error("화면 파일 없음");
-    const f=document.createElement("iframe");f.className="jfFrame";f.dataset.h=hs||"";f.title="JFP One "+pg;f.srcdoc=new TextDecoder().decode(b);box.querySelector("p").replaceWith(f)}
+    const b=await jfGet(pg.includes("/")?pg:"page/"+pg+".html");if(!b)throw new Error("화면 파일 없음");
+    const f=document.createElement("iframe");f.className="jfFrame";f.dataset.h=hs||"";f.title="업무 도구";f.srcdoc=new TextDecoder().decode(b);box.querySelector("p").replaceWith(f)}
   catch(e){box.querySelector("p").textContent="열지 못했어요: "+e.message}}
 /* ── 사례 카드 (원본: JFP One 사례 카드. 글·분류·검색·보는 방법 그대로, 화면만 탑텐) ── */
 const CK={q:"",pay:"",att:false,rows:[],tot:0,more:false,seq:0,meta:null,timer:0,lb:null};
@@ -4157,6 +4166,35 @@ function bgView(list,n,onStar){let L=BG.lb;if(!L){L=BG.lb=document.createElement
     L.querySelector(".ckLbP").hidden=L.querySelector(".ckLbN").hidden=list.length<2;img.removeAttribute("src");
     bgImg("img",k).then(u=>{if(list[at]===k)img.src=u},()=>{L.querySelector(".bgTop span").textContent="그림을 받지 못했습니다"})};
   L.go=d=>show(at+d);L.hidden=false;show(at)}
+/* ── 자료실 (원본: 보험슈퍼맨 자료실. 분류·글·파일 그대로, 화면만 탑텐) ── */
+const SB_CAT=[["영상","🎬 영상","교육 · 사용법 · 상품 영상"],["교육자료","⚖️ 판례 · 교육자료","판례 해설 · 자격시험 교재·모의고사"],["양식","📋 양식","청구서 · 확인서 · 병원 리스트"],
+  ["AI도구모음","🤖 AI 도구모음","챗GPT · 클로드 업무 활용 가이드"],["?","📁 그 외","상품자료 · 뉴스 · 기타"]];
+const SB={d:null,c:""};
+async function sbOpen(B){if(!await jfGate(B,()=>sbOpen(B)))return;
+  try{SB.d=SB.d||await jfJson("sb/meta.json")}catch(e){}
+  if(!SB.d){B.innerHTML='<p class="note">자료실 파일이 아직 없어요.</p>';return}
+  const draw=()=>{const L=SB.d.items.filter(i=>!SB.c||i.cat===SB.c),cat=SB_CAT.find(c=>c[0]===SB.c);
+    B.querySelector(".sbC").innerHTML=[["","전체",SB.d.items.length],...SB_CAT.map(c=>[c[0],c[1],SB.d.items.filter(i=>i.cat===c[0]).length])].map(([k,t,n])=>`<button type="button" data-c="${k}" aria-pressed="${SB.c===k}">${t} ${n}</button>`).join("");
+    B.querySelector(".sbL").innerHTML=(cat?`<p class="note">${cat[2]}</p>`:"")+`<div class="sbList">${L.map(i=>{const yt=/youtube\.com\/(?:shorts\/|watch\?v=)([\w-]{6,})/.exec(i.url||""),th=i.thumb||(yt?`https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg`:"");
+      const ic={영상:"🎬",교육자료:"⚖️",양식:"📋",AI도구모음:"🤖"}[i.cat]||"📁";
+      return`<div class="sbCard"><a class="sbTh" ${i.kind==="link"?`href="${esc(i.url)}" target="_blank" rel="noopener noreferrer"`:`href="#" data-f="${esc(i.id)}"`} style="${th?`background-image:url('${esc(th)}')`:""}">${th?(i.cat==="영상"?"▶":""):ic}</a>
+      <div class="sbB"><span class="sbTag">${esc(i.tag||ic)}</span><h3>${esc(i.title)}</h3><p>${esc(i.desc||"")}</p><small>${esc(i.meta||i.date||"")}</small>
+      ${i.kind==="link"?`<a class="btn" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${esc(i.btn||"열기")}</a>`:`<button type="button" class="btn" data-f="${esc(i.id)}">${esc((i.btn||"열기").replace(" ↗",""))}</button>`}</div></div>`}).join("")}</div>`};
+  B.innerHTML=`<div class="ck"><div class="ckHead"><h2>📁 자료실</h2><p class="note">상담 자료, 상품 설명서, 교육 자료, 뉴스를 모아둔 곳입니다</p></div>
+    <h3 class="grp">🩺 상담 참고 자료 <small class="note">암·치매·간병·연금 설명할 때</small></h3>
+    <div class="sbRef">${(SB.d.ref||[]).map(r=>`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.name)} ↗</a>`).join("")}</div>
+    <div class="csChips sbC"></div><div class="sbL"></div><div class="sbV"></div></div>`;
+  B.querySelector(".sbC").onclick=e=>{const b=e.target.closest("[data-c]");if(b){SB.c=b.dataset.c;draw()}};
+  B.querySelector(".sbL").onclick=async e=>{const b=e.target.closest("[data-f]");if(!b)return;e.preventDefault();const i=SB.d.items.find(x=>x.id===b.dataset.f);if(!i||!i.file)return;
+    const ext=i.file.split(".").pop(),V=B.querySelector(".sbV");b.disabled=true;
+    try{const bin=await jfGet("sb/"+i.file);if(!bin)throw new Error("파일 없음");
+      if(ext==="html"){V.innerHTML="";const host=document.createElement("div");V.append(host);host.innerHTML=`<div class="jfBox"><div class="jfBar"><b>${esc(i.title)}</b><span><button type="button" class="btn jfFull">⛶ 크게 보기</button> <button type="button" class="btn sbX">닫기</button></span></div></div>`;
+        const box=host.firstChild,f=document.createElement("iframe");f.className="jfFrame";f.title=i.title;f.srcdoc=new TextDecoder().decode(bin);box.append(f);
+        box.querySelector(".jfFull").onclick=x=>{const on=box.classList.toggle("full");x.target.textContent=on?"✕ 작게 보기":"⛶ 크게 보기"};box.querySelector(".sbX").onclick=()=>{V.innerHTML=""};V.scrollIntoView({behavior:"smooth",block:"start"})}
+      else{const u=URL.createObjectURL(new Blob([bin],{type:JF_MIME[ext]||"application/zip"}));
+        if(ext==="zip"){const a=document.createElement("a");a.href=u;a.download=i.fname||i.title+".zip";a.click()}else window.open(u,"_blank")||say("새 창이 막혔어요. 팝업을 허용해 주세요.","warn")}}
+    catch(x){say("열지 못했어요: "+x.message,"err")}finally{b.disabled=false}};
+  draw()}
 (()=>{const g=$("jfTiles");if(!g)return;let cur="";
   g.innerHTML=JF_TOOLS.map(([p,h,t,s],i)=>`<button type="button" class="tl" data-jf="${i}" aria-pressed="false"><b>${t}</b><small>${s}</small></button>`).join("");
   g.onclick=e=>{const b=e.target.closest("[data-jf]");if(!b)return;const k=b.dataset.jf;cur=cur===k?"":k;
