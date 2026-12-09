@@ -4239,7 +4239,7 @@ async function gdOpen(B){if(!await jfGate(B,()=>gdOpen(B)))return;
     catch(x){say("내려받지 못했어요: "+x.message,"err")}finally{d.disabled=false}});
   gdGo(B,GD.v==="read"?GD.key:GD.v==="file"?"library":GD.v)}
 function gdEntry(b){const last=gdLs("guide:last");if(GD_RE.test(last)&&last.split("/")[0]===b)return last;const c=GD.flat.find(x=>x.book===b);return c?c.key:(b==="book"?"book/ch01":b+"/01")}
-function gdGo(B,to,hitQ){const V=B.querySelector(".gdV");if(!V)return;gdStop();V.onclick=null;
+function gdGo(B,to,hitQ){const V=B.querySelector(".gdV");if(!V)return;GD.to=to;gdStop();V.onclick=null;
   if(GD_RE.test(to)){GD.v="read";if(hitQ)GD.hitQ=hitQ}else GD.v=to.startsWith("file/")?"file":["journey","library","search"].includes(to)?to:"home";
   const nav=GD.v==="read"?({book:"book",res:"library"}[to.split("/")[0]]||"staff"):GD.v==="file"?"library":GD.v;
   B.querySelectorAll(".gdTabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.gv===nav));V.innerHTML="";
@@ -4610,6 +4610,59 @@ $("kFind").addEventListener("input",()=>{const q=$("kFind").value.trim(),box=$("
 
 console.assert(secsOf({k:"배상",t:"x"}).every(s=>s!=="진료")&&secsOf({k:"펫",t:"펫(배상)청구서"}).includes("피해자")&&!secsOf({k:"펫",t:"펫(배상)청구서"}).includes("진료")&&secsOf({k:"펫",t:"펫청구서(의료/배상)"}).includes("진료"),"종류별 칸 확인");
 console.assert(["(서명)","서명","(인)","(서명또는날인)","홍길동(서명)"].every(s=>SIGN.test(s))&&!SIGN.test("전자서명안내")&&!SIGN.test("인적사항"),"서명 자리 찾기");
+})();
+</script>
+<style>
+#navBack{position:fixed;left:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:4px;padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:600 15px var(--f-body);box-shadow:0 4px 14px rgba(27,35,51,.18);cursor:pointer}
+#navBack[hidden]{display:none}
+body:has(#bar:not([hidden])) #navBack{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+@media (min-width:900px){#navBack{left:226px}}
+@media print{#navBack{display:none}}
+</style>
+<button type="button" id="navBack" hidden aria-label="이전 화면으로">← 뒤로</button>
+<script>
+// ── 뒤로가기: 화면 바뀔 때마다 기록해 두고, 휴대폰 뒤로가기·「← 뒤로」 버튼 둘 다 바로 전 화면으로 돌아감
+(()=>{
+const N={cur:"",busy:false,rootT:0},B=()=>$("csBody"),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const curTab=()=>Object.keys(views).find(n=>!$(views[n]).hidden)||"home";
+const jfCur=()=>{const b=document.querySelector('#jfTiles [aria-pressed="true"]');return b?b.dataset.jf:""};
+function state(){const t=curTab(),s={t};
+  if(t==="cons"){s.m=slMode;s.g=slGT||"";if(slMode==="guide"&&document.querySelector("#csBody .gdV"))s.gd=GD.to||"home"}
+  if(t==="sales")s.jf=jfCur();return s}
+const key=s=>JSON.stringify(s);
+const btn=$("navBack");
+function showBtn(){btn.hidden=key(state())===key({t:"home"})}
+function sync(){if(N.busy)return;const s=state(),k=key(s);showBtn();if(k===N.cur)return;N.cur=k;history.pushState({nav:s},"")}
+// 떠 있는 창(사진 크게 보기·슬라이드·크게 보기·목차·자료 보기)은 뒤로가기로 먼저 닫음
+function closeTop(){
+  const lb=[...document.querySelectorAll(".ckLb")].find(e=>!e.hidden);if(lb){lb.hidden=true;document.body.style.overflow="";return true}
+  if(!$("slOv").hidden&&typeof slClose==="function"){slClose();return true}
+  const full=document.querySelector(".jfBox.full .jfFull");if(full){full.click();return true}
+  const toc=document.querySelector(".gdRd.open");if(toc){toc.classList.remove("open");return true}
+  const sbx=document.querySelector("#csBody .sbV .sbX");if(sbx){sbx.click();return true}
+  return false}
+async function go(s){N.busy=true;try{
+  const t=curTab();
+  if(s.t==="cons"){const chg=slMode!==s.m||(slGT||"")!==s.g;slMode=s.m;slGT=s.g||null;
+    if(t!=="cons")tab("cons");else if(chg||(s.m==="guide"&&!s.gd))await renderCons();
+    if(s.m==="guide"){for(let i=0;i<50&&!document.querySelector("#csBody .gdV");i++)await wait(100);
+      if(document.querySelector("#csBody .gdV")&&(GD.to||"home")!==(s.gd||"home"))gdGo(B(),s.gd||"home")}}
+  else if(t!==s.t)tab(s.t);
+  if(s.t==="sales"&&jfCur()!==(s.jf||"")){const k=s.jf||jfCur(),b=document.querySelector(`#jfTiles [data-jf="${k}"]`);if(b)b.click()}
+}finally{N.busy=false;N.cur=key(state());showBtn()}}
+addEventListener("popstate",e=>{
+  if(closeTop()){history.pushState({nav:state()},"");return}
+  const s=e.state&&e.state.nav;
+  if(e.state&&e.state.root){ // 첫 화면에서 또 누르면: 2초 안에 한 번 더 누르면 나감
+    if(curTab()!=="home"){go({t:"home"});history.pushState({nav:{t:"home"}},"");return}
+    if(Date.now()-N.rootT<2000){history.back();return}
+    N.rootT=Date.now();say("한 번 더 누르면 앱에서 나가요","ok");history.pushState({nav:{t:"home"}},"");return}
+  if(s)go(s)});
+btn.onclick=()=>history.back();
+document.addEventListener("click",()=>setTimeout(sync,80));
+document.addEventListener("change",()=>setTimeout(sync,80));
+// 시작: 맨 아래 칸(root) 하나 깔고 지금 화면을 기록
+history.replaceState({root:1},"");N.cur=key(state());history.pushState({nav:state()},"");showBtn();
 })();
 </script>
 </body></html>
