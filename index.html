@@ -4040,11 +4040,11 @@ window.__jfpI=o=>{JF.I=o};
 window.__jfpP=(id,iv,ct)=>{const w=JF.wait.get(id);if(w){JF.wait.delete(id);w(iv,ct)}};
 const jfScript=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=()=>{s.remove();ok()};s.onerror=()=>{s.remove();no(new Error("파일을 못 찾았어요: "+src))};document.head.appendChild(s)});
 const jfBin=s=>fetch("data:application/octet-stream;base64,"+s).then(r=>r.arrayBuffer()).catch(()=>unb64(s).buffer);
-async function jfKey(pw){if(!JF.I)await jfScript("jfp/i.js");const k=await ghKey(pw,unb64(JF.I.salt));
+async function jfKey(pw){if(!JF.I)await jfScript("jfp/i.js?"+Date.now());const k=await ghKey(pw,unb64(JF.I.salt));
   await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(JF.I.chk.iv)},k,await jfBin(JF.I.chk.ct));return k}
 function jfGet(p){const id=JF.I&&JF.I.f[p];if(!id)return Promise.resolve(null);if(JF.got.has(p))return JF.got.get(p);
   const pr=new Promise((ok,no)=>{JF.wait.set(id,async(iv,ct)=>{try{ok(new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(iv)},JF.key,await jfBin(ct))))}catch(e){no(e)}});
-    jfScript("jfp/p/"+id+".js").catch(e=>{JF.wait.delete(id);no(e)})});
+    jfScript("jfp/p/"+id+".js?"+encodeURIComponent(JF.I.salt.slice(0,8))).catch(e=>{JF.wait.delete(id);no(e)})});
   JF.got.set(p,pr);pr.then(b=>{if(!b||b.length>3e6)JF.got.delete(p)},()=>JF.got.delete(p));return pr}
 const jfJson=async p=>{const b=await jfGet(p);return b?JSON.parse(new TextDecoder().decode(b)):null};
 const JF_MIME={json:"application/json",html:"text/html",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",svg:"image/svg+xml",mp3:"audio/mpeg",m4a:"audio/mp4",mp4:"video/mp4",pdf:"application/pdf"};
