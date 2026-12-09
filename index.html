@@ -621,10 +621,16 @@ body:has(#v-home:not([hidden]))::after{content:"";position:fixed;inset:0;z-index
 :root[data-deco="p"] .card{box-shadow:inset 0 1px 0 #fff,0 10px 24px -16px rgba(30,42,62,.35)}
 :root[data-deco] input[type=search]{background:var(--bg);border-radius:14px;padding:11px 14px;box-shadow:inset 2px 3px 6px rgba(0,0,0,.25)}
 :root[data-deco="f"] h1,:root[data-deco="f"] .wc.open .wc-h b{color:#E6D3A6}
-.navSet{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:6px}
-.navSet li{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px}.navSet li:nth-child(odd){background:color-mix(in srgb,var(--bg) 60%,transparent)}
-.navSet label{flex:1;display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer}.navSet label span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.navSet small{color:var(--muted);font-size:11px;flex:none}.navSet .btn{padding:4px 9px;min-width:34px}
+.navSet{display:grid;gap:10px;grid-template-columns:1fr 1fr}@media (max-width:640px){.navSet{grid-template-columns:1fr}}
+.navSet .fold{border:1px solid var(--line);border-radius:12px;padding:6px;background:color-mix(in srgb,var(--bg) 40%,transparent)}
+.navSet h3{margin:2px 4px 6px;font-size:14px}.navSet h3 small{color:var(--muted);font-weight:400}
+.navSet ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;min-height:44px}
+.navSet ul:empty::after{content:"여기로 끌어 놓으세요";color:var(--muted);font-size:12px;text-align:center;padding:12px;border:1px dashed var(--line);border-radius:8px}
+.navSet li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:var(--card,#fff);border:1px solid var(--line);cursor:grab;user-select:none}
+.navSet li.drag{opacity:.6;outline:2px dashed var(--accent,#3b82f6);cursor:grabbing}
+.navSet li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.navSet small{color:var(--muted);font-size:11px;flex:none}.navSet .hideB{padding:3px 8px;font-size:12px;flex:none}
+.navSet .grip{border:0;background:none;font-size:18px;line-height:1;padding:4px 6px;cursor:grab;touch-action:none;color:var(--muted)}
 .brHd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .brSum{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
 .brKpi{flex:1;min-width:100px;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
@@ -735,7 +741,7 @@ button.mzJ{display:grid;grid-template-columns:1fr 210px;gap:12px}.mzJN{font-weig
 .cvt th.l:first-child,.cvt td.l:first-child{position:sticky;left:0;background:var(--card);min-width:150px;max-width:240px}
 .sitc{display:grid;gap:4px;align-content:start}.sitc .tot{font-size:22px;font-weight:700}.sitc ul{margin:2px 0 0;padding-left:18px;font-size:13px}.sitc li small{color:var(--muted)}.sitc.none{background:var(--warn-soft);border-color:transparent}.sitc .sp{font-size:12px;color:var(--muted);border-top:1px dashed var(--line);padding-top:4px}
 @media print{.cvP{color:#111;background:#fff;padding:10mm;font-size:10pt}.cvP .card{border:1px solid #ccc;break-inside:avoid;padding:6px 8px;margin-bottom:4px}.cvP .cvt th,.cvP .cvt td{border:1px solid #aaa;font-size:8.5pt;padding:2px 4px}.cvP .grid3{display:grid;grid-template-columns:1fr 1fr;gap:4px}.cvP .noprint{display:none}}
-.cvx{border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;background:var(--card)}.cvx th,.cvx td{border:1px solid var(--line);padding:4px 7px;text-align:right;white-space:nowrap}.cvx th{background:var(--bg);font-weight:700;text-align:center}.cvx th.gl,.cvx th.l{text-align:left;font-weight:600}.cvx th.g{writing-mode:vertical-rl;letter-spacing:2px;min-width:26px;background:var(--bg)}.cvx tr.hd th,.cvx tr.sec th{background:var(--accent);color:#fff;text-align:center;letter-spacing:1px}.cvx td.tot{font-weight:700;color:var(--accent);background:var(--bg)}.cvx td.pr{max-width:150px;overflow:hidden;text-overflow:ellipsis;text-align:center}.cvx tr.pm td{font-weight:700}.cvx tr.ttl td{font-weight:700}.cvx.sit{width:100%}.cvx.sit td.from{text-align:left;white-space:normal;font-size:12px}.cvx.sit th.l{min-width:170px}.cvx .none{color:#d33}.act .cov.on{background:var(--accent);border-color:var(--accent);color:#fff}.act .cov:disabled{opacity:.35;cursor:default}.cvlist{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}.cvlh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.cvlh small{color:var(--muted)}.cvlh button{margin-left:auto}.cvx .hint{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:2px;white-space:normal}.cvx tr.sh th{background:var(--bg);color:var(--accent);text-align:left;font-size:13px;letter-spacing:1px}.cvx.sit td.from span{display:inline-block;margin-right:12px}.cvx .mis{color:var(--muted);font-weight:400;font-size:11px}.cvx tr.spr th,.cvx tr.spr td{background:var(--warn-soft)}
+.cvx{border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;background:var(--card)}.cvx th,.cvx td{border:1px solid var(--line);padding:4px 7px;text-align:right;white-space:nowrap}.cvx th{background:var(--bg);font-weight:700;text-align:center}.cvx th.gl,.cvx th.l{text-align:left;font-weight:600}.cvx th.g{writing-mode:vertical-rl;letter-spacing:2px;min-width:26px;background:var(--bg)}.cvx tr.hd th,.cvx tr.sec th{background:var(--cvh,var(--accent));color:#fff;text-align:center;letter-spacing:1px}.cvx td.tot{font-weight:700;color:var(--cvh,var(--accent));background:var(--bg)}.cvx td.pr{max-width:150px;overflow:hidden;text-overflow:ellipsis;text-align:center}.cvx tr.pm td{font-weight:700}.cvx tr.ttl td{font-weight:700}.cvx.sit{width:100%}.cvx.sit td.from{text-align:left;white-space:normal;font-size:12px}.cvx.sit th.l{min-width:170px}.cvx .none{color:#d33}.act .cov.on{background:var(--accent);border-color:var(--accent);color:#fff}.act .cov:disabled{opacity:.35;cursor:default}.cvlist{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}.cvlh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.cvlh small{color:var(--muted)}.cvlh button{margin-left:auto}.cvx .hint{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:2px;white-space:normal}.cvx tr.sh th{background:var(--bg);color:var(--cvh,var(--accent));text-align:left;font-size:13px;letter-spacing:1px}.cvx.sit td.from span{display:inline-block;margin-right:12px}.cvx .mis{color:var(--muted);font-weight:400;font-size:11px}.cvx tr.spr th,.cvx tr.spr td{background:var(--warn-soft)}
 @media print{.cvP .cvx{font-size:7.5pt}.cvP .cvx th,.cvP .cvx td{border:1px solid #999;padding:1px 3px}.cvP .cvx tr.hd th,.cvP .cvx tr.sec th{background:#334;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:6px;margin:10px 0}
 .sw{aspect-ratio:1;border-radius:50%;border:1px solid rgba(0,0,0,.18);cursor:pointer;padding:0}.sw.on{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--accent)}
@@ -936,18 +942,24 @@ button.mzJ{display:grid;grid-template-columns:1fr 210px;gap:12px}.mzJN{font-weig
 }
 </style>
 <script>// 화면 색: {bg:{h,s,l}, card:{h,s,l}|null}. 글자색·줄 색은 밝기에 맞춰 자동
+function applyLook(t){const st=document.documentElement.style; // 글꼴·글자크기 (색 테마/꾸미기와 별개로 얹음)
+  st.removeProperty("--f-body");st.removeProperty("--f-head");
+  if(t&&t.font){st.setProperty("--f-body",t.font);st.setProperty("--f-head",t.font)}
+  st.zoom=(t&&t.fscale&&+t.fscale!==1)?t.fscale:""}
 function applyTheme(t){const r=document.documentElement,st=r.style;
   for(const k of["--bg","--card","--ink","--muted","--line"])st.removeProperty(k);
-  if(!t||!t.bg){r.removeAttribute("data-theme");return}
-  const cl=v=>Math.max(0,Math.min(100,v)),H=o=>"hsl("+o.h+" "+o.s+"% "+cl(o.l)+"%)";
-  const bg=t.bg,dark0=bg.l<50,cd=t.card||{h:bg.h,s:bg.s,l:dark0?bg.l+6:bg.l+(100-bg.l)*.75},dark=cd.l<50;
-  r.dataset.theme=dark?"dark":"light";
-  st.setProperty("--bg",H(bg));st.setProperty("--card",H(cd));
-  st.setProperty("--line",H({h:cd.h,s:Math.min(cd.s,30),l:dark?cd.l+14:cd.l-14}));
-  st.setProperty("--ink",dark?"#e7eaf0":H({h:cd.h,s:Math.min(cd.s,30),l:14}));
-  st.setProperty("--muted",dark?"#a3acbb":H({h:cd.h,s:Math.min(cd.s,15),l:40}))}
+  if(t&&t.bg){
+    const cl=v=>Math.max(0,Math.min(100,v)),H=o=>"hsl("+o.h+" "+o.s+"% "+cl(o.l)+"%)";
+    const bg=t.bg,dark0=bg.l<50,cd=t.card||{h:bg.h,s:bg.s,l:dark0?bg.l+6:bg.l+(100-bg.l)*.75},dark=cd.l<50;
+    r.dataset.theme=dark?"dark":"light";
+    st.setProperty("--bg",H(bg));st.setProperty("--card",H(cd));
+    st.setProperty("--line",H({h:cd.h,s:Math.min(cd.s,30),l:dark?cd.l+14:cd.l-14}));
+    st.setProperty("--ink",dark?"#e7eaf0":H({h:cd.h,s:Math.min(cd.s,30),l:14}));
+    st.setProperty("--muted",dark?"#a3acbb":H({h:cd.h,s:Math.min(cd.s,15),l:40}));
+  }else r.removeAttribute("data-theme");
+  applyLook(t);if(t&&t.ink)st.setProperty("--ink",t.ink)}
 try{applyTheme(JSON.parse(localStorage.getItem("uiTheme")))}catch{}
-function applyDeco(k){const r=document.documentElement;if(!k){delete r.dataset.deco;return}applyTheme(null);r.dataset.deco=k;r.dataset.theme=k==="p"?"light":"dark"}
+function applyDeco(k){const r=document.documentElement;if(!k){delete r.dataset.deco;return}applyTheme(null);r.dataset.deco=k;r.dataset.theme=k==="p"?"light":"dark";let t={};try{t=JSON.parse(localStorage.getItem("uiTheme"))||{}}catch(e){}applyLook(t);if(t.ink)r.style.setProperty("--ink",t.ink)} // 꾸미기 테마에서도 글꼴·글자색 유지
 try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
 
 <nav class="tabs" aria-label="화면"><div class="in" role="tablist">
@@ -1372,6 +1384,7 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
   </section>
   <div class="cvTabs" role="tablist"><button type="button" role="tab" id="cvTab3" aria-selected="false">메리츠 화면</button><button type="button" role="tab" id="cvTab1" aria-selected="true">보장분석표</button><button type="button" role="tab" id="cvTab2" aria-selected="false">상황별 보험금</button><button type="button" role="tab" id="cvTab4" aria-selected="false">리포트</button></div>
   <div class="lk" style="align-items:center"><button type="button" id="cvZo">－ 작게</button><button type="button" id="cvZ1">폭에 맞추기</button><button type="button" id="cvZi">＋ 크게</button><button type="button" id="cvFull">⛶ 전체화면</button><span class="note" id="cvZv"></span></div>
+  <div class="lk" id="cvColor" style="align-items:center"><b class="note">표 색</b><label class="btn small">표 머리 색 <input type="color" id="cvHd" aria-label="보장분석표 머리 색" style="width:34px;height:24px;border:0;padding:0;background:none;cursor:pointer;vertical-align:middle"></label><button type="button" class="btn small" id="cvHdReset">처음 색</button><span class="note">표 제목·구분·합계 색이 바뀌어요</span></div>
   <div class="lk" id="cvFind" style="align-items:center"><b class="note">상담 찾기</b><button type="button" data-q="미가입">미가입</button><button type="button" data-q="부족">부족</button><button type="button" data-q="암">암</button><button type="button" data-q="뇌">뇌</button><button type="button" data-q="심장">심장</button><button type="button" data-q="수술">수술</button><button type="button" data-q="치료비">치료비</button><button type="button" data-q="상해">상해</button><button type="button" data-q="간병">간병</button><button type="button" data-q="입원">입원</button><button type="button" data-m="-1" aria-label="이전 칸">▲</button><button type="button" data-m="1" aria-label="다음 칸">▼</button><button type="button" data-m="0">지우기</button><span class="note" id="cvFindN"></span></div>
   <div class="lk" id="cvEd" style="align-items:center"><button type="button" data-e="on">✏ 편집</button><span id="cvEdBtns" hidden><button type="button" data-e="add">줄 추가</button> <button type="button" data-e="del">줄 삭제</button> <button type="button" data-e="undo">↶ 되돌리기</button> <button type="button" data-e="reset">처음 표로</button>
    <span id="cvFmt" style="display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0">
@@ -1443,8 +1456,8 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
 <div class="wrap" id="v-set" hidden>
   <div><h1>설정</h1><p class="lead">화면 색, 백업처럼 가끔 바꾸는 것들을 모아 뒀어요.</p></div>
   <section class="card" id="navSetCard"><h2>왼쪽 메뉴 꾸미기</h2>
-    <p class="note">왼쪽 메뉴(휴대폰은 위쪽 메뉴)에 둘 항목을 골라요. 영업도구 안의 도구도 꺼내 놓을 수 있어요. ▲▼로 순서를 바꾸고, 이 기기에 기억돼요.</p>
-    <ul class="navSet" id="navSet"></ul>
+    <p class="note">항목을 마우스로 끌어서(휴대폰은 ⠿ 를 누른 채로) 원하는 폴더, 원하는 자리에 놓으면 메뉴에 그 순서대로 나와요. 이 기기에 기억돼요.</p>
+    <div class="navSet" id="navSet"></div>
     <div class="trow"><button type="button" class="btn small" id="navReset">처음 상태로 되돌리기</button></div>
   </section>
   <section class="card" id="homeSetCard"><h2>첫 화면 꾸미기</h2>
@@ -1468,6 +1481,34 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
     <div class="trow"><label class="btn small">직접 고르기 <input type="color" id="themePick" aria-label="색 직접 고르기" style="width:34px;height:24px;border:0;padding:0;background:none;cursor:pointer"></label>
       <button class="btn small" type="button" id="themeCardAuto">칸 색 자동</button><button class="btn small" type="button" id="themeReset">처음 색으로</button></div>
     <p class="note" id="themeNow" style="margin-top:6px"></p>
+  </section>
+  <section class="card" id="fontCard"><h2>글자(글꼴) 바꾸기</h2>
+    <p class="note">탑텐 전체 글씨를 바꿔요. 이 기기에 기억돼요.</p>
+    <div class="row">
+      <label class="f">글씨체<select id="fontFam">
+        <option value="">기본</option>
+        <option value="'Malgun Gothic',sans-serif">맑은 고딕</option>
+        <option value="'Noto Sans KR',sans-serif">본고딕(깔끔 고딕)</option>
+        <option value="'IBM Plex Sans KR',sans-serif">IBM 플렉스</option>
+        <option value="'NanumGothic','Nanum Gothic','Malgun Gothic',sans-serif">나눔고딕</option>
+        <option value="'NanumBarunGothic','Malgun Gothic',sans-serif">나눔바른고딕</option>
+        <option value="'Batang','Gulim',serif">바탕(명조체)</option>
+        <option value="'Gulim',sans-serif">굴림</option>
+        <option value="'Dotum',sans-serif">돋움</option>
+      </select></label>
+      <label class="f">글자 크기<select id="fontSize">
+        <option value="0.85">아주 작게</option>
+        <option value="0.92">작게</option>
+        <option value="">보통</option>
+        <option value="1.1">크게</option>
+        <option value="1.2">더 크게</option>
+        <option value="1.35">아주 크게</option>
+      </select></label>
+    </div>
+    <div class="trow"><label class="btn small">글자색 직접 <input type="color" id="fontInk" aria-label="글자색" style="width:34px;height:24px;border:0;padding:0;background:none;cursor:pointer;vertical-align:middle"></label>
+      <button class="btn small" type="button" id="fontInkAuto">글자색 자동</button>
+      <button class="btn small" type="button" id="fontReset">글꼴 처음으로</button></div>
+    <p class="note" id="fontNow" style="margin-top:6px"></p>
   </section>
   <section class="card">
     <h2>백업 (휴대폰 바꿀 때)</h2>
@@ -1625,6 +1666,18 @@ function renderDecos(){const cur=store.get("uiDeco",null)||"";$("decos").innerHT
   for(const[k,n,a,b]of DECOS){const x=document.createElement("button");x.type="button";x.className=k===cur?"on":"";x.innerHTML=`<i style="background:${a};--b:${b}"></i>`;x.append(n);
     x.onclick=()=>{store.set("uiDeco",k||null);if(k)applyDeco(k);else{applyDeco(null);applyTheme(store.get("uiTheme",{}))}renderDecos()};$("decos").append(x)}}
 renderDecos();
+// 글자(글꼴·크기·색) 설정 — uiTheme에 얹어 저장, 꾸미기 테마와도 같이 적용
+(function(){const fam=$("fontFam"),size=$("fontSize"),ink=$("fontInk");if(!fam)return;
+  const cur=()=>store.get("uiTheme",{});
+  function fontNow(){const t=cur();$("fontNow").textContent="지금: 글씨체 "+(t.font?(fam.selectedOptions[0]?.textContent||"직접"):"기본")+" · 크기 "+(t.fscale?(size.selectedOptions[0]?.textContent||t.fscale):"보통")+" · 글자색 "+(t.ink?"직접":"자동")}
+  function setLook(key,val){const t=cur();if(val)t[key]=val;else delete t[key];store.set("uiTheme",t);const deco=store.get("uiDeco",null);if(deco)applyDeco(deco);else applyTheme(t);fontNow()}
+  const t0=cur();fam.value=t0.font||"";size.value=t0.fscale||"";if(t0.ink)ink.value=t0.ink;fontNow();
+  fam.onchange=()=>setLook("font",fam.value);
+  size.onchange=()=>setLook("fscale",size.value);
+  ink.oninput=()=>setLook("ink",ink.value);
+  $("fontInkAuto").onclick=()=>setLook("ink",null);
+  $("fontReset").onclick=()=>{const t=cur();delete t.font;delete t.fscale;delete t.ink;store.set("uiTheme",t);fam.value="";size.value="";const deco=store.get("uiDeco",null);if(deco)applyDeco(deco);else applyTheme(t);fontNow()};
+})();
 const radio=n=>(document.querySelector(`input[name="${n}"]:checked`)||{}).value||"";
 const shown=el=>!el.closest("[hidden]");
 const chips=(name,opts,def)=>opts.map(o=>`<label><input type="radio" name="${name}" value="${o}"${o===def?" checked":""}><span>${o}</span></label>`).join("");
@@ -3288,7 +3341,7 @@ const ymdK=d=>(d||"").replace(/-/g,".");
 const cvSave=()=>store.set("coverPaste",cvS);
 function cvRender(){
   [1,2,3,4].forEach(i=>{const on=(cvS.tab||1)===i;$("cvTab"+i).setAttribute("aria-selected",on);$("cvPane"+i).hidden=!on});mzRender();
-  {const rep=(cvS.tab||1)===4;$("cvFind").hidden=$("cvEd").hidden=rep;$("cvZo").closest(".lk").hidden=rep}/* 리포트 탭에선 표용 도구줄(확대·상담찾기·편집) 숨김 */
+  {const rep=(cvS.tab||1)===4;$("cvFind").hidden=$("cvEd").hidden=$("cvColor").hidden=rep;$("cvZo").closest(".lk").hidden=rep}/* 리포트 탭에선 표용 도구줄(확대·상담찾기·편집·표색) 숨김 */
   if((cvS.tab||1)===4)return;
   const all=cvS.text?covParse(cvS.text):[],ks=all.filter(covLive),off=all.length-ks.length;
   if(!ks.length){const e=`<p class="note" style="padding:14px">${cvS.text?"계약을 찾지 못했어요. 메리츠 ① 가입현황 화면, ② 진단/상세 → 보장상세 화면을 각각 모두 선택(Ctrl+A)해서 복사한 뒤 이어서 붙여넣어 주세요.":"위 칸에 메리츠 화면 글을 붙여넣고 '분석하기'를 누르세요."}</p>`;$("cvPane1").innerHTML=$("cvPane2").innerHTML=e;$("cvMsg").textContent="";return}
@@ -3344,6 +3397,12 @@ $("cvTab1").onclick=()=>{cvS.tab=1;cvSave();cvRender()};$("cvTab3").onclick=()=>
 // 리포트 탭: 지금 보고 있는 보장분석(cvS)을 그대로 리포트로 만들어 옆칸에 보여줌
 function cvMountReport(){if(window.sbReportMount)sbReportMount($("cvPane4"),{name:cvS.name||"",sex:cvS.sex||"",age:cvS.age||0,text:cvS.text||"",birth:""})}
 $("cvTab4").onclick=()=>{cvS.tab=4;cvSave();cvMountReport();cvRender()};
+// 보장분석표 머리 색(제목·구분·합계) 바꾸기 — 이 기기에 기억. 기본은 테마 강조색
+{const saved=store.get("cvHd","");if(saved)document.documentElement.style.setProperty("--cvh",saved);
+ const acc=()=>getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()||"#c8312b";
+ $("cvHd").value=saved||acc();
+ $("cvHd").oninput=()=>{document.documentElement.style.setProperty("--cvh",$("cvHd").value);store.set("cvHd",$("cvHd").value)};
+ $("cvHdReset").onclick=()=>{document.documentElement.style.removeProperty("--cvh");store.set("cvHd","");$("cvHd").value=acc()}}
 $("cvReset").onclick=()=>{if(confirm("지금 보장분석을 지우고 새로 만들까요?")){cvS={name:"",sex:"",text:"",tab:1};cvSave();renderCover()}};
 // 지금 보고 있는 칸만 흰 바탕으로 인쇄 (표가 넓으면 가로로)
 $("cvPrint").onclick=()=>{const p=cvS.tab===2?$("cvPane2"):$("cvPane1");if(!p.querySelector(".cvP")){cvSay("먼저 메리츠 글을 붙여넣고 '분석하기'를 눌러 주세요.","err");return}
@@ -4707,12 +4766,31 @@ function draw(){
     if(!b){b=x.b=document.createElement("button");b.type="button";b.setAttribute("role","tab");b.className="navx";b.dataset.nav=c.k;b.textContent=x.t;b.onclick=()=>navTool(c.k)}
     b.hidden=!c.on;IN.insertBefore(b,$("t-tool"))}
   const L=$("navSet");if(!L)return;
-  L.innerHTML=cfg.map((c,i)=>{const x=by[c.k],lk=c.k==="t-set";return`<li><label><input type="checkbox" data-i="${i}" ${c.on?"checked":""} ${lk?"disabled":""}><span>${esc(x.t)}</span><small>${x.g}</small></label>
-    <button type="button" class="btn small" data-up="${i}" aria-label="${esc(x.t)} 위로" ${i?"":"disabled"}>▲</button><button type="button" class="btn small" data-dn="${i}" aria-label="${esc(x.t)} 아래로" ${i<cfg.length-1?"":"disabled"}>▼</button></li>`}).join("")}
+  const li=c=>{const x=by[c.k];return`<li data-k="${esc(c.k)}"><button type="button" class="grip" aria-label="${esc(x.t)} 옮기기 (위아래 화살표: 순서, 엔터: 다른 폴더로)">⠿</button><span>${esc(x.t)}</span>${c.k==="t-set"?"":`<button type="button" class="btn small hideB">${c.on?"숨기기":"꺼내기"}</button>`}</li>`};
+  const fold=(on,t)=>{const a=cfg.filter(c=>c.on===on);return`<div class="fold"><h3>${t} <small>${a.length}개</small></h3><ul data-on="${on?1:0}">${a.map(li).join("")}</ul></div>`};
+  L.innerHTML=fold(true,"📂 메뉴에 보이는 것")+fold(false,"📁 넣어둔 것 (안 보임)")}
 const save=()=>{localStorage.setItem(KEY,JSON.stringify(cfg));draw()};
-$("navSet").onchange=e=>{const i=e.target.dataset.i;if(i!=null){const[c]=cfg.splice(i,1);c.on=e.target.checked;cfg.splice(cfg.filter(x=>x.on).length,0,c);save()}}; // 켠 것은 보이는 묶음 끝, 끈 것은 숨긴 묶음 앞으로
-$("navSet").onclick=e=>{const b=e.target.closest("[data-up],[data-dn]");if(!b)return;const i=+(b.dataset.up??b.dataset.dn),j=b.dataset.up!=null?i-1:i+1;
-  [cfg[i],cfg[j]]=[cfg[j],cfg[i]];save();$("navSet").querySelector(`[data-${b.dataset.up!=null?"up":"dn"}="${j}"]`)?.focus()};
+// 폴더 화면의 지금 순서를 그대로 저장 (설정은 fix에서 항상 보이게 되돌림)
+const commit=k=>{const L=$("navSet");cfg=fix([...L.querySelectorAll("li")].map(li=>({k:li.dataset.k,on:li.parentNode.dataset.on==="1"})));save();
+  if(k)L.querySelector(`li[data-k="${CSS.escape(k)}"] .grip`)?.focus()};
+let dg=null;
+$("navSet").onclick=e=>{const b=e.target.closest(".hideB");if(!b)return;const li=b.closest("li"),uls=$("navSet").querySelectorAll("ul");
+  li.parentNode===uls[0]?uls[1].prepend(li):uls[0].append(li);commit()}; // 숨기면 넣어둔 폴더 맨 위, 꺼내면 메뉴 맨 끝
+$("navSet").onpointerdown=e=>{const li=e.target.closest("li");if(!li||e.target.closest(".hideB")||(e.pointerType!=="mouse"&&!e.target.closest(".grip")))return; // 휴대폰은 ⠿로만 (화면 스크롤 막지 않게)
+  e.preventDefault();dg=li;li.classList.add("drag")};
+addEventListener("pointermove",e=>{if(!dg)return;
+  if(e.clientY<60)scrollBy(0,-12);else if(e.clientY>innerHeight-60)scrollBy(0,12);
+  const el=document.elementFromPoint(e.clientX,e.clientY),t=el?.closest(".navSet li"),ul=el?.closest(".navSet ul");
+  if(t&&t!==dg){const r=t.getBoundingClientRect();t.parentNode.insertBefore(dg,e.clientY<r.top+r.height/2?t:t.nextSibling)}
+  else if(ul&&!t&&e.clientY>(ul.lastElementChild?.getBoundingClientRect().bottom??0))ul.appendChild(dg)});
+addEventListener("pointerup",()=>{if(!dg)return;dg.classList.remove("drag");dg=null;commit()});
+$("navSet").onkeydown=e=>{const li=e.target.closest(".grip")&&e.target.closest("li");if(!li)return;
+  const all=[...$("navSet").querySelectorAll("li")],i=all.indexOf(li),uls=$("navSet").querySelectorAll("ul");
+  if(e.key==="ArrowUp"&&i>0){const p=all[i-1];p.parentNode===li.parentNode?p.before(li):p.parentNode.append(li)}
+  else if(e.key==="ArrowDown"&&i<all.length-1){const n=all[i+1];n.parentNode===li.parentNode?n.after(li):n.parentNode.prepend(li)}
+  else if(e.key==="Enter"||e.key===" "){(li.parentNode===uls[0]?uls[1]:uls[0]).append(li)}
+  else return;
+  e.preventDefault();commit(li.dataset.k)};
 $("navReset").onclick=()=>{cfg=fix(DEF.map(d=>({...d})));save()};
 draw();
 console.assert(cfg.length===ALL.length&&cfg.findIndex(c=>c.k==="jf:sb/tool/prem.html")>=0,"메뉴 꾸미기 항목 확인");
