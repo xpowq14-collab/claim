@@ -4729,6 +4729,7 @@ function feed(c){
   try{localStorage.setItem("bojang_bunseok_v2",JSON.stringify({beforeCols:cols}))}catch(e){}
   try{sessionStorage.setItem("sb_ctx_cust",JSON.stringify({id:c.cid,name:c.name,birth:(c.rrn||"").slice(0,6)}))}catch(e){}
   return cols.length}
+window.sbHiraFeed=feed; // 리포트의 '심평원 고지 확인' 버튼에서 이 고객 계약을 심평원 분석으로 넘길 때 재사용
 window.sbHiraMount=function(host){
   host.innerHTML='<section class="card" style="margin-bottom:12px"><h2>탑텐 고객 불러오기</h2>'
     +'<p class="note">고객을 고르면 그 사람 보험(가입일)이 아래 심평원 분석의 「저장된 보장분석 불러오기」에 들어가요. 심평원 PDF를 먼저 올리고 눌러주세요.</p>'
@@ -4798,6 +4799,7 @@ window.sbReportMount=function(host,seed){
    +'<div id="brSum" class="brSum"></div>'
    +'<div style="overflow:auto"><table class="brT"><thead><tr><th>상황 · 보장</th><th>전 (만원)</th><th>후 (만원)</th><th>증감</th></tr></thead><tbody id="brBody"></tbody></table></div>'
    +'<p class="note">금액은 <b>만원</b> 단위예요. 전(현재 보험)·후(제안)를 넣으면 늘어난 보장은 파란색, 줄어든 보장은 빨간색으로 표시돼요. 이 기기에 고객별로 저장돼요.</p>'
+   +'<div class="trow" style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:10px"><b class="note" style="align-self:center">이어서:</b><button type="button" class="btn small" id="brQuote">📑 견적 비교표 (제안서 PDF)</button><button type="button" class="btn small" id="brHira">🩺 심평원으로 고지 확인</button></div>'
    +'<p class="note" id="brMsg" role="status"></p></section>';
   var byId=function(i){return host.querySelector("#"+i)}; // host 안에서만 찾음 (리포트가 두 곳에 떠도 서로 안 섞이게)
   function paintSum(){
@@ -4824,6 +4826,8 @@ window.sbReportMount=function(host,seed){
   ["brName","brBirth","brConsult","brFp","brPhone","brPremB","brPremA"].forEach(function(id){byId(id).addEventListener("input",function(){var m={brName:"name",brBirth:"birth",brConsult:"consult",brFp:"fp",brPhone:"phone",brPremB:"premB",brPremA:"premA"};D[m[id]]=byId(id).value;save();if(id==="brPremB"||id==="brPremA")paintSum()})});
   byId("brSave").onclick=function(){save();byId("brMsg").textContent="✅ "+(D.name||"임시")+" 리포트를 저장했어요."};
   byId("brPrint").onclick=function(){printReport(D)};
+  byId("brQuote").onclick=function(){if(window.navTool)navTool("jf:sb/tool/quote.html")};
+  byId("brHira").onclick=function(){var c=(CUST()||[]).filter(function(x){return x.name===D.name})[0];if(window.sbHiraFeed&&c)sbHiraFeed(c);if(window.navTool)navTool("jf:sb/tool/hira.html")};
   byId("brAuto").onclick=async function(){
     var txt="";
     try{txt=await navigator.clipboard.readText()}catch(e){}
