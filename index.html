@@ -625,6 +625,15 @@ body:has(#v-home:not([hidden]))::after{content:"";position:fixed;inset:0;z-index
 .navSet li{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px}.navSet li:nth-child(odd){background:color-mix(in srgb,var(--bg) 60%,transparent)}
 .navSet label{flex:1;display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer}.navSet label span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .navSet small{color:var(--muted);font-size:11px;flex:none}.navSet .btn{padding:4px 9px;min-width:34px}
+.brHd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.brSum{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+.brKpi{flex:1;min-width:100px;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.brKpi b{display:block;font-size:18px}.brKpi span{font-size:12px;color:var(--muted)}
+.brKpi.up b{color:#1d53b8}.brKpi.dn b{color:var(--accent)}
+.brT{width:100%;border-collapse:collapse;font-size:13px}
+.brT th,.brT td{border:1px solid var(--line);padding:6px 8px}.brT th{background:var(--bg)}
+.brT .brNm{text-align:left}.brC{width:100%;border:0;background:transparent;text-align:right;font:inherit;color:inherit;padding:2px 4px}
+.brT .brD{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.brT .brD.up{color:#1d53b8}.brT .brD.dn{color:var(--accent)}
 .decos{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.decos button{font:inherit;font-size:14px;font-weight:600;border:2px solid var(--line);border-radius:14px;padding:10px;display:flex;align-items:center;gap:10px;background:var(--card);color:var(--ink);cursor:pointer}
 .decos button.on{border-color:var(--ink)}.decos i{width:30px;height:30px;border-radius:9px;flex:none;box-shadow:inset 0 -8px 0 var(--b)}
 .is-chips{display:flex;flex-wrap:wrap;gap:6px}.is-chips h3{width:100%;font-size:13px;color:var(--muted);margin:8px 0 0}
@@ -4077,7 +4086,7 @@ const JF_TOOLS=[["notice","","📋 고지 체크","병력·진료 내역 고지 
  ["app","limits","📑 업계합산표","업계 가입한도 합산"],["biz","","🏢 사업장 보험 점검","사업장 보험 점검표"],["app","hira","🏥 심평원 안내","내 진료정보 열람 안내"],
  ["sb/tool/exq.html","","🔎 예외질환 심사 검색","보험사별 간편심사 인수기준"],["sb/tool/hira.html","","🩺 심평원 진료내역 분석","PDF 올리면 질병별 정리·고지 대상"],
  ["sb/tool/fp.html","","📈 재무설계 상담","노후 돈 흐름 120세까지"],["sb/tool/scripts.html","","🗣️ 상담 스크립트","첫 전화부터 소개 요청까지"],
- ["sb/tool/roleplay.html","","🎭 반론 롤플레이","거절 멘트에 30초 답하기"],["sb/tool/cmp.html","","⚖️ 담보 비교표","회사별 담보·보험료 비교"],["sb/tool/calchub.html","","🧮 계산기 모음","상담에 쓰는 계산기"],["sb/tool/prem.html","","💰 보험료 비교","보험사별 보험료를 한 표로"],["sb/tool/pension.html","","🏦 연금 비교","생보 7개사 연금 한눈에"],["sb/tool/bojang.html","","📊 보장분석 리포트","보험슈퍼맨 사이트에서 열림"],["sb/tool/quote.html","","📑 견적 비교표","제안서 PDF로 견적 비교"]];
+ ["sb/tool/roleplay.html","","🎭 반론 롤플레이","거절 멘트에 30초 답하기"],["sb/tool/cmp.html","","⚖️ 담보 비교표","회사별 담보·보험료 비교"],["sb/tool/calchub.html","","🧮 계산기 모음","상담에 쓰는 계산기"],["sb/tool/prem.html","","💰 보험료 비교","보험사별 보험료를 한 표로"],["sb/tool/pension.html","","🏦 연금 비교","생보 7개사 연금 한눈에"],["sb/tool/bojang.html","","📊 보장분석 리포트","전·후 보장 비교·PDF"],["sb/tool/quote.html","","📑 견적 비교표","제안서 PDF로 견적 비교"]];
 const JF_CS={case:["app","cases","📋 사례 카드"],bogam:["bogam","","🌿 보험 동의보감"],guide:["guide","","🎓 신입 가이드"],sbf:["","","📁 자료실"]};
 const JF={I:null,key:null,got:new Map(),wait:new Map(),cases:null,ix:null};
 window.__jfpI=o=>{JF.I=o};
@@ -4681,7 +4690,7 @@ const fix=c=>{c=(Array.isArray(c)?c:[]).filter(x=>x&&by[x.k]);for(const d of DEF
 cfg=fix(cfg);
 let cur="";
 function mark(k){cur=k;for(const b of IN.querySelectorAll(".navx"))b.setAttribute("aria-selected",b.dataset.nav===k)}
-window.navTool=k=>{const x=by[k];if(!x)return tab("home");if(x.p==="sb/tool/bojang.html"){window.open("https://www.xn--e02bt9co0g9puiwc.com/#bojang","_blank","noopener");return}
+window.navTool=k=>{const x=by[k];if(!x)return tab("home");if(x.p==="sb/tool/bojang.html"){$("toolTitle").textContent=x.t;if(window.sbReportMount){sbReportMount($("toolBody"));tab("tool");mark(k);return}}
   if(x.sx){if(x.sx==="age")return tab("calc");if(x.sx==="dent")return tab("info");tab("sales");sxInit();sxShow(x.sx);$("t-sales").setAttribute("aria-selected",false);return mark(k)}
   if(cur!==k||!$("toolBody").firstChild){$("toolTitle").textContent=x.t;if(x.p==="sb/tool/hira.html"&&window.sbHiraMount)sbHiraMount($("toolBody"));else jfMount($("toolBody"),x.p,x.h)}
   tab("tool");mark(k)};
@@ -4732,6 +4741,94 @@ window.sbHiraMount=function(host){
         jfMount(box,"sb/tool/hira.html","")};
       list.appendChild(b)})}
   q.oninput=render;q.focus()};
+})();
+</script>
+<script>
+// 탑텐 보장분석 리포트 (대표님 전용, 슈퍼맨 연동 없음). 고객 불러오기 → 전/후 보장 비교 → 핵심요약 → 인쇄
+(function(){
+var ROWS=["암 진단","유사암·소액암","암 치료비·수술","유방암","여성질환 진단·수술","뇌졸중·뇌출혈","급성심근경색","질병 입원(1일)","중환자실(1일)","상해 수술","골절 진단","질병 후유장해(큰 장해)","질병사망","상해사망","실손 입원","실손 통원"];
+var g=function(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+var CUST=function(){return g("customers",[])};
+function birthOf(c){var r=(c&&c.rrn||"").replace(/\D/g,"");if(r.length<6)return "";var y=r.slice(0,2),m=r.slice(2,4),d=r.slice(4,6);var pre=(+y>25?"19":"20");return pre+y+"-"+m+"-"+d}
+function todayStr(){var t=new Date();return t.getFullYear()+"-"+("0"+(t.getMonth()+1)).slice(-2)+"-"+("0"+t.getDate()).slice(-2)}
+function key(name){return "ttBrpt:"+(name||"_임시")}
+function blank(){return {name:"",birth:"",consult:todayStr(),fp:"",phone:"",premB:"",premA:"",rows:{}}}
+function esc2(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]})}
+var D;
+window.sbReportMount=function(host){
+  D=blank();
+  host.innerHTML=
+   '<section class="card" style="margin-bottom:12px"><h2>고객 불러오기</h2>'
+   +'<p class="note">탑텐 고객을 고르면 이름·생년월일이 자동으로 채워져요. 저장해 둔 리포트가 있으면 같이 불러와요.</p>'
+   +'<div class="trow"><input id="brQ" type="search" placeholder="고객 이름으로 찾기" style="flex:1"></div>'
+   +'<div id="brList" class="tags" style="margin-top:6px"></div></section>'
+   +'<section class="card" id="brCard">'
+   +'<div class="brHd"><h2>보장분석 리포트</h2><div class="trow"><button type="button" class="btn small" id="brSave">저장</button><button type="button" class="btn small" id="brPrint">인쇄 / PDF</button></div></div>'
+   +'<div class="row"><label class="f">고객명<input id="brName"></label><label class="f">생년월일<input id="brBirth" placeholder="예: 1985-03-12"></label></div>'
+   +'<div class="row"><label class="f">상담일<input id="brConsult"></label><label class="f">담당 설계사<input id="brFp"></label></div>'
+   +'<div class="row"><label class="f">연락처<input id="brPhone"></label><label class="f">&nbsp;</label></div>'
+   +'<div class="row"><label class="f">월 보험료 — 전 (원)<input id="brPremB" inputmode="numeric"></label><label class="f">월 보험료 — 후 (원)<input id="brPremA" inputmode="numeric"></label></div>'
+   +'<div id="brSum" class="brSum"></div>'
+   +'<div style="overflow:auto"><table class="brT"><thead><tr><th>상황 · 보장</th><th>전 (만원)</th><th>후 (만원)</th><th>증감</th></tr></thead><tbody id="brBody"></tbody></table></div>'
+   +'<p class="note">금액은 <b>만원</b> 단위예요. 전(현재 보험)·후(제안)를 넣으면 늘어난 보장은 파란색, 줄어든 보장은 빨간색으로 표시돼요. 이 기기에 고객별로 저장돼요.</p>'
+   +'<p class="note" id="brMsg" role="status"></p></section>';
+  var byId=function(i){return document.getElementById(i)};
+  function paintSum(){
+    var up=0,dn=0;ROWS.forEach(function(_,i){var r=D.rows[i]||{};var b=+r.b||0,a=+r.a||0;if(a>b)up++;else if(a<b&&(b||a))dn++});
+    var pb=+String(D.premB).replace(/\D/g,"")||0,pa=+String(D.premA).replace(/\D/g,"")||0,diff=pa-pb;
+    byId("brSum").innerHTML=
+      '<div class="brKpi up"><b>'+up+'건</b><span>보장 강화</span></div>'
+     +'<div class="brKpi dn"><b>'+dn+'건</b><span>보장 감소</span></div>'
+     +'<div class="brKpi"><b>'+(diff>0?"+":"")+diff.toLocaleString("ko-KR")+'원</b><span>월 보험료 '+(diff>0?"증가":diff<0?"절감":"변동없음")+'</span></div>';
+  }
+  function paintRows(){
+    byId("brBody").innerHTML=ROWS.map(function(name,i){var r=D.rows[i]||{};var b=+r.b||0,a=+r.a||0;var d=a-b;
+      var cls=d>0?"up":d<0?"dn":"";var dtxt=(b||a)?((d>0?"▲ +":d<0?"▼ ":"- ")+(d?Math.abs(d).toLocaleString("ko-KR"):"")):"";
+      return '<tr><td class="brNm">'+esc2(name)+'</td>'
+        +'<td><input class="brC" data-i="'+i+'" data-f="b" inputmode="numeric" value="'+esc2(r.b||"")+'"></td>'
+        +'<td><input class="brC" data-i="'+i+'" data-f="a" inputmode="numeric" value="'+esc2(r.a||"")+'"></td>'
+        +'<td class="brD '+cls+'">'+dtxt+'</td></tr>'}).join("");
+  }
+  function fillTop(){byId("brName").value=D.name;byId("brBirth").value=D.birth;byId("brConsult").value=D.consult;byId("brFp").value=D.fp;byId("brPhone").value=D.phone;byId("brPremB").value=D.premB;byId("brPremA").value=D.premA}
+  function save(){try{localStorage.setItem(key(D.name),JSON.stringify(D))}catch(e){}}
+  function load(name){var s=g(key(name),null);if(s){D=Object.assign(blank(),s)}}
+  byId("brBody").addEventListener("input",function(e){var t=e.target;if(!t.classList.contains("brC"))return;var i=t.dataset.i,f=t.dataset.f;D.rows[i]=D.rows[i]||{};D.rows[i][f]=t.value.replace(/[^0-9]/g,"");save();paintSum();
+    var tr=t.closest("tr");var r=D.rows[i];var b=+r.b||0,a=+r.a||0,d=a-b;var cell=tr.querySelector(".brD");cell.className="brD "+(d>0?"up":d<0?"dn":"");cell.textContent=(b||a)?((d>0?"▲ +":d<0?"▼ ":"- ")+(d?Math.abs(d).toLocaleString("ko-KR"):"")):""});
+  ["brName","brBirth","brConsult","brFp","brPhone","brPremB","brPremA"].forEach(function(id){byId(id).addEventListener("input",function(){var m={brName:"name",brBirth:"birth",brConsult:"consult",brFp:"fp",brPhone:"phone",brPremB:"premB",brPremA:"premA"};D[m[id]]=byId(id).value;save();if(id==="brPremB"||id==="brPremA")paintSum()})});
+  byId("brSave").onclick=function(){save();byId("brMsg").textContent="✅ "+(D.name||"임시")+" 리포트를 저장했어요."};
+  byId("brPrint").onclick=function(){printReport(D)};
+  var q=byId("brQ"),list=byId("brList");
+  q.oninput=function(){var v=q.value.trim();list.innerHTML="";if(!v)return;
+    var cs=CUST().filter(function(c){return (c.name||"").indexOf(v)>=0}).slice(0,8);
+    if(!cs.length){list.innerHTML='<small class="note">그런 이름의 고객이 없어요.</small>';return}
+    cs.forEach(function(c){var b=document.createElement("button");b.type="button";b.className="btn small";b.textContent=c.name;
+      b.onclick=function(){var saved=g(key(c.name),null);if(saved){load(c.name)}else{D=blank();D.name=c.name;D.birth=birthOf(c);D.phone=c.phone||""}
+        fillTop();paintRows();paintSum();byId("brMsg").textContent=saved?("저장된 "+c.name+" 리포트를 불러왔어요."):(c.name+" 고객 정보를 채웠어요. 전/후 보장 금액을 넣으세요.")};
+      list.appendChild(b)})};
+  fillTop();paintRows();paintSum();
+};
+function printReport(D){
+  var ROWS2=["암 진단","유사암·소액암","암 치료비·수술","유방암","여성질환 진단·수술","뇌졸중·뇌출혈","급성심근경색","질병 입원(1일)","중환자실(1일)","상해 수술","골절 진단","질병 후유장해(큰 장해)","질병사망","상해사망","실손 입원","실손 통원"];
+  var rows=ROWS2.map(function(n,i){var r=(D.rows[i]||{});var b=+r.b||0,a=+r.a||0,d=a-b;if(!b&&!a)return "";
+    var c=d>0?"color:#1d53b8":d<0?"color:#c8312b":"";
+    return '<tr><td>'+n+'</td><td style="text-align:right">'+(b?b.toLocaleString("ko-KR"):"-")+'</td><td style="text-align:right">'+(a?a.toLocaleString("ko-KR"):"-")+'</td><td style="text-align:right;'+c+'">'+(d?(d>0?"+":"")+d.toLocaleString("ko-KR"):"-")+'</td></tr>'}).join("");
+  var up=0,dn=0;ROWS2.forEach(function(_,i){var r=D.rows[i]||{};var b=+r.b||0,a=+r.a||0;if(a>b)up++;else if(a<b&&(b||a))dn++});
+  var pb=+String(D.premB).replace(/\D/g,"")||0,pa=+String(D.premA).replace(/\D/g,"")||0,diff=pa-pb;
+  var w=window.open("","_blank");if(!w)return;
+  w.document.write('<!doctype html><html><head><meta charset="utf8"><title>'+(D.name||"")+' 보장분석 리포트</title>'
+   +'<style>body{font-family:"Malgun Gothic",sans-serif;color:#12162b;padding:28px;max-width:720px;margin:0 auto}'
+   +'h1{font-size:22px;border-bottom:3px solid #0b2d6b;padding-bottom:8px}.info{margin:10px 0;font-size:13px;color:#444}'
+   +'.kpi{display:flex;gap:10px;margin:14px 0}.kpi div{flex:1;border:1px solid #e4e8f0;border-radius:10px;padding:10px;text-align:center}.kpi b{display:block;font-size:18px}'
+   +'table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{border:1px solid #d5dae3;padding:7px 9px}th{background:#f2f5fa}'
+   +'.note{font-size:11px;color:#888;margin-top:14px}@media print{body{padding:0}}</style></head><body>'
+   +'<h1>보장분석 리포트</h1>'
+   +'<div class="info"><b>'+esc2(D.name||"")+'</b> · 생년월일 '+esc2(D.birth||"-")+' · 상담일 '+esc2(D.consult||"-")+' · 담당 '+esc2(D.fp||"-")+' · 연락처 '+esc2(D.phone||"-")+'</div>'
+   +'<div class="kpi"><div><b style="color:#1d53b8">'+up+'건</b>보장 강화</div><div><b style="color:#c8312b">'+dn+'건</b>보장 감소</div><div><b>'+(diff>0?"+":"")+diff.toLocaleString("ko-KR")+'원</b>월 보험료 '+(diff>0?"증가":diff<0?"절감":"변동없음")+'</div></div>'
+   +'<table><thead><tr><th>상황 · 보장</th><th>전 (만원)</th><th>후 (만원)</th><th>증감</th></tr></thead><tbody>'+(rows||'<tr><td colspan=4 style="text-align:center;color:#888">입력된 보장이 없어요</td></tr>')+'</tbody></table>'
+   +'<p class="note">월 보험료 전 '+pb.toLocaleString("ko-KR")+'원 → 후 '+pa.toLocaleString("ko-KR")+'원. 금액은 만원 단위. 실제 보장·보험료는 약관과 설계서로 확인하세요.</p>'
+   +'</body></html>');
+  w.document.close();setTimeout(function(){w.print()},300);
+}
 })();
 </script>
 <button type="button" id="navBack" hidden aria-label="이전 화면으로">← 뒤로</button>
