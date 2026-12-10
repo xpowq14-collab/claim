@@ -2794,8 +2794,21 @@ async function slUrl(k){if(!k)return"";if(slU.has(k))return slU.get(k);const b=a
 const slDrop=async x=>{for(const k of [x.m,"ink_"+x.id])if(k){await idb("readwrite",s=>s.delete(k)).catch(()=>null);slU.delete(k)}};
 const slText=tid=>{const c=CONS.find(c=>c.id===tid);if(!c)return '<div class="slCard"><p>글 슬라이드</p></div>';
   return `<div class="slCard"><h2>${c.ic} ${esc(c.n)}</h2><p class="csSay">“${esc(c.say)}”</p>${(c.num||[]).length?`<div class="csNums">${c.num.map(([b,t])=>`<div><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join("")}</div>`:""}${(c.more||[]).length?`<ul class="csMore">${c.more.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:""}</div>`};
+// 동의보감 카드를 주제 칸(k:"b", n:번호)으로 한 번만 가져옴 → 사진처럼 순서·빼기·바꾸기 가능. 잠금(팀 비밀번호) 풀린 뒤에만
+async function slBgImport(tid){if(tid==="case"||!BG_TOPIC[tid]||(slDeck().bgIn||{})[tid])return;
+  if(!JF.key){const pw=localStorage.getItem("jfpPw");if(pw)try{JF.key=await jfKey(pw)}catch(e){}}if(!JF.key)return;
+  try{BG.d=BG.d||await jfJson("bogam/data.json")}catch(e){return}
+  const m=BG_TOPIC[tid],ns=m.p?(BG.d.parts.find(p=>p.id===m.p)||{items:[]}).items:BG.d.parts.flatMap(p=>p.items).filter(n=>m.re.test(BG.d.titles[n]||""));
+  const D=slDeck(),ts=D.tiles[tid]||(D.tiles[tid]=[]);if((D.bgIn||{})[tid])return; // 기다리는 동안 다른 데서 가져왔으면 그만
+  let at=ts.length;while(at&&!ts[at-1].k)at--; // 채운 칸 바로 뒤에 넣음
+  ts.splice(at,0,...ns.map(n=>({id:slId(),k:"b",n,memo:""})));(D.bgIn=D.bgIn||{})[tid]=1;slSave(D)}
+const slSrc=(x,big)=>x.k==="b"?(BG.d&&JF.key?bgImg(big?"img":"t",x.n).catch(()=>""):Promise.resolve("")):slUrl(x.m);
+const slNone=x=>x.k==="b"?"🌿 동의보감 자료 (팀 비밀번호를 넣으면 보여요)":`이 기기에 없는 ${x.k==="v"?"동영상":"사진"}`;
 let slMode="show",slTopic=localStorage.getItem("slTopicLast"),slS=null,slGT=null,slMsg=""; // 다시 열어도 마지막에 고친 주제 그대로(엉뚱한 주제에 들어가지 않게)
-async function renderCons(){const d=slDeck(),B=$("csBody");
+async function renderCons(){
+  if(slMode==="edit"){const d0=slDeck();if(!d0.topics.some(t=>t.id===slTopic))slTopic=(d0.topics[0]||{}).id}
+  await slBgImport(slMode==="show"?slGT:slMode==="edit"?slTopic:null); // 동의보감 카드를 칸으로(처음 한 번)
+  const d=slDeck(),B=$("csBody");
   $("csMode").innerHTML=[["show","▶ 상담하기"],["edit","✎ 슬라이드 자료 수정하기"],...Object.entries(JF_CS).map(([k,v])=>[k,v[2]])].map(([k,t])=>`<button type="button" data-mode="${k}" aria-pressed="${slMode===k}">${t}</button>`).join("");
   if(slMode==="case")return ckOpen(B);
   if(slMode==="bogam")return bgOpen(B);
@@ -2808,9 +2821,9 @@ async function renderCons(){const d=slDeck(),B=$("csBody");
       :`<p class="note">아직 넣은 자료가 없어요. '슬라이드 자료 수정하기'에서 사진을 넣어 주세요.</p>`}`;
     for(const [i,x] of ls.entries()){const p=B.querySelector(`.slThumbs [data-at="${i}"]`);if(!p)continue;
       if(x.k==="t"){const c=CONS.find(c=>c.id===slGT);p.insertAdjacentHTML("beforeend",`<div class="slTx">📝 ${esc(c?c.say:"글 슬라이드")}</div>`);continue}
-      const u=await slUrl(x.m);if(slGT!==tp.id)return;
-      p.insertAdjacentHTML("beforeend",!u?`<div class="slTx">이 기기에 없는 ${x.k==="v"?"동영상":"사진"}</div>`:x.k==="v"?`<video src="${u}#t=0.1" muted playsinline preload="metadata"></video><i class="slV">▶</i>`:`<img src="${u}" alt="">`)}
-    bgTopic(B,tp.id);return}
+      const u=await slSrc(x);if(slGT!==tp.id)return;
+      p.insertAdjacentHTML("beforeend",!u?`<div class="slTx">${slNone(x)}</div>`:x.k==="v"?`<video src="${u}#t=0.1" muted playsinline preload="metadata"></video><i class="slV">▶</i>`:`<img src="${u}" alt="">`)}
+    if(tp.id==="case"||!(d.bgIn||{})[tp.id])bgTopic(B,tp.id);return}
   if(slMode==="show"){B.innerHTML=`<div class="slTopics">${d.topics.map(t=>`<button type="button" data-play="${t.id}"><i>${t.ic||"📌"}</i><b>${esc(t.n)}</b><span>${(d.tiles[t.id]||[]).filter(x=>x.k).length}장</span></button>`).join("")}</div>
     <p class="note">주제를 누르면 사진이 바둑판처럼 쫙 보여요. 한 장을 누르면 그 장부터 화면 가득 보여요. 손가락으로 좌우로 밀어 넘기고, ✏️ 펜으로 체크·밑줄, 📝 메모를 남길 수 있어요.</p>`;return}
   if(!d.topics.some(t=>t.id===slTopic))slTopic=(d.topics[0]||{}).id;const ts=d.tiles[slTopic]||[],tp=d.topics.find(t=>t.id===slTopic)||{};
@@ -2823,7 +2836,8 @@ async function renderCons(){const d=slDeck(),B=$("csBody");
       <button type="button" class="slAdd" data-tile="1">＋ 타일 추가</button></div>`:`<p class="note">주제가 없어요. '＋ 주제 추가'를 눌러 만들어 주세요.</p>`}`;
   for(const [i,x] of ts.entries()){const p=B.querySelector(`[data-pv="${i}"]`);if(!p||!x.k)continue;
     if(x.k==="t"){const c=CONS.find(c=>c.id===slTopic);p.innerHTML=`<div class="slTx">📝 ${esc(c?c.say:"글 슬라이드")}</div>`;continue}
-    const u=await slUrl(x.m);p.innerHTML=!u?`<div class="slTx">이 기기에 없는 ${x.k==="v"?"동영상":"사진"}</div>`:x.k==="v"?`<video src="${u}" muted playsinline preload="metadata"></video><i class="slV">▶</i>`:`<img src="${u}" alt="${i+1}번 사진">`}}
+    const u=await slSrc(x);p.innerHTML=!u?`<div class="slTx">${slNone(x)}</div>`:x.k==="v"?`<video src="${u}" muted playsinline preload="metadata"></video><i class="slV">▶</i>`:`<img src="${u}" alt="${i+1}번 사진">`}
+  if(tp.id&&tp.id!=="case"&&!(slDeck().bgIn||{})[tp.id])bgTopic(B,tp.id)} // 잠금 안 풀렸으면 동의보감 열기 단추
 const slMove=(a,i,j)=>{if(j<0||j>=a.length||i===j)return false;a.splice(j,0,a.splice(i,1)[0]);return true};
 $("v-cons").onclick=async e=>{const b=e.target.closest("button");if(!b||b.closest("#slOv"))return;const d=b.dataset,D=slDeck(),ts=D.tiles[slTopic]||[];
   if(d.mode){if(d.mode==="edit"&&slGT){slTopic=slGT;localStorage.setItem("slTopicLast",slGT);slMsg=""} // 보던 주제를 그대로 수정
@@ -2887,8 +2901,8 @@ async function slPlay(tid,at=0){const D=slDeck(),list=(D.tiles[tid]||[]).filter(
 function slClose(){if(!slS)return;$("slBox").innerHTML="";$("slOv").hidden=true;document.body.style.overflow="";slS=null;if(document.fullscreenElement)document.exitFullscreen().catch(()=>null);renderCons()}
 async function slShow(){const s=slS;if(!s)return;const x=s.list[s.i],box=$("slBox");$("slNum").textContent=`${s.i+1} / ${s.list.length}`;
   $("slPrev").disabled=s.i===0;$("slNext").disabled=s.i===s.list.length-1;
-  if(x.k==="t")box.innerHTML=slText(s.tid);else{const u=await slUrl(x.m);if(s!==slS)return;
-    box.innerHTML=!u?`<div class="slCard"><p>이 기기에 없는 ${x.k==="v"?"동영상":"사진"}이에요. 사진을 넣은 기기에서 보여요.</p></div>`:x.k==="v"?`<video src="${u}" controls playsinline></video>`:`<img src="${u}" alt="${s.i+1}번 슬라이드">`}
+  if(x.k==="t")box.innerHTML=slText(s.tid);else{const u=await slSrc(x,1);if(s!==slS)return;
+    box.innerHTML=!u?`<div class="slCard"><p>${slNone(x)}${x.k==="b"?"":"이에요. 사진을 넣은 기기에서 보여요."}</p></div>`:x.k==="v"?`<video src="${u}" controls playsinline></video>`:`<img src="${u}" alt="${s.i+1}번 슬라이드">`}
   const m=$("slMemo");m.value=x.memo||"";$("slMemoB").textContent=x.memo?"📝 메모 •":"📝 메모";
   s.ink=(await idb("readonly",st=>st.get("ink_"+x.id)).catch(()=>null))||[];
   const el=box.firstElementChild;if(el&&el.tagName==="IMG"&&!el.complete)await new Promise(r=>{el.onload=el.onerror=r});
