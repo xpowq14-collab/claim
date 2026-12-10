@@ -4033,7 +4033,7 @@ async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
       const f=await ghRead(c);let R={};
       if(f)try{R=await ghOpen(f.text,c.pw)}catch{throw new Error("비번")} // 못 열면 절대 덮어쓰지 않음
       customers.forEach(cidOf);hist.forEach(h=>{if(!h.id)h.id="h"+Math.random().toString(36).slice(2,11)});
-      const L={claimHistory:hist,customers,covers:store.get("covers",{}),tplMap:store.get("tplMap",{}),agentName:store.get("agentName",""),agentPhone:store.get("agentPhone",""),slideDeck:store.get("slideDeck",undefined)};
+      const L={claimHistory:hist,customers,covers:store.get("covers",{}),tplMap:store.get("tplMap",{}),agentName:store.get("agentName",""),agentPhone:store.get("agentPhone",""),slideDeck:store.get("slideDeck",undefined),teamPw:store.get("teamPw","")};
       const m=ghMerge(L,R,store.get("ghBase",{}));
       // 안전장치: 한 번에 고객 3명·청구 5건 넘게 사라지면 지우지 않고 이 기기 것을 살려 둠 (서버에도 다시 올라감)
       // shortcut: 진짜로 여러 명을 한꺼번에 지우면 다시 살아남. 그럴 일이 생기면 확인창으로 바꾸기
