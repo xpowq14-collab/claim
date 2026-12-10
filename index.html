@@ -1539,6 +1539,7 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn small primary" type="button" id="ghRestore" hidden>예전 내용 되살리기</button><button class="btn small" type="button" id="ghKeyOut" hidden>핸드폰용 잠긴 열쇠 저장</button><button class="btn small" type="button" id="ghOff" hidden>이 기기에서 끄기</button></div>
     <p class="note" id="ghMsg" role="status" style="margin-top:8px"></p>
+    <p class="note" id="phSt" role="status"></p>
     <div id="ghRepwRow" hidden style="margin-top:10px;display:grid;gap:8px"><label class="f">새 비밀번호 넣기 (다른 기기에서 바꾼 비밀번호)<input id="ghRepw" type="password" autocomplete="off"></label><button class="btn small primary" type="button" id="ghRepwGo">새 비밀번호로 이어서 맞추기</button></div>
     <details id="ghChg" hidden style="margin-top:10px"><summary>비밀번호 바꾸기</summary><div style="display:grid;gap:8px;margin-top:8px"><label class="f">지금 비밀번호<input id="ghPwOld" type="password" autocomplete="off"></label><label class="f">새 비밀번호 (12글자 이상, 글자+숫자)<input id="ghPwNew" type="password" autocomplete="new-password"></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" type="button" id="ghGenChg">강한 비밀번호 만들기</button><button class="btn small primary" type="button" id="ghPwGo">비밀번호 바꾸기</button></div><div id="ghNewKeyBox" hidden><p class="note">이 글자를 클로드에게 주면 다른 기기에서도 새 비밀번호만 넣으면 되게 해 드려요. 새 비밀번호는 꼭 따로 적어 두세요.</p><textarea id="ghNewKey" readonly rows="4" style="width:100%"></textarea><button class="btn small" type="button" data-cp="ghNewKey">복사</button></div></div></details>
     <details id="ghForgot" hidden style="margin-top:10px"><summary>비밀번호를 잊었어요</summary><div style="display:grid;gap:8px;margin-top:8px"><p class="note" id="ghRecNone" hidden>아직 만들어 둔 복구 코드가 없어요. 이 기기에서 자동 맞춤을 켜거나 비밀번호를 바꾸면 만들어져요.</p><div id="ghRecBox"><p class="note">이 코드를 대표님께 보내 주세요. 대표님이 비밀번호를 찾아 드려요.</p><textarea id="ghRec" readonly rows="4" style="width:100%"></textarea><button class="btn small" type="button" data-cp="ghRec">복사</button></div></div></details>
@@ -2802,13 +2803,13 @@ const slSave=d=>{if(slDraft){slDraft=JSON.parse(JSON.stringify(d));slDirty=1;slS
 function slStat(){const a=$("slSaveB"),r=$("slRevB"),t=$("slSt");if(!a)return;a.disabled=r.disabled=!slDirty;t.textContent=slDirty?"● 저장 안 됨":"✅ 저장됨";t.style.color=slDirty?"#c2410c":"#15803d"}
 const slKill=async k=>{await idb("readwrite",s=>s.delete(k)).catch(()=>null);slU.delete(k)};
 function slCommit(){if(!slDraft)return;const used=new Set();for(const ts of Object.values(slDraft.tiles||{}))for(const x of ts){if(x.m)used.add(x.m);used.add("ink_"+x.id)}
-  store.set("slideDeck",slDraft);for(const k of slDel)if(!used.has(k))slKill(k);slDel.clear();slNew.clear();slDirty=0;slStat()}
+  store.set("slideDeck",slDraft);for(const k of slDel)if(!used.has(k)){slKill(k);phDelQ(k)}slDel.clear();slNew.clear();slDirty=0;slStat()}
 async function slRevert(){for(const k of slNew)await slKill(k);slNew.clear();slDel.clear();slDraft=null;slDirty=0}
 function slLeave(){if(!slDraft||!slDirty)return true;if(confirm("저장하지 않은 변경이 있어요. 저장하고 나갈까요?")){slCommit();return true}return false}
 addEventListener("beforeunload",e=>{if(slDraft&&slDirty){e.preventDefault();e.returnValue=""}});
 const slU=new Map();
 async function slUrl(k){if(!k)return"";if(slU.has(k))return slU.get(k);const b=await idb("readonly",s=>s.get(k)).catch(()=>null);const u=b?URL.createObjectURL(b):"";if(u)slU.set(k,u);return u}
-const slDrop=async x=>{for(const k of [x.m,"ink_"+x.id])if(k){if(slDraft)slDel.add(k);else await slKill(k)}}; // 임시본일 땐 저장할 때 지움
+const slDrop=async x=>{for(const k of [x.m,"ink_"+x.id])if(k){if(slDraft)slDel.add(k);else{await slKill(k);phDelQ(k)}}}; // 임시본일 땐 저장할 때 지움
 const slText=tid=>{const c=CONS.find(c=>c.id===tid);if(!c)return '<div class="slCard"><p>글 슬라이드</p></div>';
   return `<div class="slCard"><h2>${c.ic} ${esc(c.n)}</h2><p class="csSay">“${esc(c.say)}”</p>${(c.num||[]).length?`<div class="csNums">${c.num.map(([b,t])=>`<div><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join("")}</div>`:""}${(c.more||[]).length?`<ul class="csMore">${c.more.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:""}</div>`};
 // 동의보감 카드를 주제 칸(k:"b", n:번호)으로 한 번만 가져옴 → 사진처럼 순서·빼기·바꾸기 가능. 잠금(팀 비밀번호) 풀린 뒤에만
@@ -2823,8 +2824,38 @@ async function slBgImport(tid){if(tid==="case"||!BG_TOPIC[tid]||(slDeck().bgIn||
 let slBgP=null; // 잠금 풀기·목록 받기는 한 번만(여러 칸이 동시에 불러도)
 const slBgReady=()=>slBgP||(slBgP=(async()=>{if(!JF.key){const pw=localStorage.getItem("jfpPw");if(pw)try{JF.key=await jfKey(pw)}catch(e){}}
   if(!JF.key)return false;try{BG.d=BG.d||await jfJson("bogam/data.json")}catch(e){return false}return true})().then(ok=>{if(!ok)slBgP=null;return ok}));
-const slSrc=async(x,big)=>x.k==="b"?((await slBgReady())?bgImg(big?"img":"t",x.n).catch(()=>""):""):slUrl(x.m);
-const slNone=x=>x.k==="b"?"🌿 동의보감 자료 (팀 비밀번호를 넣으면 보여요)":`이 기기에 없는 ${x.k==="v"?"동영상":"사진"}`;
+const slSrc=async(x,big,p)=>{if(x.k==="b")return(await slBgReady())?bgImg(big?"img":"t",x.n).catch(()=>""):"";
+  const u=await slUrl(x.m);if(u||x.k!=="i"||!x.m)return u;const g=phGet(x.m);if(!g)return""; // 사진이 이 기기에 없으면 맞춤 저장소에서 받음
+  if(p&&p.isConnected){const h='<div class="slTx" data-w>사진 받는 중…</div>';if(p.id==="slBox")p.innerHTML=h;else p.insertAdjacentHTML("beforeend",h)}
+  try{return await g}finally{p&&p.querySelector&&p.querySelector("[data-w]")?.remove()}};
+const slNone=x=>x.k==="b"?"🌿 동의보감 자료 (팀 비밀번호를 넣으면 보여요)":x.k==="v"?"동영상은 올린 기기에서만 보여요":"이 기기에 없는 사진";
+// ── 사진 맞춤: 사진은 photos/<키>.enc 로 암호화해 올림(동영상은 이 기기만). 올릴 것 phPend · 올린 것 phUp · 지울 것 phDel (docs와 따로라 30일 지움에 안 걸림)
+const phSet=k=>new Set(store.get(k,[])),phAdd=(k,m)=>{const s=phSet(k);s.add(m);store.set(k,[...s])},phRm=(k,m)=>store.set(k,store.get(k,[]).filter(x=>x!==m));
+const phOk=()=>{try{const c=ghCfg();return c&&!ghBad&&!ghHold?c:null}catch{return null}};
+const phDl=new Map(),phFail=new Map();
+function phGet(m){const c=phOk();if(!c)return null;if(phDl.has(m))return phDl.get(m);if(Date.now()-(phFail.get(m)||0)<3e4)return null;
+  const p=(async()=>{try{const f=await ghRead(c,null,"photos/"+m+".enc");if(!f)throw 0;const o=await ghOpen(f.text,c.pw);
+    await idb("readwrite",s=>s.put(fromUrl(o.u,m),m));phAdd("phUp",m);return await slUrl(m)}catch{phFail.set(m,Date.now());return""}finally{phDl.delete(m)}})();
+  phDl.set(m,p);return p}
+const phPre=async l=>{for(const x of l)if(x.k==="i"&&x.m&&!slU.has(x.m)&&!await idb("readonly",s=>s.count(x.m)).catch(()=>1))phGet(x.m)};
+const phDelQ=m=>{if(!/^sl_/.test(m))return;phRm("phPend",m);phRm("phUp",m);phAdd("phDel",m);phSoon()};
+let phTimer=0,phBusy=false;const phSoon=()=>{clearTimeout(phTimer);phTimer=setTimeout(phRun,3000)};
+const phSay=t=>{const e=$("phSt");if(e)e.textContent=t};
+async function phRun(){if(phBusy||!phOk())return;phBusy=true;let fail=0;
+  try{const up=phSet("phUp"),pe=phSet("phPend");
+    for(const ts of Object.values(slDeckS().tiles||{}))for(const x of ts)if(x.k==="i"&&x.m&&!up.has(x.m)&&!pe.has(x.m)&&await idb("readonly",s=>s.count(x.m)).catch(()=>0))phAdd("phPend",x.m); // 저장된 사진 중 아직 안 올린 것
+    const tot=store.get("phPend",[]).length;let n=0;
+    for(;;){const c=phOk();if(!c)break;const d=store.get("phDel",[])[0],m=d||store.get("phPend",[])[0];if(!m)break;
+      try{if(d){if(Object.values(slDeckS().tiles||{}).some(ts=>ts.some(x=>x.m===d)))phRm("phDel",d); // 아직 쓰는 사진은 절대 안 지움
+          else{const q="photos/"+d+".enc",g=await ghApi(c,q);if(g.status!==404){if(!g.ok)throw 0;const r=await ghApi(c,q,{method:"DELETE",body:JSON.stringify({message:"del",sha:(await g.json()).sha})});if(!r.ok&&r.status!==404)throw 0}phRm("phDel",d)}}
+        else{const b=await idb("readonly",s=>s.get(m)).catch(()=>null);
+          if(b){phSay(`사진 올리는 중 ${++n}/${tot}`);const r=await ghApi(c,"photos/"+m+".enc",{method:"PUT",body:JSON.stringify({message:"photo",content:btoa(await ghLock({type:b.type,u:await toUrl(b)},c.pw))})});
+            if(!(r.ok||r.status===422&&/sha/.test(await r.text())))throw 0;phAdd("phUp",m)} // 422+sha=이미 올라가 있음
+          phRm("phPend",m)}}
+      catch{fail++;break}
+      await new Promise(r=>setTimeout(r,300))}
+  }catch{fail++}finally{phBusy=false}
+  phSay(fail||store.get("phPend",[]).length||store.get("phDel",[]).length?"사진 일부는 다음 맞춤 때 다시 올려요":"사진 모두 맞춤")}
 let slMode="show",slTopic=localStorage.getItem("slTopicLast"),slS=null,slGT=null,slMsg=""; // 다시 열어도 마지막에 고친 주제 그대로(엉뚱한 주제에 들어가지 않게)
 async function renderCons(){
   if(slMode==="edit"){if(!slDraft||!slDirty)slDraft=JSON.parse(JSON.stringify(slDeckS()))}else{slDraft=null;slDirty=0;slDel.clear();slNew.clear()} // 수정 화면: 저장본에서 임시본 만들기
@@ -2841,9 +2872,9 @@ async function renderCons(){
     B.innerHTML=`<div class="slBar"><button type="button" data-back="1">← 주제 목록</button><b>${tp.ic||"📌"} ${esc(tp.n)}</b><span class="note">${ls.length}장</span></div>
     ${ls.length?`<button type="button" class="slAll" data-at="0">▶ 처음부터 넘겨 보기</button><div class="slThumbs">${ls.map((x,i)=>`<button type="button" data-at="${i}" aria-label="${i+1}번부터 보기"><span class="slNo">${i+1}</span></button>`).join("")}</div>`
       :`<p class="note">아직 넣은 자료가 없어요. '슬라이드 자료 수정하기'에서 사진을 넣어 주세요.</p>`}`;
-    for(const [i,x] of ls.entries()){const p=B.querySelector(`.slThumbs [data-at="${i}"]`);if(!p)continue;
+    phPre(ls);for(const [i,x] of ls.entries()){const p=B.querySelector(`.slThumbs [data-at="${i}"]`);if(!p)continue;
       if(x.k==="t"){const c=CONS.find(c=>c.id===slGT);p.insertAdjacentHTML("beforeend",`<div class="slTx">📝 ${esc(c?c.say:"글 슬라이드")}</div>`);continue}
-      const u=await slSrc(x);if(slGT!==tp.id)return;
+      const u=await slSrc(x,0,p);if(slGT!==tp.id)return;
       p.insertAdjacentHTML("beforeend",!u?`<div class="slTx">${slNone(x)}</div>`:x.k==="v"?`<video src="${u}#t=0.1" muted playsinline preload="metadata"></video><i class="slV">▶</i>`:`<img src="${u}" alt="">`)}
     if(tp.id==="case"||!(d.bgIn||{})[tp.id])bgTopic(B,tp.id);return}
   if(slMode==="show"){B.innerHTML=`<div class="slTopics">${d.topics.map(t=>`<button type="button" data-play="${t.id}"><i>${t.ic||"📌"}</i><b>${esc(t.n)}</b><span>${(d.tiles[t.id]||[]).filter(x=>x.k).length}장</span></button>`).join("")}</div>
@@ -2851,15 +2882,15 @@ async function renderCons(){
   if(!d.topics.some(t=>t.id===slTopic))slTopic=(d.topics[0]||{}).id;const ts=d.tiles[slTopic]||[],tp=d.topics.find(t=>t.id===slTopic)||{};
   B.innerHTML=`<div class="slSv"><button type="button" id="slSaveB" data-sv="1">💾 저장</button><button type="button" id="slRevB" data-rv="1">↩ 되돌리기</button><b id="slSt"></b></div><div class="slEdT">${d.topics.map(t=>`<button type="button" data-tp="${t.id}" aria-pressed="${t.id===slTopic}">${t.ic||"📌"} ${esc(t.n)}</button>`).join("")}<button type="button" data-tadd="1">＋ 주제 추가</button></div>
     ${tp.id?`<div class="slBar"><b>${tp.ic||"📌"} ${esc(tp.n)}</b><button type="button" data-tmv="-1">◀ 주제 앞으로</button><button type="button" data-tmv="1">주제 뒤로 ▶</button><button type="button" data-tren="1">이름 바꾸기</button><button type="button" data-tdel="1">주제 지우기</button><span class="note slSaved">${slMsg?esc(slMsg):"고친 뒤 💾 저장을 눌러야 저장돼요"}</span></div>
-    <p class="note">🖼️ 사진은 칸에 <b>끌어다 놓거나</b>, 복사한 뒤 <b>Ctrl+V</b>로 붙여넣어도 들어가요(여러 장 한 번에 가능). 순서는 ⠿를 끌거나 ◀ ▶로 바꿔요. ⠿를 위쪽 주제 단추에 끌어다 놓으면 그 주제로 옮겨져요. 다 고치면 <b>💾 저장</b>을 꼭 눌러 주세요. 📱 사진·동영상은 아직 이 기기에만 저장돼요.</p>
+    <p class="note">🖼️ 사진은 칸에 <b>끌어다 놓거나</b>, 복사한 뒤 <b>Ctrl+V</b>로 붙여넣어도 들어가요(여러 장 한 번에 가능). 순서는 ⠿를 끌거나 ◀ ▶로 바꿔요. ⠿를 위쪽 주제 단추에 끌어다 놓으면 그 주제로 옮겨져요. 다 고치면 <b>💾 저장</b>을 꼭 눌러 주세요. 📱 사진은 저장하면 다른 기기에도 보여요(동영상은 이 기기만).</p>
     <div class="slGrid">${ts.map((x,i)=>`<div class="slTile${x.k?"":" empty"}" data-i="${i}"><span class="slNo">${i+1}</span><span class="slGrip" data-grip="${i}" aria-label="끌어서 순서 바꾸기">⠿</span>
       <div class="slPrev" data-pv="${i}">${x.k?"":"빈 칸"}</div>
       <div class="slTB"><button type="button" data-mv="${i}" data-d="-1" aria-label="앞으로">◀</button><label class="slPick">${x.k?"바꾸기":"＋ 사진·동영상"}<input type="file" accept="image/*,video/*" data-up="${i}" multiple hidden></label><button type="button" data-mv="${i}" data-d="1" aria-label="뒤로">▶</button><button type="button" data-rm="${i}" aria-label="타일 지우기">✕</button></div></div>`).join("")}
       <button type="button" class="slAdd" data-tile="1">＋ 타일 추가</button></div>`:`<p class="note">주제가 없어요. '＋ 주제 추가'를 눌러 만들어 주세요.</p>`}`;
-  slStat();
+  slStat();phPre(ts);
   for(const [i,x] of ts.entries()){const p=B.querySelector(`[data-pv="${i}"]`);if(!p||!x.k)continue;
     if(x.k==="t"){const c=CONS.find(c=>c.id===slTopic);p.innerHTML=`<div class="slTx">📝 ${esc(c?c.say:"글 슬라이드")}</div>`;continue}
-    const u=await slSrc(x);p.innerHTML=!u?`<div class="slTx">${slNone(x)}</div>`:x.k==="v"?`<video src="${u}" muted playsinline preload="metadata"></video><i class="slV">▶</i>`:`<img src="${u}" alt="${i+1}번 사진">`}
+    const u=await slSrc(x,0,p);p.innerHTML=!u?`<div class="slTx">${slNone(x)}</div>`:x.k==="v"?`<video src="${u}" muted playsinline preload="metadata"></video><i class="slV">▶</i>`:`<img src="${u}" alt="${i+1}번 사진">`}
   if(tp.id&&tp.id!=="case"&&!(slDeck().bgIn||{})[tp.id])bgTopic(B,tp.id)} // 잠금 안 풀렸으면 동의보감 열기 단추
 const slMove=(a,i,j)=>{if(j<0||j>=a.length||i===j)return false;a.splice(j,0,a.splice(i,1)[0]);return true};
 $("v-cons").onclick=async e=>{const b=e.target.closest("button");if(!b||b.closest("#slOv"))return;const d=b.dataset,D=slDeck(),ts=D.tiles[slTopic]||[];
@@ -2926,12 +2957,12 @@ $("v-cons").addEventListener("pointerdown",e=>{const g=e.target.closest("[data-g
 async function slPlay(tid,at=0){const D=slDeck(),list=(D.tiles[tid]||[]).filter(x=>x.k),tp=D.topics.find(t=>t.id===tid)||{};
   if(!list.length){alert("아직 넣은 자료가 없어요. '슬라이드 자료 수정하기'에서 사진을 넣어 주세요.");return}
   slS={tid,list,i:Math.min(at,list.length-1),pen:false,ink:[]};$("slTitle").textContent=`${tp.ic||""} ${tp.n||""}`;$("slOv").hidden=false;document.body.style.overflow="hidden";
-  try{await $("slOv").requestFullscreen?.()}catch{}slPenSet(false);slShow()}
+  try{await $("slOv").requestFullscreen?.()}catch{}slPenSet(false);phPre(list);slShow()}
 function slClose(){if(!slS)return;$("slBox").innerHTML="";$("slOv").hidden=true;document.body.style.overflow="";slS=null;if(document.fullscreenElement)document.exitFullscreen().catch(()=>null);renderCons()}
 async function slShow(){const s=slS;if(!s)return;const x=s.list[s.i],box=$("slBox");$("slNum").textContent=`${s.i+1} / ${s.list.length}`;
   $("slPrev").disabled=s.i===0;$("slNext").disabled=s.i===s.list.length-1;
-  if(x.k==="t")box.innerHTML=slText(s.tid);else{const u=await slSrc(x,1);if(s!==slS)return;
-    box.innerHTML=!u?`<div class="slCard"><p>${slNone(x)}${x.k==="b"?"":"이에요. 사진을 넣은 기기에서 보여요."}</p></div>`:x.k==="v"?`<video src="${u}" controls playsinline></video>`:`<img src="${u}" alt="${s.i+1}번 슬라이드">`}
+  if(x.k==="t")box.innerHTML=slText(s.tid);else{const u=await slSrc(x,1,box);if(s!==slS)return;
+    box.innerHTML=!u?`<div class="slCard"><p>${slNone(x)}${x.k==="i"?"이에요. 사진을 넣은 기기에서 보여요.":""}</p></div>`:x.k==="v"?`<video src="${u}" controls playsinline></video>`:`<img src="${u}" alt="${s.i+1}번 슬라이드">`}
   const m=$("slMemo");m.value=x.memo||"";$("slMemoB").textContent=x.memo?"📝 메모 •":"📝 메모";
   s.ink=(await idb("readonly",st=>st.get("ink_"+x.id)).catch(()=>null))||[];
   const el=box.firstElementChild;if(el&&el.tagName==="IMG"&&!el.complete)await new Promise(r=>{el.onload=el.onerror=r});
@@ -4008,7 +4039,7 @@ async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
         const put=await ghApi(c,"data.enc",{method:"PUT",body:JSON.stringify({message:"sync",content:btoa(await ghLock(m,c.pw)),...(f?{sha:f.sha}:{})})});
         if(put.status===409||put.status===422)continue; // 그 사이 다른 기기가 먼저 씀 → 다시 받아서 합침
         if(!put.ok)throw new Error("연결")}
-      ghLast="ok";if(ghBad){ghBad=false;ghUi()}_localSet("ghBase",m);setTimeout(docRetry,1000);ghSay(`자동 맞춤 켜짐 · ${new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 맞춤 (고객 ${customers.length}명, 청구 ${hist.length}건)`);return}
+      ghLast="ok";if(ghBad){ghBad=false;ghUi()}_localSet("ghBase",m);setTimeout(docRetry,1000);setTimeout(phRun,1500);ghSay(`자동 맞춤 켜짐 · ${new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 맞춤 (고객 ${customers.length}명, 청구 ${hist.length}건)`);return}
       throw new Error("연결")}
     catch(e){ghLast=e.message;if(e.message==="비번"){ghBad=true;ghUi()}ghSay({열쇠:"GitHub 토큰이 틀렸거나 기간이 끝났어요. 새 토큰을 넣어 주세요.",저장소:`저장소를 못 찾았어요 (${ghWhy}). 저장소 이름과 토큰 권한을 확인해 주세요.`,비번:"비밀번호가 달라요. 다른 기기에서 비밀번호를 바꾼 것 같아요. 아래 '새 비밀번호 넣기'에 새 비밀번호를 넣어 주세요. (서버 내용은 건드리지 않았어요)"}[e.message]||"지금은 연결이 안 돼요. 이 기기에는 그대로 저장돼 있고, 연결되면 다시 맞춰요.")}})();
   try{await ghBusy}finally{ghBusy=null;if(ghAgain){ghAgain=false;ghSync()}}}
@@ -4018,7 +4049,7 @@ function ghApply(m){hist=m.claimHistory;customers=m.customers;
   if(m.tplMap){tplMap={...TPL_MAP0,...m.tplMap};try{tplUi()}catch{}}
   try{renderHist();custRedraw();if(!$("v-home").hidden)renderHome();if(!$("v-cons").hidden&&!slS&&!JF_CS[slMode])renderCons()}catch{}} // 사례 카드·동의보감 등은 맞춘 자료와 상관없음: 다시 그리면 펼친 카드가 닫힘
 const ghSoon=()=>{clearTimeout(ghTimer);ghTimer=setTimeout(ghSync,2500)};
-{const prev=store.set;store.set=(k,v)=>{prev(k,v);if(GH_KEYS.includes(k)&&ghCfg())ghSoon()}}
+{const prev=store.set;store.set=(k,v)=>{prev(k,v);if(GH_KEYS.includes(k)&&ghCfg())ghSoon();if(k==="slideDeck")phSoon()}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ghCfg())ghSync()});
 setInterval(()=>{if(!document.hidden&&ghCfg())ghSync()},60000);
 // 비밀번호로 잠근 토큰. 이게 있으면 비밀번호만 넣으면 됨 (잠겨 있어서 앱 주소가 공개돼도 못 씀)
@@ -4052,9 +4083,10 @@ $("ghPwGo").onclick=async()=>{const c=ghCfg();if(!c)return;const old=$("ghPwOld"
   const put=(p,txt,sha)=>ghApi(c,p,{method:"PUT",body:JSON.stringify({message:"pw",content:btoa(txt),...(sha?{sha}:{})})});
   try{const f=await ghRead(c);if(!f)throw new Error("x");
     let R;try{R=await ghOpen(f.text,old)}catch{msg="지금 비밀번호가 틀렸어요. 아무것도 바뀌지 않았어요.";return}
-    const dl=await ghApi(c,"docs"),docs=[];
-    if(dl.ok){for(const d of await dl.json()){if(!/\.enc$/.test(d.name))continue;const g=await ghRead(c,null,d.path);if(!g)continue;let o;try{o=await ghOpen(g.text,old)}catch{continue}docs.push({p:d.path,sha:g.sha,old:g.text,nw:await ghLock(o,nw)})}}
-    else if(dl.status!==404)throw new Error("x");
+    const docs=[];
+    for(const dir of ["docs","photos"]){const dl=await ghApi(c,dir); // 서류와 사진 모두 새 비밀번호로 다시 잠금
+      if(dl.ok){for(const d of await dl.json()){if(!/\.enc$/.test(d.name))continue;const g=await ghRead(c,null,d.path);if(!g)continue;let o;try{o=await ghOpen(g.text,old)}catch{continue}docs.push({p:d.path,sha:g.sha,old:g.text,nw:await ghLock(o,nw)})}}
+      else if(dl.status!==404)throw new Error("x")}
     const gk=await ghLock(c.tok,nw),nd=await ghLock(R,nw);
     if(await ghOpen(gk,nw)!==c.tok||JSON.stringify(await ghOpen(nd,nw))!==JSON.stringify(R))throw new Error("x");
     for(const d of docs){const r=await put(d.p,d.nw,d.sha);if(!r.ok)throw new Error("x");done.push({p:d.p,old:d.old,sha:(await r.json()).content.sha})}
