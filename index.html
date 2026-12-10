@@ -647,6 +647,18 @@ body:has(#v-home:not([hidden]))::after{content:"";position:fixed;inset:0;z-index
 .brT{width:100%;border-collapse:collapse;font-size:13px}
 .brT th,.brT td{border:1px solid var(--line);padding:6px 8px}.brT th{background:var(--bg)}
 .brT .brNm{text-align:left}.brC{width:100%;border:0;background:transparent;text-align:right;font:inherit;color:inherit;padding:2px 4px}
+.brSnap{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 6px}
+.brSnapC{border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.brSnapC.on{border-style:solid}.brSnapC.b.on{border-color:#8a94a6}.brSnapC.a.on{border-color:#1d53b8}
+.brSnapC h3{margin:0;font-size:15px}.brSnapC small{color:var(--muted);font-size:12px}
+.brSnapC .btn{align-self:flex-start}
+@media (max-width:720px){.brSnap{grid-template-columns:1fr}}
+.brCh{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.brCh>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.brCh h4{margin:0 0 4px;font-size:13px}.brCh ul{margin:0;padding-left:16px;font-size:12.5px}
+.brCh .x h4{color:var(--accent)}.brCh .n h4{color:#1d53b8}
+@media (max-width:720px){.brCh{grid-template-columns:1fr}}
+.brT tr.gp td{background:var(--bg);font-weight:700;text-align:left}
 .brT .brD{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.brT .brD.up{color:#1d53b8}.brT .brD.dn{color:var(--accent)}
 .decos{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.decos button{font:inherit;font-size:14px;font-weight:600;border:2px solid var(--line);border-radius:14px;padding:10px;display:flex;align-items:center;gap:10px;background:var(--card);color:var(--ink);cursor:pointer}
 .decos button.on{border-color:var(--ink)}.decos i{width:30px;height:30px;border-radius:9px;flex:none;box-shadow:inset 0 -8px 0 var(--b)}
@@ -5039,7 +5051,7 @@ window.sbReportSaveFromText=function(txt,meta){meta=meta||{};
   var nm=meta.name||r.name;if(!nm)return 0;
   var cur=g(key(nm),null),D2=cur?Object.assign(blank(),cur):blank();
   D2.name=nm;if(!D2.birth)D2.birth=(meta.birth||r.birth||"");if(!D2.phone&&meta.phone)D2.phone=meta.phone;
-  Object.keys(r.rows).forEach(function(i){D2.rows[i]=Object.assign({},D2.rows[i],{b:r.rows[i]})});
+  if(!D2.snapB)Object.keys(r.rows).forEach(function(i){D2.rows[i]=Object.assign({},D2.rows[i],{b:r.rows[i]})}); // 비포를 저장해 뒀으면 새로 모은 글(바꾼 뒤 상태)로 '전'을 덮지 않음
   try{localStorage.setItem(key(nm),JSON.stringify(D2))}catch(e){}return r.hit};
 window.sbReportMount=function(host,seed){
   D=blank();
@@ -5061,11 +5073,16 @@ window.sbReportMount=function(host,seed){
    +'<div id="brSum" class="brSum"></div>'
    +'<div style="overflow:auto"><table class="brT"><thead><tr><th>상황 · 보장</th><th>전 (만원)</th><th>후 (만원)</th><th>증감</th></tr></thead><tbody id="brBody"></tbody></table></div>'
    +'<p class="note">금액은 <b>만원</b> 단위예요. 전(현재 보험)·후(제안)를 넣으면 늘어난 보장은 파란색, 줄어든 보장은 빨간색으로 표시돼요. 이 기기에 고객별로 저장돼요.</p>'
+   +'<h2 style="margin-top:18px">비포 · 애프터 저장</h2>'
+   +'<p class="note">① 보험을 바꾸기 전에 <b>비포로 저장</b> → ② 해지·신규 가입을 마치고 메리츠 보장분석을 다시 넣은 뒤 <b>애프터로 저장</b>. 두 번 누르면 위 표의 전/후, 계약 변화, 담보별 전후표가 자동으로 만들어지고 리포트(인쇄)에 들어가요.</p>'
+   +'<div class="brSnap"><div class="brSnapC b" id="brSnapB"></div><div class="brSnapC a" id="brSnapA"></div></div>'
+   +'<div class="trow"><button type="button" class="btn small" id="brToCmp">📊 담보 비교표로 보내기</button><label class="note" style="align-self:center"><input type="checkbox" id="brOnlyCh" checked> 바뀐 담보만 보기</label></div>'
+   +'<div id="brCmp"></div>'
    +'<div class="trow" style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:10px"><b class="note" style="align-self:center">이어서:</b><button type="button" class="btn small" id="brQuote">📑 견적 비교표 (제안서 PDF)</button><button type="button" class="btn small" id="brHira">🩺 심평원으로 고지 확인</button></div>'
    +'<p class="note" id="brMsg" role="status"></p></section>';
   var byId=function(i){return host.querySelector("#"+i)}; // host 안에서만 찾음 (리포트가 두 곳에 떠도 서로 안 섞이게)
   function paintSum(){
-    var up=0,dn=0;ROWS.forEach(function(_,i){var r=D.rows[i]||{};var b=+r.b||0,a=+r.a||0;if(a>b)up++;else if(a<b&&a>0)dn++});
+    var up=0,dn=0;ROWS.forEach(function(_,i){var r=D.rows[i]||{};var b=+r.b||0,a=+r.a||0;if(a>b)up++;else if(a<b&&(a>0||D.snapA))dn++});
     var pb=+String(D.premB).replace(/\D/g,"")||0,pa=+String(D.premA).replace(/\D/g,"")||0,diff=pa-pb;
     byId("brSum").innerHTML=
       '<div class="brKpi up"><b>'+up+'건</b><span>보장 강화</span></div>'
@@ -5082,6 +5099,44 @@ window.sbReportMount=function(host,seed){
   }
   function fillTop(){byId("brName").value=D.name;byId("brBirth").value=D.birth;byId("brConsult").value=D.consult;byId("brFp").value=D.fp;byId("brPhone").value=D.phone;byId("brPremB").value=D.premB;byId("brPremA").value=D.premA}
   function save(){try{localStorage.setItem(key(D.name),JSON.stringify(D))}catch(e){}}
+  // ── 비포·애프터 저장: 지금 고객의 보장분석(메리츠 글)을 그 순간 그대로 찍어 둠 → 전/후 계약·담보·상황별 금액 비교
+  function srcOf(){var nm=(D.name||"").trim();if(!nm)return null;
+    try{if(typeof cvS!=="undefined"&&cvS&&cvS.text&&(cvS.name||"").trim()===nm)return{text:cvS.text,sex:cvS.sex,age:+cvS.age||0}}catch(e){}
+    var c=(CUST()||[]).filter(function(x){return x.name===nm})[0],v=c&&c.cid&&g("covers",{})[c.cid];
+    return v&&v.text?{text:v.text,sex:v.sex,age:+v.age||0}:null}
+  function snapNow(){var s=srcOf();if(!s)return null;
+    var live=typeof covLive==="function"?covLive:function(){return true},on=typeof covOn==="function"?covOn:function(){return true};
+    var ks=[];try{ks=covParse(s.text).filter(live)}catch(e){ks=[]}if(!ks.length)return null;
+    var w=who(),x=rowsFromKs(ks,s.sex||w.sex,s.age||w.age);
+    var L=ks.map(function(k){return{no:k.no||"",ins:k.ins||"",prod:k.prod||"",st:k.st||"",from:k.from||"",prem:+k.prem||0,
+      cov:(k.cov||[]).filter(on).map(function(c){return{cat:c.cat||"",name:c.name,amt:+c.amt||0}})
+        .concat((k.sil||[]).filter(on).map(function(c){return{cat:"실손",name:c.name,amt:+c.amt||0}}))}});
+    return{at:todayStr(),ks:L,rows:x.rows,prem:L.reduce(function(a,k){return a+k.prem},0)}}
+  function takeSnap(f){if(!(D.name||"").trim()){byId("brMsg").textContent="먼저 위에서 고객을 고르거나 고객명을 넣어 주세요.";return}
+    var sk=f==="b"?"snapB":"snapA",lb=f==="b"?"비포":"애프터";
+    if(D[sk]&&!confirm("이미 저장된 "+lb+"("+D[sk].at+")가 있어요. 지금 보험 상태로 바꿀까요?"))return;
+    var s=snapNow();if(!s){byId("brMsg").textContent="⚠️ "+D.name+"님의 보장분석(메리츠 글)을 못 찾았어요. 보장분석 화면에서 글을 넣고 ‘고객에 저장’한 뒤 다시 눌러 주세요.";return}
+    D[sk]=s;ROWS.forEach(function(_,i){if(i>=14&&!s.rows[i])return;D.rows[i]=D.rows[i]||{};D.rows[i][f]=s.rows[i]||""}); // 실손 두 칸은 자동으로 못 채워서 손으로 넣은 값 지킴
+    if(s.prem){if(f==="b")D.premB=String(s.prem);else D.premA=String(s.prem)}
+    save();fillTop();paintRows();paintSum();paintSnap();
+    byId("brMsg").textContent="✅ "+lb+"로 저장했어요 — 계약 "+s.ks.length+"개, 월 보험료 "+s.prem.toLocaleString("ko-KR")+"원."+(f==="b"&&!D.snapA?" 보험을 바꾼 뒤 보장분석을 다시 넣고 ‘애프터로 저장’을 누르세요.":"")}
+  function snapCard(f){var s=D[f==="b"?"snapB":"snapA"],lb=f==="b"?"BEFORE · 비포":"AFTER · 애프터",el=byId(f==="b"?"brSnapB":"brSnapA");
+    el.className="brSnapC "+f+(s?" on":"");
+    el.innerHTML='<h3>'+lb+'</h3>'+(s?'<small>'+esc2(s.at)+' 저장 · 계약 '+s.ks.length+'개 · 월 '+s.prem.toLocaleString("ko-KR")+'원</small>':'<small>아직 저장 안 함</small>')
+      +'<div class="trow"><button type="button" class="btn small" data-snap="'+f+'">📌 '+(f==="b"?"비포":"애프터")+'로 저장</button>'+(s?'<button type="button" class="btn small" data-snapdel="'+f+'">지우기</button>':'')+'</div>'}
+  function paintSnap(){snapCard("b");snapCard("a");byId("brCmp").innerHTML=snapHtml(D,byId("brOnlyCh").checked)}
+  host.addEventListener("click",function(e){var t=e.target.closest("[data-snap],[data-snapdel]");if(!t||!host.contains(t))return;
+    if(t.dataset.snap)return takeSnap(t.dataset.snap);
+    var f=t.dataset.snapdel;if(!confirm((f==="b"?"비포":"애프터")+" 저장을 지울까요? (위 표의 숫자는 그대로 둬요)"))return;delete D[f==="b"?"snapB":"snapA"];save();paintSnap()});
+  // 담보 비교표(영업도구)로: 비포·애프터 두 칸 + 바뀐 담보만
+  function toCmp(){var d=snapDiff(D);if(!d){byId("brMsg").textContent="비포와 애프터를 둘 다 저장해야 보낼 수 있어요.";return}
+    if(typeof cmp==="undefined"||typeof renderCmp!=="function"){byId("brMsg").textContent="담보 비교표를 못 찾았어요.";return}
+    if(!confirm("담보 비교표의 지금 내용을 지우고 "+D.name+"님 비포·애프터로 바꿀까요?"))return;
+    cmp={cols:[{n:"비포 "+D.snapB.at,p:String(D.snapB.prem||"")},{n:"애프터 "+D.snapA.at,p:String(D.snapA.prem||"")}],
+      rows:d.cov.filter(function(r){return r.b!==r.a}).map(function(r){return{n:r.name,v:[r.b?String(r.b):"",r.a?String(r.a):""]}})};
+    cmpSave();renderCmp();tab("cmp");scrollTo(0,0)}
+  byId("brToCmp").onclick=toCmp;
+  byId("brOnlyCh").onchange=paintSnap;
   function load(name){var s=g(key(name),null);if(s){D=Object.assign(blank(),s)}}
   byId("brBody").addEventListener("input",function(e){var t=e.target;if(!t.classList.contains("brC"))return;var i=t.dataset.i,f=t.dataset.f;D.rows[i]=D.rows[i]||{};D.rows[i][f]=t.value.replace(/[^0-9]/g,"");save();paintSum();
     var tr=t.closest("tr");var r=D.rows[i];var b=+r.b||0,a=+r.a||0,d=a-b;var cell=tr.querySelector(".brD");cell.className="brD "+(d>0?"up":d<0?"dn":"");cell.textContent=(b||a)?((d>0?"▲ +":d<0?"▼ ":"- ")+(d?Math.abs(d).toLocaleString("ko-KR"):"")):""});
@@ -5134,8 +5189,8 @@ window.sbReportMount=function(host,seed){
   // 고객 하나를 리포트에 적용: 저장된 리포트가 있으면 그걸(후 포함) 불러오고, 없으면 그 사람 보장분석 글로 전(현재)을 자동 채움
   function applySource(o){
     var saved=g(key(o.name),null);
-    if(saved){load(o.name);fillTop();paintRows();paintSum();byId("brMsg").textContent="저장된 "+o.name+" 리포트를 불러왔어요. (전/후 그대로)";return}
-    D=blank();D.name=o.name||"";D.birth=o.birth||"";D.phone=o.phone||"";fillTop();
+    if(saved){load(o.name);fillTop();paintRows();paintSum();paintSnap();byId("brMsg").textContent="저장된 "+o.name+" 리포트를 불러왔어요. (전/후 그대로)";return}
+    D=blank();D.name=o.name||"";D.birth=o.birth||"";D.phone=o.phone||"";fillTop();paintSnap();
     if(o.text){fillBefore(o.text,{sex:o.sex,age:o.age,name:o.name,birth:o.birth})}
     else{paintRows();paintSum();byId("brMsg").textContent=o.name?(o.name+" 고객 정보를 채웠어요. 보장분석이 없어 전/후는 직접 넣어 주세요."):""}}
   var q=byId("brQ"),list=byId("brList");
@@ -5148,13 +5203,31 @@ window.sbReportMount=function(host,seed){
       list.appendChild(b)})};
   if(seed&&(seed.name||seed.text)){if(seed.text){var card=byId("brQ").closest("section");if(card)card.style.display="none"}applySource(seed)}
   else{fillTop();paintRows();paintSum()}
+  paintSnap();
 };
+// 비포·애프터 비교: 계약(증권번호, 없으면 보험사+상품명)으로 유지·해지·신규, 담보 이름(띄어쓰기 무시)별 합계 전/후
+function snapDiff(D){var B=D&&D.snapB,A=D&&D.snapA;if(!B||!A)return null;
+  var kid=function(k){return k.no||(k.ins+"|"+k.prod)},bi={},ai={};B.ks.forEach(function(k){bi[kid(k)]=k});A.ks.forEach(function(k){ai[kid(k)]=k});
+  var keep=B.ks.filter(function(k){return ai[kid(k)]}),gone=B.ks.filter(function(k){return!ai[kid(k)]}),add=A.ks.filter(function(k){return!bi[kid(k)]});
+  var m={},order=[],put=function(L,f){L.forEach(function(k){k.cov.forEach(function(c){var n=String(c.name).replace(/\s/g,"");if(!m[n]){m[n]={name:c.name,cat:c.cat||"기타",b:0,a:0};order.push(n)}m[n][f]+=c.amt})})};
+  put(B.ks,"b");put(A.ks,"a");
+  var cov=order.map(function(n){var r=m[n];r.b=Math.round(r.b*10)/10;r.a=Math.round(r.a*10)/10;return r}).sort(function(x,y){return x.cat<y.cat?-1:x.cat>y.cat?1:0});
+  return{keep:keep,gone:gone,add:add,cov:cov}}
+function snapHtml(D,only){var d=snapDiff(D);
+  if(!d)return D&&(D.snapB||D.snapA)?'<p class="note">'+(D.snapB?"애프터":"비포")+'까지 저장하면 계약 변화와 담보별 전후표가 여기에 나와요.</p>':"";
+  var nf=function(v){return v?v.toLocaleString("ko-KR"):"-"},kl=function(L){return L.length?L.map(function(k){return'<li>'+esc2((k.ins?k.ins+" ":"")+k.prod)+(k.prem?' <small>월 '+k.prem.toLocaleString("ko-KR")+'원</small>':'')+'</li>'}).join(""):'<li style="list-style:none;margin-left:-16px;color:#888">없음</li>'};
+  var rows=d.cov.filter(function(r){return!only||r.b!==r.a}),cat="",tb="";
+  rows.forEach(function(r){if(r.cat!==cat){cat=r.cat;tb+='<tr class="gp"><td colspan="4">'+esc2(cat)+'</td></tr>'}var x=Math.round((r.a-r.b)*10)/10,cl=x>0?"up":x<0?"dn":"";
+    tb+='<tr><td class="brNm">'+esc2(r.name)+'</td><td style="text-align:right">'+nf(r.b)+'</td><td style="text-align:right">'+nf(r.a)+'</td><td class="brD '+cl+'">'+(x?(x>0?"▲ +":"▼ ")+Math.abs(x).toLocaleString("ko-KR"):"-")+'</td></tr>'});
+  return '<h3 style="margin:14px 0 4px">계약 변화</h3><div class="brCh"><div><h4>유지 '+d.keep.length+'건</h4><ul>'+kl(d.keep)+'</ul></div><div class="x"><h4>해지·정리 '+d.gone.length+'건</h4><ul>'+kl(d.gone)+'</ul></div><div class="n"><h4>신규 가입 '+d.add.length+'건</h4><ul>'+kl(d.add)+'</ul></div></div>'
+   +'<h3 style="margin:14px 0 4px">담보별 전후표 <small class="note">(만원, '+(only?"바뀐 담보 "+rows.length+"개":"전체 "+rows.length+"개")+')</small></h3>'
+   +'<div style="overflow:auto"><table class="brT"><thead><tr><th>담보</th><th>비포</th><th>애프터</th><th>증감</th></tr></thead><tbody>'+(tb||'<tr><td colspan="4" style="text-align:center;color:#888">바뀐 담보가 없어요</td></tr>')+'</tbody></table></div>'}
 function printReport(D){
   var ROWS2=["암 진단","유사암·소액암","암 치료비·수술","유방암","여성질환 진단·수술","뇌졸중·뇌출혈","급성심근경색","질병 입원(1일)","중환자실(1일)","상해 수술","골절 진단","질병 후유장해(큰 장해)","질병사망","상해사망","실손 입원","실손 통원"];
   var rows=ROWS2.map(function(n,i){var r=(D.rows[i]||{});var b=+r.b||0,a=+r.a||0,d=a-b;if(!b&&!a)return "";
     var c=d>0?"color:#1d53b8":d<0?"color:#c8312b":"";
     return '<tr><td>'+n+'</td><td style="text-align:right">'+(b?b.toLocaleString("ko-KR"):"-")+'</td><td style="text-align:right">'+(a?a.toLocaleString("ko-KR"):"-")+'</td><td style="text-align:right;'+c+'">'+(d?(d>0?"+":"")+d.toLocaleString("ko-KR"):"-")+'</td></tr>'}).join("");
-  var up=0,dn=0;ROWS2.forEach(function(_,i){var r=D.rows[i]||{};var b=+r.b||0,a=+r.a||0;if(a>b)up++;else if(a<b&&a>0)dn++});
+  var up=0,dn=0;ROWS2.forEach(function(_,i){var r=D.rows[i]||{};var b=+r.b||0,a=+r.a||0;if(a>b)up++;else if(a<b&&(a>0||D.snapA))dn++});
   var pb=+String(D.premB).replace(/\D/g,"")||0,pa=+String(D.premA).replace(/\D/g,"")||0,diff=pa-pb;
   var w=window.open("","_blank");if(!w)return;
   w.document.write('<!doctype html><html><head><meta charset="utf8"><title>'+(D.name||"")+' 보장분석 리포트</title>'
@@ -5162,11 +5235,12 @@ function printReport(D){
    +'h1{font-size:22px;border-bottom:3px solid #0b2d6b;padding-bottom:8px}.info{margin:10px 0;font-size:13px;color:#444}'
    +'.kpi{display:flex;gap:10px;margin:14px 0}.kpi div{flex:1;border:1px solid #e4e8f0;border-radius:10px;padding:10px;text-align:center}.kpi b{display:block;font-size:18px}'
    +'table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{border:1px solid #d5dae3;padding:7px 9px}th{background:#f2f5fa}'
-   +'.note{font-size:11px;color:#888;margin-top:14px}@media print{body{padding:0}}</style></head><body>'
+   +'.note{font-size:11px;color:#888;margin-top:14px}h3{font-size:14px}.brCh{display:flex;gap:8px}.brCh>div{flex:1;border:1px solid #d5dae3;border-radius:8px;padding:6px 8px}.brCh h4{margin:0 0 4px;font-size:12.5px}.brCh ul{margin:0;padding-left:16px;font-size:12px}.brCh .x h4,.dn{color:#c8312b}.brCh .n h4,.up{color:#1d53b8}tr.gp td{background:#f2f5fa;font-weight:700}.brD{text-align:right}@media print{body{padding:0}tr{break-inside:avoid}}</style></head><body>'
    +'<h1>보장분석 리포트</h1>'
    +'<div class="info"><b>'+esc2(D.name||"")+'</b> · 생년월일 '+esc2(D.birth||"-")+' · 상담일 '+esc2(D.consult||"-")+' · 담당 '+esc2(D.fp||"-")+' · 연락처 '+esc2(D.phone||"-")+'</div>'
    +'<div class="kpi"><div><b style="color:#1d53b8">'+up+'건</b>보장 강화</div><div><b style="color:#c8312b">'+dn+'건</b>보장 감소</div><div><b>'+(diff>0?"+":"")+diff.toLocaleString("ko-KR")+'원</b>월 보험료 '+(diff>0?"증가":diff<0?"절감":"변동없음")+'</div></div>'
    +'<table><thead><tr><th>상황 · 보장</th><th>전 (만원)</th><th>후 (만원)</th><th>증감</th></tr></thead><tbody>'+(rows||'<tr><td colspan=4 style="text-align:center;color:#888">입력된 보장이 없어요</td></tr>')+'</tbody></table>'
+   +(snapDiff(D)?'<h2 style="font-size:16px;margin-top:22px">비포 '+esc2(D.snapB.at)+' → 애프터 '+esc2(D.snapA.at)+'</h2>'+snapHtml(D,true):'')
    +'<p class="note">월 보험료 전 '+pb.toLocaleString("ko-KR")+'원 → 후 '+pa.toLocaleString("ko-KR")+'원. 금액은 만원 단위. 실제 보장·보험료는 약관과 설계서로 확인하세요.</p>'
    +'</body></html>');
   w.document.close();setTimeout(function(){w.print()},300);
