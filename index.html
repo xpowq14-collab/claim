@@ -887,7 +887,7 @@ button.mzJ{display:grid;grid-template-columns:1fr 210px;gap:12px}.mzJN{font-weig
 .slBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}.slBar b{font-size:18px;margin-right:6px}
 .slGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:8px}
 .slTile{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;display:flex;flex-direction:column}
-.slTile.empty{border-style:dashed}.slTile.drag{opacity:.5}.slTile.ov{outline:3px solid var(--accent)}
+.slSaved{color:#15803d;font-weight:700}.slTile.empty{border-style:dashed}.slTile.drag{opacity:.5}.slTile.ov{outline:3px solid var(--accent)}
 .slNo{position:absolute;top:6px;left:6px;background:#000a;color:#fff;border-radius:8px;padding:1px 8px;font-weight:700;z-index:1}
 .slGrip{position:absolute;top:4px;right:6px;font-size:22px;cursor:grab;touch-action:none;z-index:1;background:#fffc;border-radius:8px;padding:0 6px;color:#333}
 .slPrev{height:130px;display:grid;place-items:center;background:var(--bg);color:var(--muted);position:relative}.slPrev img,.slPrev video{width:100%;height:130px;object-fit:cover}
@@ -2788,13 +2788,13 @@ function slDeck(){const d=store.get("slideDeck",null);if(d&&d.topics){if(!d.pet)
   for(const t of T){const a=[];if(CONS.some(c=>c.id===t.id))a.push({id:slId(),k:"t",memo:memo[t.id]||""});
     for(const m of ph[t.id]||[])a.push({id:slId(),k:"i",m,memo:""});while(a.length<10)a.push(slEmpty());nd.tiles[t.id]=a}
   store.set("slideDeck",nd);return nd}
-const slSave=d=>store.set("slideDeck",d);
+const slSave=d=>store.set("slideDeck",d); // 바꿀 때마다 바로 이 기기에 저장(저장 단추 없음)
 const slU=new Map();
 async function slUrl(k){if(!k)return"";if(slU.has(k))return slU.get(k);const b=await idb("readonly",s=>s.get(k)).catch(()=>null);const u=b?URL.createObjectURL(b):"";if(u)slU.set(k,u);return u}
 const slDrop=async x=>{for(const k of [x.m,"ink_"+x.id])if(k){await idb("readwrite",s=>s.delete(k)).catch(()=>null);slU.delete(k)}};
 const slText=tid=>{const c=CONS.find(c=>c.id===tid);if(!c)return '<div class="slCard"><p>글 슬라이드</p></div>';
   return `<div class="slCard"><h2>${c.ic} ${esc(c.n)}</h2><p class="csSay">“${esc(c.say)}”</p>${(c.num||[]).length?`<div class="csNums">${c.num.map(([b,t])=>`<div><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join("")}</div>`:""}${(c.more||[]).length?`<ul class="csMore">${c.more.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:""}</div>`};
-let slMode="show",slTopic=null,slS=null,slGT=null;
+let slMode="show",slTopic=localStorage.getItem("slTopicLast"),slS=null,slGT=null,slMsg=""; // 다시 열어도 마지막에 고친 주제 그대로(엉뚱한 주제에 들어가지 않게)
 async function renderCons(){const d=slDeck(),B=$("csBody");
   $("csMode").innerHTML=[["show","▶ 상담하기"],["edit","✎ 슬라이드 자료 수정하기"],...Object.entries(JF_CS).map(([k,v])=>[k,v[2]])].map(([k,t])=>`<button type="button" data-mode="${k}" aria-pressed="${slMode===k}">${t}</button>`).join("");
   if(slMode==="case")return ckOpen(B);
@@ -2815,7 +2815,7 @@ async function renderCons(){const d=slDeck(),B=$("csBody");
     <p class="note">주제를 누르면 사진이 바둑판처럼 쫙 보여요. 한 장을 누르면 그 장부터 화면 가득 보여요. 손가락으로 좌우로 밀어 넘기고, ✏️ 펜으로 체크·밑줄, 📝 메모를 남길 수 있어요.</p>`;return}
   if(!d.topics.some(t=>t.id===slTopic))slTopic=(d.topics[0]||{}).id;const ts=d.tiles[slTopic]||[],tp=d.topics.find(t=>t.id===slTopic)||{};
   B.innerHTML=`<div class="slEdT">${d.topics.map(t=>`<button type="button" data-tp="${t.id}" aria-pressed="${t.id===slTopic}">${t.ic||"📌"} ${esc(t.n)}</button>`).join("")}<button type="button" data-tadd="1">＋ 주제 추가</button></div>
-    ${tp.id?`<div class="slBar"><b>${tp.ic||"📌"} ${esc(tp.n)}</b><button type="button" data-tmv="-1">◀ 주제 앞으로</button><button type="button" data-tmv="1">주제 뒤로 ▶</button><button type="button" data-tren="1">이름 바꾸기</button><button type="button" data-tdel="1">주제 지우기</button></div>
+    ${tp.id?`<div class="slBar"><b>${tp.ic||"📌"} ${esc(tp.n)}</b><button type="button" data-tmv="-1">◀ 주제 앞으로</button><button type="button" data-tmv="1">주제 뒤로 ▶</button><button type="button" data-tren="1">이름 바꾸기</button><button type="button" data-tdel="1">주제 지우기</button><span class="note slSaved">${slMsg?esc(slMsg):"✅ 넣으면 바로 자동 저장돼요"}</span></div>
     <p class="note">🖼️ 사진은 칸에 <b>끌어다 놓거나</b>, 복사한 뒤 <b>Ctrl+V</b>로 붙여넣어도 들어가요(여러 장 한 번에 가능). 순서는 ⠿를 끌거나 ◀ ▶로 바꿔요. 📱 사진·동영상은 아직 이 기기에만 저장돼요.</p>
     <div class="slGrid">${ts.map((x,i)=>`<div class="slTile${x.k?"":" empty"}" data-i="${i}"><span class="slNo">${i+1}</span><span class="slGrip" data-grip="${i}" aria-label="끌어서 순서 바꾸기">⠿</span>
       <div class="slPrev" data-pv="${i}">${x.k?"":"빈 칸"}</div>
@@ -2830,8 +2830,8 @@ $("v-cons").onclick=async e=>{const b=e.target.closest("button");if(!b||b.closes
   if(d.play){slGT=d.play;scrollTo(0,0);return renderCons()}
   if(d.back){slGT=null;return renderCons()}
   if(d.at!=null)return slPlay(slGT,+d.at);
-  if(d.tp){slTopic=d.tp;return renderCons()}
-  if(d.tadd){const n=(prompt("새 주제 이름 (예: 간병인, 독감)")||"").trim();if(!n)return;const id="u"+Date.now();D.topics.push({id,n,ic:"📌"});D.tiles[id]=Array.from({length:10},slEmpty);slTopic=id}
+  if(d.tp){slTopic=d.tp;localStorage.setItem("slTopicLast",slTopic);slMsg="";return renderCons()}
+  if(d.tadd){const n=(prompt("새 주제 이름 (예: 간병인, 독감)")||"").trim();if(!n)return;const id="u"+Date.now();D.topics.push({id,n,ic:"📌"});D.tiles[id]=Array.from({length:10},slEmpty);slTopic=id;localStorage.setItem("slTopicLast",id)}
   else if(d.tmv){const i=D.topics.findIndex(t=>t.id===slTopic);if(!slMove(D.topics,i,i+ +d.tmv))return}
   else if(d.tren){const t=D.topics.find(t=>t.id===slTopic),n=(prompt("주제 이름",t.n)||"").trim();if(!n)return;t.n=n}
   else if(d.tdel){const t=D.topics.find(t=>t.id===slTopic);if(!confirm(`'${t.n}' 주제와 그 안의 사진·동영상·메모를 지울까요?`))return;
@@ -2854,6 +2854,8 @@ async function slPutFiles(files,at){files=[...files].filter(f=>/^(image|video)\/
       if(!y){await idb("readwrite",s=>s.delete(k)).catch(()=>null);continue}
       const old={id:y.id,m:y.m};y.m=k;y.k=v?"v":"i";slSave(D2);slDrop(old)} // 읽고 바로 저장(사이에 await 없음)
     catch(er){console.error(er);bad.push(`${fl.name||"사진"}: ${er&&er.name==="QuotaExceededError"?"기기 저장 공간이 꽉 찼어요":er&&er.name==="EncodingError"||er&&er.name==="InvalidStateError"?"이 형식은 못 읽어요(아이폰 HEIC면 JPG로 바꿔 주세요)":(er&&(er.name+" "+er.message))||"알 수 없는 오류"}`)}}
+  const ok=files.length-bad.length,tn=(slDeck().topics.find(t=>t.id===tid)||{}).n||"";
+  if(ok)slMsg=`✅ '${tn}'에 ${ok}장 저장했어요 (${new Date().toLocaleTimeString("ko-KR",{hour:"numeric",minute:"2-digit"})})`;
   renderCons();if(bad.length)alert("넣지 못한 파일이 있어요.\n"+bad.join("\n")+"\n\n이 글을 그대로 알려 주시면 바로 고칠게요.")}
 $("v-cons").addEventListener("change",e=>{const inp=e.target.closest("[data-up]");if(!inp||!inp.files.length)return;const f=[...inp.files];inp.value="";slPutFiles(f,+inp.dataset.up)});
 // 끌어다 놓기: 칸 위에 놓으면 그 칸부터, 칸 밖(편집 화면)에 놓으면 첫 빈 칸부터
