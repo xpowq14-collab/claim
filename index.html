@@ -2781,13 +2781,16 @@ const CONS=[
 //    사진·동영상(sl_…)과 펜 자국(ink_…)은 용량 때문에 IndexedDB에만 → 다른 기기에선 '이 기기에 없는 사진'으로 보임
 const slId=()=>Math.random().toString(36).slice(2,10);
 const slEmpty=()=>({id:slId(),k:"",memo:""});
-function slDeck(){const d=store.get("slideDeck",null);if(d&&d.topics){if(!d.pet){d.pet=1;if(!d.topics.some(t=>t.id==="pet")){d.topics.push({id:"pet",n:"반려동물",ic:"🐶"});const a=[{id:slId(),k:"t",memo:""}];while(a.length<10)a.push(slEmpty());d.tiles.pet=a}store.set("slideDeck",d)}return d}
+function slDeck(){const d=store.get("slideDeck",null);if(d&&d.topics){slBgFix(d);if(!d.pet){d.pet=1;if(!d.topics.some(t=>t.id==="pet")){d.topics.push({id:"pet",n:"반려동물",ic:"🐶"});const a=[{id:slId(),k:"t",memo:""}];while(a.length<10)a.push(slEmpty());d.tiles.pet=a}store.set("slideDeck",d)}return d}
   // 처음 한 번: 예전 '상담 자료'(14개 항목 글·내 메모·내 사진, 직접 추가한 항목)를 주제로 옮김
   const memo=store.get("consMemo",{}),ph=store.get("consPh",{}),
     T=[...CONS.map(c=>({id:c.id,n:c.n,ic:c.ic})),{id:"case",n:"사례",ic:"📋"},...store.get("consAdd",[]).map(x=>({id:x.id,n:x.n,ic:"📌"}))],nd={topics:T,tiles:{}};
   for(const t of T){const a=[];if(CONS.some(c=>c.id===t.id))a.push({id:slId(),k:"t",memo:memo[t.id]||""});
     for(const m of ph[t.id]||[])a.push({id:slId(),k:"i",m,memo:""});while(a.length<10)a.push(slEmpty());nd.tiles[t.id]=a}
   store.set("slideDeck",nd);return nd}
+function slBgFix(d){let ch=0;for(const [tid,ts] of Object.entries(d.tiles||{})){const seen=new Set(),keep=ts.filter(x=>x.k!=="b"||!seen.has(x.n)&&seen.add(x.n));
+    if(keep.length!==ts.length){d.tiles[tid]=keep;ch=1}if(seen.size&&!(d.bgIn||{})[tid]){(d.bgIn=d.bgIn||{})[tid]=1;ch=1}}
+  if(ch)store.set("slideDeck",d)} // 기기 맞춤이 표시를 빠뜨려 카드가 여러 번 들어간 것 정리
 const slSave=d=>store.set("slideDeck",d); // 바꿀 때마다 바로 이 기기에 저장(저장 단추 없음)
 const slU=new Map();
 async function slUrl(k){if(!k)return"";if(slU.has(k))return slU.get(k);const b=await idb("readonly",s=>s.get(k)).catch(()=>null);const u=b?URL.createObjectURL(b):"";if(u)slU.set(k,u);return u}
@@ -3934,7 +3937,7 @@ function ghMerge(L,R,B){const m={};
   m.covers=mergeMap(L.covers,R.covers,B.covers);m.tplMap=mergeMap(L.tplMap,R.tplMap,B.tplMap);
   for(const k of["agentName","agentPhone"]){const v=pick(L[k],R[k],B[k]);if(v!==undefined)m[k]=v}
   // 상담 슬라이드: 주제 순서는 바뀐 쪽, 타일(순서·메모)은 주제별로 합침
-  if(L.slideDeck&&R.slideDeck){const b=B.slideDeck||{};m.slideDeck={topics:pick(L.slideDeck.topics,R.slideDeck.topics,b.topics),tiles:mergeMap(L.slideDeck.tiles,R.slideDeck.tiles,b.tiles)}}
+  if(L.slideDeck&&R.slideDeck){const b=B.slideDeck||{};m.slideDeck={topics:pick(L.slideDeck.topics,R.slideDeck.topics,b.topics),tiles:mergeMap(L.slideDeck.tiles,R.slideDeck.tiles,b.tiles),pet:1,bgIn:{...R.slideDeck.bgIn,...L.slideDeck.bgIn}}}
   else if(L.slideDeck||R.slideDeck)m.slideDeck=L.slideDeck||R.slideDeck;
   return m}
 {const L={customers:[{cid:"a",n:1},{cid:"b",n:1}],covers:{x:1}},B={customers:[{cid:"a",n:1},{cid:"b",n:1}],covers:{x:1}},
