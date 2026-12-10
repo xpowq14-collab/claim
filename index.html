@@ -4084,7 +4084,8 @@ $("ghKeyOut").onclick=async()=>{const c=ghCfg();if(!c)return;
   try{await downloads.save({filename:"청구기_잠긴열쇠.txt",data:new Blob([await ghLock(c.tok,c.pw)],{type:"text/plain"})});ghSay("잠긴 열쇠를 다운로드 폴더에 저장했어요. Claude에게 '저장했어'라고 알려 주세요.")}
   catch{ghSay("저장하지 못했어요. 다시 눌러 주세요.")}};
 function ghUi(){const c=ghCfg();$("ghForm").hidden=!!c;$("ghOff").hidden=!c;$("ghRestore").hidden=!c;$("ghKeyOut").hidden=!c||!!GH_KEY;$("ghTokRow").hidden=!!GH_KEY;if(c)$("ghRepo").value=c.repo;
-  $("ghChg").hidden=!c;$("ghRepwRow").hidden=!(c&&ghBad);$("ghForgot").hidden=!TT_MASTER_PUB;
+  $("ghChg").hidden=!c;{const nk=localStorage.getItem("ghKeyNew");if(c&&nk&&nk!==GH_KEY){$("ghNewKey").value=nk;$("ghNewKeyBox").hidden=false;$("ghChg").open=true}} // 새 열쇠를 아직 탑텐에 안 넣었으면 계속 보여 줌
+  $("ghRepwRow").hidden=!(c&&ghBad);$("ghForgot").hidden=!TT_MASTER_PUB;
   const rc=localStorage.getItem("ttRecover")||"";$("ghRec").value=rc;$("ghRecBox").hidden=!rc;$("ghRecNone").hidden=!!rc}
 ghUi();if(ghCfg()){ghSay("맞추는 중…");ghSync()}else ghSay("아직 꺼져 있어요.");
 applyInsurer();
