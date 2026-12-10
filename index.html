@@ -3993,7 +3993,7 @@ function ghMerge(L,R,B){const m={};
   m.claimHistory=Object.values(mergeMap(toMap(L.claimHistory,"id"),toMap(R.claimHistory,"id"),toMap(B.claimHistory,"id"))).sort((a,b)=>b.at-a.at);
   m.customers=Object.values(mergeMap(toMap(L.customers,"cid"),toMap(R.customers,"cid"),toMap(B.customers,"cid")));
   m.covers=mergeMap(L.covers,R.covers,B.covers);m.tplMap=mergeMap(L.tplMap,R.tplMap,B.tplMap);
-  for(const k of["agentName","agentPhone","teamPw"]){const v=pick(L[k],R[k],B[k]);if(v!==undefined)m[k]=v}
+  for(const k of["agentName","agentPhone","teamPw"]){const v=L[k]===""&&B[k]===undefined?R[k]:pick(L[k],R[k],B[k]);if(v!==undefined)m[k]=v} // 처음 연결한 기기의 빈 값이 서버 값을 지우지 않게
   // 상담 슬라이드: 주제 순서는 바뀐 쪽, 타일(순서·메모)은 주제별로 합침
   const slBare=d=>!d||!d.tiles||Object.values(d.tiles).every(ts=>(ts||[]).filter(x=>x.k).length<=1); // 처음 깐 기기의 기본 목록(주제마다 글 1장)
   if(L.slideDeck&&R.slideDeck&&(!B.slideDeck||slBare(L.slideDeck)&&!slBare(R.slideDeck)))m.slideDeck=R.slideDeck; // 처음 연결한 기기는 서버 목록을 받음(덮어쓰지 않음)
@@ -4025,7 +4025,7 @@ $("ghRestore").onclick=async()=>{const c=ghCfg();if(!c){ghSay("먼저 자동 맞
     try{renderHist();custRedraw()}catch{}
     ghSay(`되살렸어요: 고객 ${customers.length-c0}명, 청구 ${hist.length-h0}건을 다시 넣었어요. (버전 ${list.length}개 확인)`)}
   catch{ghSay("예전 버전을 못 읽었어요. 인터넷과 토큰을 확인하고 다시 눌러 주세요.")}};
-let ghWhy="",ghLast="",ghBusy=null,ghAgain=false,ghTimer=0,ghHold=false,ghBad=false; // ghHold: 비밀번호 바꾸는 동안 자동 맞춤 잠깐 멈춤 / ghBad: 이 기기 비밀번호가 서버와 다름
+let ghSha="",ghWhy="",ghLast="",ghBusy=null,ghAgain=false,ghTimer=0,ghHold=false,ghBad=false; // ghHold: 비밀번호 바꾸는 동안 자동 맞춤 잠깐 멈춤 / ghBad: 이 기기 비밀번호가 서버와 다름
 async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
   ghBusy=(async()=>{const c=ghCfg();if(!c||ghHold)return;
     try{for(let tries=0;tries<3;tries++){
@@ -4043,11 +4043,17 @@ async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
       if(JSON.stringify(m)!==JSON.stringify(R)){
         const put=await ghApi(c,"data.enc",{method:"PUT",body:JSON.stringify({message:"sync",content:btoa(await ghLock(m,c.pw)),...(f?{sha:f.sha}:{})})});
         if(put.status===409||put.status===422)continue; // 그 사이 다른 기기가 먼저 씀 → 다시 받아서 합침
-        if(!put.ok)throw new Error("연결")}
+        if(!put.ok)throw new Error("연결");try{ghSha=(await put.json()).content.sha}catch{ghSha=""}}else ghSha=f?f.sha:""
       ghLast="ok";if(ghBad){ghBad=false;ghUi()}_localSet("ghBase",m);setTimeout(docRetry,1000);setTimeout(phRun,1500);ghSay(`자동 맞춤 켜짐 · ${new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 맞춤 (고객 ${customers.length}명, 청구 ${hist.length}건)`);return}
       throw new Error("연결")}
     catch(e){ghLast=e.message;if(e.message==="비번"){ghBad=true;ghUi()}ghSay({열쇠:"GitHub 토큰이 틀렸거나 기간이 끝났어요. 새 토큰을 넣어 주세요.",저장소:`저장소를 못 찾았어요 (${ghWhy}). 저장소 이름과 토큰 권한을 확인해 주세요.`,비번:"비밀번호가 달라요. 다른 기기에서 비밀번호를 바꾼 것 같아요. 아래 '새 비밀번호 넣기'에 새 비밀번호를 넣어 주세요. (서버 내용은 건드리지 않았어요)"}[e.message]||"지금은 연결이 안 돼요. 이 기기에는 그대로 저장돼 있고, 연결되면 다시 맞춰요.")}})();
   try{await ghBusy}finally{ghBusy=null;if(ghAgain){ghAgain=false;ghSync()}}}
+// 1분마다 하는 가벼운 확인: 서버 파일 sha만 보고, 서버도 이 기기도 지난 맞춤 때와 같으면 큰 파일을 안 받고 끝냄
+const ghSame=()=>{const B=store.get("ghBase",null);if(!B)return false;const j=v=>JSON.stringify(v===""?undefined:v);
+  return GH_KEYS.every(k=>j(k==="claimHistory"?hist:k==="customers"?customers:store.get(k,k==="covers"||k==="tplMap"?{}:k==="slideDeck"?undefined:""))===j(B[k]))};
+async function ghQuick(){const c=ghCfg();if(!c||ghHold||ghBusy)return;if(!ghSha||!ghSame())return ghSync();
+  try{const r=await ghApi(c,"data.enc");if(r.ok&&(await r.json()).sha===ghSha)return}catch{return} // 인터넷이 안 되면 조용히 넘김
+  return ghSync()}
 function ghApply(m){hist=m.claimHistory;customers=m.customers;
   for(const k of GH_KEYS)if(m[k]!==undefined)_localSet(k,m[k]);
   if(typeof m.teamPw==="string"&&m.teamPw&&localStorage.getItem("jfpPw")!==m.teamPw){localStorage.setItem("jfpPw",m.teamPw);JF.key=null} // 팀 비밀번호도 맞춤: 새 기기에서 따로 안 넣어도 카드가 보임
@@ -4058,7 +4064,7 @@ const ghSoon=()=>{clearTimeout(ghTimer);ghTimer=setTimeout(ghSync,2500)};
 {const prev=store.set;store.set=(k,v)=>{prev(k,v);if(GH_KEYS.includes(k)&&ghCfg())ghSoon();if(k==="slideDeck")phSoon()}}
 {const p=localStorage.getItem("jfpPw");if(p&&store.get("teamPw","")!==p)store.set("teamPw",p)} // 이 기기에 넣어 둔 팀 비밀번호를 맞춤에 실음
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ghCfg())ghSync()});
-setInterval(()=>{if(!document.hidden&&ghCfg())ghSync()},60000);
+setInterval(()=>{if(!document.hidden&&ghCfg())ghQuick()},60000); // 앱 열 때·돌아올 때·저장할 때는 전체 맞춤, 1분마다는 가벼운 확인
 // 비밀번호로 잠근 토큰. 이게 있으면 비밀번호만 넣으면 됨 (잠겨 있어서 앱 주소가 공개돼도 못 씀)
 const GH_KEY="{\"v\":1,\"salt\":\"rGujK8EoAwI/e2FCiqc/Xg==\",\"iv\":\"c0X8XQsVaWx7Ipdt\",\"ct\":\"6/YugZ3xC7l5MZbejaMz30Ww7Risvh02S1kf+MZNbsHR5w/FPui1pZHxfmZN+7RLEyu104QIL0ftqiu9BNzBe0jX0yuirJ6KwA18vGsb81n6C+J29G/oOvak2JQlo2dfHbF41H12NZDnB2hDKvs+\"}"; // 새 비밀번호로 잠근 출입증(12-10)
 // ── 비밀번호: 강한 비밀번호 규칙·만들기·바꾸기, 복구 코드(대표님 마스터 열쇠로만 열림)
