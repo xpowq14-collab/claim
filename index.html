@@ -2826,7 +2826,8 @@ async function renderCons(){const d=slDeck(),B=$("csBody");
     const u=await slUrl(x.m);p.innerHTML=!u?`<div class="slTx">이 기기에 없는 ${x.k==="v"?"동영상":"사진"}</div>`:x.k==="v"?`<video src="${u}" muted playsinline preload="metadata"></video><i class="slV">▶</i>`:`<img src="${u}" alt="${i+1}번 사진">`}}
 const slMove=(a,i,j)=>{if(j<0||j>=a.length||i===j)return false;a.splice(j,0,a.splice(i,1)[0]);return true};
 $("v-cons").onclick=async e=>{const b=e.target.closest("button");if(!b||b.closest("#slOv"))return;const d=b.dataset,D=slDeck(),ts=D.tiles[slTopic]||[];
-  if(d.mode){slMode=d.mode;slGT=null;return renderCons()}
+  if(d.mode){if(d.mode==="edit"&&slGT){slTopic=slGT;localStorage.setItem("slTopicLast",slGT);slMsg=""} // 보던 주제를 그대로 수정
+    slMode=d.mode;slGT=null;return renderCons()}
   if(d.play){slGT=d.play;scrollTo(0,0);return renderCons()}
   if(d.back){slGT=null;return renderCons()}
   if(d.at!=null)return slPlay(slGT,+d.at);
