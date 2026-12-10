@@ -1534,10 +1534,14 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
       <label class="f">저장소 (아이디/이름)<input id="ghRepo" value="xpowq14-collab/claim-data" autocomplete="off"></label>
       <label class="f" id="ghTokRow">GitHub 토큰<input id="ghTok" type="password" autocomplete="off" placeholder="github_pat_…"></label>
       <label class="f">잠금 비밀번호 (모든 기기에 똑같이)<input id="ghPw" type="password" autocomplete="new-password"></label>
+      <div><button class="btn small" type="button" id="ghGen">강한 비밀번호 만들기</button> <span class="note">새로 정할 때는 12글자 이상, 글자+숫자. 만들면 꼭 따로 적어 두세요.</span></div>
       <button class="btn small primary" type="button" id="ghOn">자동 맞춤 켜기</button>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn small primary" type="button" id="ghRestore" hidden>예전 내용 되살리기</button><button class="btn small" type="button" id="ghKeyOut" hidden>핸드폰용 잠긴 열쇠 저장</button><button class="btn small" type="button" id="ghOff" hidden>이 기기에서 끄기</button></div>
     <p class="note" id="ghMsg" role="status" style="margin-top:8px"></p>
+    <div id="ghRepwRow" hidden style="margin-top:10px;display:grid;gap:8px"><label class="f">새 비밀번호 넣기 (다른 기기에서 바꾼 비밀번호)<input id="ghRepw" type="password" autocomplete="off"></label><button class="btn small primary" type="button" id="ghRepwGo">새 비밀번호로 이어서 맞추기</button></div>
+    <details id="ghChg" hidden style="margin-top:10px"><summary>비밀번호 바꾸기</summary><div style="display:grid;gap:8px;margin-top:8px"><label class="f">지금 비밀번호<input id="ghPwOld" type="password" autocomplete="off"></label><label class="f">새 비밀번호 (12글자 이상, 글자+숫자)<input id="ghPwNew" type="password" autocomplete="new-password"></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" type="button" id="ghGenChg">강한 비밀번호 만들기</button><button class="btn small primary" type="button" id="ghPwGo">비밀번호 바꾸기</button></div><div id="ghNewKeyBox" hidden><p class="note">이 글자를 클로드에게 주면 다른 기기에서도 새 비밀번호만 넣으면 되게 해 드려요. 새 비밀번호는 꼭 따로 적어 두세요.</p><textarea id="ghNewKey" readonly rows="4" style="width:100%"></textarea><button class="btn small" type="button" data-cp="ghNewKey">복사</button></div></div></details>
+    <details id="ghForgot" hidden style="margin-top:10px"><summary>비밀번호를 잊었어요</summary><div style="display:grid;gap:8px;margin-top:8px"><p class="note" id="ghRecNone" hidden>아직 만들어 둔 복구 코드가 없어요. 이 기기에서 자동 맞춤을 켜거나 비밀번호를 바꾸면 만들어져요.</p><div id="ghRecBox"><p class="note">이 코드를 대표님께 보내 주세요. 대표님이 비밀번호를 찾아 드려요.</p><textarea id="ghRec" readonly rows="4" style="width:100%"></textarea><button class="btn small" type="button" data-cp="ghRec">복사</button></div></div></details>
   </section>
 </div>
 
@@ -2262,7 +2266,7 @@ const fromUrl=(u,n)=>{const[h,d]=u.split(","),bin=atob(d),a=new Uint8Array(bin.l
 async function docPut(id,snap){const fl=[];for(const f of snap.files||[]){let p=packMemo.get(f);if(!p){try{p=await packFile(f)}catch{continue}packMemo.set(f,p);packMemo.set(p,p)}fl.push(p)}
   const rec={...snap,files:fl,did:id};await idb("readwrite",s=>s.put(rec,"doc_"+id)).catch(()=>{});
   const pend=new Set(store.get("docPend",[]));pend.add(id);store.set("docPend",[...pend]);await docUp(id,rec)}
-async function docUp(id,rec){const c=ghCfg();if(!c||!rec)return;
+async function docUp(id,rec){const c=ghCfg();if(!c||!rec||ghBad)return;
   try{const body={...rec,files:await Promise.all(rec.files.map(toUrl)),names:rec.files.map(f=>f.name)},path="docs/"+id+".enc";
     let sha;const g=await ghApi(c,path);if(g.ok)sha=(await g.json()).sha;
     const r=await ghApi(c,path,{method:"PUT",body:JSON.stringify({message:"doc",content:btoa(await ghLock(body,c.pw)),...(sha?{sha}:{})})});
@@ -3985,9 +3989,9 @@ $("ghRestore").onclick=async()=>{const c=ghCfg();if(!c){ghSay("먼저 자동 맞
     try{renderHist();custRedraw()}catch{}
     ghSay(`되살렸어요: 고객 ${customers.length-c0}명, 청구 ${hist.length-h0}건을 다시 넣었어요. (버전 ${list.length}개 확인)`)}
   catch{ghSay("예전 버전을 못 읽었어요. 인터넷과 토큰을 확인하고 다시 눌러 주세요.")}};
-let ghWhy="",ghLast="",ghBusy=null,ghAgain=false,ghTimer=0;
+let ghWhy="",ghLast="",ghBusy=null,ghAgain=false,ghTimer=0,ghHold=false,ghBad=false; // ghHold: 비밀번호 바꾸는 동안 자동 맞춤 잠깐 멈춤 / ghBad: 이 기기 비밀번호가 서버와 다름
 async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
-  ghBusy=(async()=>{const c=ghCfg();if(!c)return;
+  ghBusy=(async()=>{const c=ghCfg();if(!c||ghHold)return;
     try{for(let tries=0;tries<3;tries++){
       // 내용과 sha를 같은 응답에서 받음 (따로 받으면 예전 내용+새 sha가 섞여 지운 걸로 착각할 수 있음)
       const f=await ghRead(c);let R={};
@@ -4004,9 +4008,9 @@ async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
         const put=await ghApi(c,"data.enc",{method:"PUT",body:JSON.stringify({message:"sync",content:btoa(await ghLock(m,c.pw)),...(f?{sha:f.sha}:{})})});
         if(put.status===409||put.status===422)continue; // 그 사이 다른 기기가 먼저 씀 → 다시 받아서 합침
         if(!put.ok)throw new Error("연결")}
-      ghLast="ok";_localSet("ghBase",m);setTimeout(docRetry,1000);ghSay(`자동 맞춤 켜짐 · ${new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 맞춤 (고객 ${customers.length}명, 청구 ${hist.length}건)`);return}
+      ghLast="ok";if(ghBad){ghBad=false;ghUi()}_localSet("ghBase",m);setTimeout(docRetry,1000);ghSay(`자동 맞춤 켜짐 · ${new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 맞춤 (고객 ${customers.length}명, 청구 ${hist.length}건)`);return}
       throw new Error("연결")}
-    catch(e){ghLast=e.message;ghSay({열쇠:"GitHub 토큰이 틀렸거나 기간이 끝났어요. 새 토큰을 넣어 주세요.",저장소:`저장소를 못 찾았어요 (${ghWhy}). 저장소 이름과 토큰 권한을 확인해 주세요.`,비번:"비밀번호가 달라요. 다른 기기에서 쓴 비밀번호와 똑같이 넣어 주세요. (서버 내용은 건드리지 않았어요)"}[e.message]||"지금은 연결이 안 돼요. 이 기기에는 그대로 저장돼 있고, 연결되면 다시 맞춰요.")}})();
+    catch(e){ghLast=e.message;if(e.message==="비번"){ghBad=true;ghUi()}ghSay({열쇠:"GitHub 토큰이 틀렸거나 기간이 끝났어요. 새 토큰을 넣어 주세요.",저장소:`저장소를 못 찾았어요 (${ghWhy}). 저장소 이름과 토큰 권한을 확인해 주세요.`,비번:"비밀번호가 달라요. 다른 기기에서 비밀번호를 바꾼 것 같아요. 아래 '새 비밀번호 넣기'에 새 비밀번호를 넣어 주세요. (서버 내용은 건드리지 않았어요)"}[e.message]||"지금은 연결이 안 돼요. 이 기기에는 그대로 저장돼 있고, 연결되면 다시 맞춰요.")}})();
   try{await ghBusy}finally{ghBusy=null;if(ghAgain){ghAgain=false;ghSync()}}}
 function ghApply(m){hist=m.claimHistory;customers=m.customers;
   for(const k of GH_KEYS)if(m[k]!==undefined)_localSet(k,m[k]);
@@ -4019,22 +4023,69 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ghCfg())g
 setInterval(()=>{if(!document.hidden&&ghCfg())ghSync()},60000);
 // 비밀번호로 잠근 토큰. 이게 있으면 비밀번호만 넣으면 됨 (잠겨 있어서 앱 주소가 공개돼도 못 씀)
 const GH_KEY="{\"v\":1,\"salt\":\"dWhRE18RVPvzDw3/YfLvMQ==\",\"iv\":\"FtBtigIOM1imSUGp\",\"ct\":\"fDU0CgVS/dw/I6v1qJaFkaINT3TWUQiqJOYj3hinQ/13j0zB5nbrScaC1EgoIaQAgfDOxH7yiYbXeh/VE46b2g5sGO2ByFOteOJDxSrUcnIxn3v2/u+zTZyXiD0KV3n7BeRffTm067Dr7rKDPSL4\"}";
+// ── 비밀번호: 강한 비밀번호 규칙·만들기·바꾸기, 복구 코드(대표님 마스터 열쇠로만 열림)
+const TT_MASTER_PUB=""; // 대표님 마스터 공개 열쇠(spki, base64). 비어 있으면 복구 코드 기능이 꺼짐
+const ghStrong=p=>p.length>=12&&/[A-Za-z]/.test(p)&&/\d/.test(p);
+const GH_NEED="새 비밀번호는 12글자 이상이고 글자와 숫자가 모두 있어야 해요.";
+function ghGen(){const A="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";let p;
+  do{const o=[];while(o.length<16)for(const x of crypto.getRandomValues(new Uint8Array(32)))if(x<232&&o.length<16)o.push(A[x%58]);p=o.join("").replace(/(.{4})(?=.)/g,"$1-")}while(!/\d/.test(p));return p}
+async function ttCode(pw){const k=await crypto.subtle.importKey("spki",unb64(TT_MASTER_PUB),{name:"RSA-OAEP",hash:"SHA-256"},false,["encrypt"]);
+  const c=await crypto.subtle.encrypt({name:"RSA-OAEP"},k,new TextEncoder().encode(JSON.stringify({pw})));
+  return"TT1."+b64(new TextEncoder().encode(JSON.stringify({v:1,who:store.get("agentName","")||"",at:new Date().toISOString().slice(0,10),c:b64(c)}))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+async function ttSave(pw){if(TT_MASTER_PUB)try{localStorage.setItem("ttRecover",await ttCode(pw))}catch{}}
+$("ghGen").onclick=()=>{const e=$("ghPw");e.value=ghGen();e.type="text";ghSay("비밀번호를 만들었어요. 꼭 따로 적어 두세요. 모든 기기에 이 비밀번호를 똑같이 넣어야 해요.")};
+$("ghGenChg").onclick=()=>{const e=$("ghPwNew");e.value=ghGen();e.type="text";ghSay("새 비밀번호를 만들었어요. 꼭 따로 적어 두세요.")};
+document.querySelectorAll("[data-cp]").forEach(b=>b.onclick=async()=>{const e=$(b.dataset.cp);e.select();try{await navigator.clipboard.writeText(e.value)}catch{document.execCommand("copy")}b.textContent="복사했어요"});
+// 다른 기기에서 비밀번호를 바꿨을 때: 새 비밀번호로 서버 내용이 열리는지 확인한 뒤에만 이 기기 비밀번호를 바꿈 (서버엔 아무것도 안 씀)
+$("ghRepwGo").onclick=async()=>{const c=ghCfg(),pw=$("ghRepw").value;if(!c||!pw)return;let ok=false;
+  try{const f=await ghRead(c);if(f){await ghOpen(f.text,pw);ok=true}}catch{}
+  if(!ok){ghSay("이 비밀번호로는 열리지 않았어요. 비밀번호와 인터넷을 확인해 주세요.");return}
+  _localSet("ghSync",{...c,pw});await ttSave(pw);$("ghRepw").value="";ghBad=false;ghSay("맞추는 중…");await ghSync();ghUi()};
+// 비밀번호 바꾸기: 확인·준비를 모두 끝낸 뒤 올리고, 올리기가 실패하면 예전 상태 그대로 (첨부 서류가 먼저 올라갔으면 되돌림)
+$("ghPwGo").onclick=async()=>{const c=ghCfg();if(!c)return;const old=$("ghPwOld").value,nw=$("ghPwNew").value;
+  if(!old){ghSay("지금 비밀번호를 넣어 주세요.");return}
+  if(!ghStrong(nw)){ghSay(GH_NEED);return}
+  if(nw===old){ghSay("새 비밀번호가 지금 것과 같아요.");return}
+  ghSay("바꾸는 중… 창을 닫지 마세요.");await ghSync();
+  if(ghLast!=="ok"){ghSay("먼저 맞추기가 안 됐어요. 인터넷을 확인하고 다시 눌러 주세요. 아무것도 바뀌지 않았어요.");return}
+  ghHold=true;const done=[];let msg=""; // msg: 마지막에 다시 보여 줄 안내 (맞춤 안내에 덮이지 않게)
+  const put=(p,txt,sha)=>ghApi(c,p,{method:"PUT",body:JSON.stringify({message:"pw",content:btoa(txt),...(sha?{sha}:{})})});
+  try{const f=await ghRead(c);if(!f)throw new Error("x");
+    let R;try{R=await ghOpen(f.text,old)}catch{msg="지금 비밀번호가 틀렸어요. 아무것도 바뀌지 않았어요.";return}
+    const dl=await ghApi(c,"docs"),docs=[];
+    if(dl.ok){for(const d of await dl.json()){if(!/\.enc$/.test(d.name))continue;const g=await ghRead(c,null,d.path);if(!g)continue;let o;try{o=await ghOpen(g.text,old)}catch{continue}docs.push({p:d.path,sha:g.sha,old:g.text,nw:await ghLock(o,nw)})}}
+    else if(dl.status!==404)throw new Error("x");
+    const gk=await ghLock(c.tok,nw),nd=await ghLock(R,nw);
+    if(await ghOpen(gk,nw)!==c.tok||JSON.stringify(await ghOpen(nd,nw))!==JSON.stringify(R))throw new Error("x");
+    for(const d of docs){const r=await put(d.p,d.nw,d.sha);if(!r.ok)throw new Error("x");done.push({p:d.p,old:d.old,sha:(await r.json()).content.sha})}
+    const r=await put("data.enc",nd,f.sha);if(!r.ok)throw new Error("x"); // 맨 마지막에 올림
+    _localSet("ghSync",{...c,pw:nw});localStorage.setItem("ghKeyNew",gk);await ttSave(nw);
+    $("ghNewKey").value=gk;$("ghNewKeyBox").hidden=false;$("ghPwOld").value="";$("ghPwNew").value="";$("ghPwNew").type="password";ghUi();
+    msg=("비밀번호를 바꿨어요. 새 비밀번호를 꼭 따로 적어 두세요. 다른 기기는 새 비밀번호를 한 번 넣어야 해요.")}
+  catch{for(const d of done.reverse())try{await put(d.p,d.old,d.sha)}catch{}
+    msg=("바꾸지 못했어요. 인터넷이 끊겼거나 그 사이 내용이 바뀌었어요. 지금 비밀번호는 그대로예요. 다시 눌러 주세요.")}
+  finally{ghHold=false;await ghSync();if(msg)ghSay(msg)}};
 $("ghOn").onclick=async()=>{const repo=$("ghRepo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/$/,""),pw=$("ghPw").value;let tok=$("ghTok").value.trim();
   if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){ghSay("저장소는 '아이디/저장소이름' 모양으로 써 주세요. 예: xpowq14-collab/claim-data");return}
-  if(pw.length<8){ghSay("비밀번호는 8글자 이상으로 해 주세요.");return}
-  if(!tok&&GH_KEY)try{tok=await ghOpen(GH_KEY,pw)}catch{ghSay("비밀번호가 달라요. 컴퓨터에서 쓴 비밀번호와 똑같이 넣어 주세요.");return}
+  if(!pw){ghSay("비밀번호를 넣어 주세요.");return}
+  let known=false; // 이미 쓰던 비밀번호면 true (강한 비밀번호 검사를 안 함)
+  if(!tok&&GH_KEY)try{tok=await ghOpen(GH_KEY,pw);known=true}catch{ghSay("비밀번호가 달라요. 컴퓨터에서 쓴 비밀번호와 똑같이 넣어 주세요.");return}
   tok=tok.replace(/[^!-~]/g,""); // 보이지 않는 글자·띄어쓰기 제거
   if(!tok){ghSay("토큰 칸이 비어 있어요. GitHub 화면의 복사 버튼을 누른 뒤 토큰 칸에 붙여넣어 주세요.");return}
   if(!/^(github_pat_|ghp_)/.test(tok)||tok.length<30){ghSay(`토큰이 아니에요. 붙여넣은 글자: "${tok.slice(0,4)}…" (${tok.length}글자). github_pat_ 로 시작하는 90글자 정도여야 해요.`);return}
+  if(!known)try{known=!!await ghRead({repo,tok},null)}catch{} // 서버에 이미 내용이 있으면 쓰던 비밀번호
+  if(!known&&!ghStrong(pw)){ghSay("새 비밀번호는 12글자 이상이고 글자와 숫자가 모두 있어야 해요. '강한 비밀번호 만들기'를 눌러 보세요.");return}
   _localSet("ghSync",{repo,tok,pw});ghSay("맞추는 중…");await ghSync();
-  if(ghLast!=="ok"&&ghLast!=="연결"){localStorage.removeItem("ghSync");ghUi();return} // 토큰·저장소·비번이 틀리면 켜지 않음
-  $("ghTok").value="";$("ghPw").value="";ghUi()};
+  if(ghLast!=="ok"&&ghLast!=="연결"){localStorage.removeItem("ghSync");if(ghLast==="비번"){ghBad=false;ghSay("비밀번호가 달라요. 다른 기기에서 쓴 비밀번호와 똑같이 넣어 주세요. (서버 내용은 건드리지 않았어요)")}ghUi();return} // 토큰·저장소·비번이 틀리면 켜지 않음
+  $("ghTok").value="";$("ghPw").value="";$("ghPw").type="password";await ttSave(pw);ghUi()};
 $("ghOff").onclick=()=>{localStorage.removeItem("ghSync");ghSay("이 기기에서 자동 맞춤을 껐어요. 이 기기 내용은 그대로 있어요.");ghUi()};
 // 토큰을 비밀번호로 잠가 파일로 저장 → Claude가 앱에 넣어 줌 (토큰 원문은 파일에 안 들어감)
 $("ghKeyOut").onclick=async()=>{const c=ghCfg();if(!c)return;
   try{await downloads.save({filename:"청구기_잠긴열쇠.txt",data:new Blob([await ghLock(c.tok,c.pw)],{type:"text/plain"})});ghSay("잠긴 열쇠를 다운로드 폴더에 저장했어요. Claude에게 '저장했어'라고 알려 주세요.")}
   catch{ghSay("저장하지 못했어요. 다시 눌러 주세요.")}};
-function ghUi(){const c=ghCfg();$("ghForm").hidden=!!c;$("ghOff").hidden=!c;$("ghRestore").hidden=!c;$("ghKeyOut").hidden=!c||!!GH_KEY;$("ghTokRow").hidden=!!GH_KEY;if(c)$("ghRepo").value=c.repo}
+function ghUi(){const c=ghCfg();$("ghForm").hidden=!!c;$("ghOff").hidden=!c;$("ghRestore").hidden=!c;$("ghKeyOut").hidden=!c||!!GH_KEY;$("ghTokRow").hidden=!!GH_KEY;if(c)$("ghRepo").value=c.repo;
+  $("ghChg").hidden=!c;$("ghRepwRow").hidden=!(c&&ghBad);$("ghForgot").hidden=!TT_MASTER_PUB;
+  const rc=localStorage.getItem("ttRecover")||"";$("ghRec").value=rc;$("ghRecBox").hidden=!rc;$("ghRecNone").hidden=!!rc}
 ghUi();if(ghCfg()){ghSay("맞추는 중…");ghSync()}else ghSay("아직 꺼져 있어요.");
 applyInsurer();
 // 고객 합치기: 주민번호가 같으면 같은 사람, 주민번호가 한쪽에 없으면 이름(+전화)로 맞춤. 빈 칸만 채우고 기존 값은 안 바꿈
