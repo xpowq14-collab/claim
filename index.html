@@ -2009,7 +2009,7 @@ let pdfjsP=null;
 // worker 파일을 화면 안에서 직접 불러서 씀 (별도 작업창(Worker)이 막혀 있어도 돌아가게)
 const pdfjs=()=>pdfjsP||(pdfjsP=(async()=>{await loadJs(PDFJS+"pdf.min.js");await loadJs(PDFJS+"pdf.worker.min.js");pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+"pdf.worker.min.js";return pdfjsLib})().catch(e=>{pdfjsP=null;throw e}));
 const idb=(mode,fn)=>new Promise((res,rej)=>{const o=indexedDB.open("claimTpl",1);o.onupgradeneeded=()=>o.result.createObjectStore("f");
-  o.onerror=()=>rej(o.error);o.onsuccess=()=>{const t=o.result.transaction("f",mode);const q=fn(t.objectStore("f"));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}});
+  o.onerror=()=>rej(o.error);o.onsuccess=()=>{const t=o.result.transaction("f",mode);const q=fn(t.objectStore("f"));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error||new Error("idb abort"))}});
 const pageList=s=>String(s||"").split(",").flatMap(p=>{const[a,b]=p.split("-").map(x=>parseInt(x));return a?Array.from({length:Math.max(1,(b||a)-a+1)},(_,i)=>a+i):[]});
 const tplPagesOf=c=>tplMeta?pageList(tplMap[c.id]).filter(n=>n<=tplMeta.pages):[];
 async function openTpl(){if(tplDoc)return tplDoc;if(!tplBlob)return null;const lib=await pdfjs();
@@ -2841,9 +2841,20 @@ $("v-cons").onclick=async e=>{const b=e.target.closest("button");if(!b||b.closes
   else if(d.tile)ts.push(slEmpty());
   else return;
   slSave(D);renderCons()};
-$("v-cons").addEventListener("change",async e=>{const inp=e.target.closest("[data-up]");if(!inp||!inp.files[0])return;const fl=inp.files[0],D=slDeck(),x=(D.tiles[slTopic]||[])[+inp.dataset.up];if(!x)return;
-  try{const k="sl_"+slId();await idb("readwrite",s=>s.put(fl,k));await slDrop({id:x.id,m:x.m});x.m=k;x.k=fl.type.startsWith("video")?"v":"i";slSave(D);renderCons()}
-  catch{alert("사진을 넣지 못했어요. 기기 저장 공간을 확인해 주세요.")}});
+$("v-cons").addEventListener("change",async e=>{const inp=e.target.closest("[data-up]");if(!inp||!inp.files[0])return;const fl=inp.files[0],D=slDeck(),tid=slTopic,x=(D.tiles[tid]||[])[+inp.dataset.up];if(!x)return;
+  inp.value="";const pv=document.querySelector(`[data-pv="${inp.dataset.up}"]`);if(pv)pv.textContent="넣는 중…";
+  try{const v=fl.type.startsWith("video"),bl= // 파일을 먼저 메모리로 읽음(클라우드·사진앱 파일도 저장되게)
+v?new Blob([await fl.arrayBuffer()],{type:fl.type}):await slShrink(fl),k="sl_"+slId();
+    await idb("readwrite",s=>s.put(bl,k));
+    const D2=slDeck(),y=(D2.tiles[tid]||[]).find(t=>t.id===x.id); // 기다리는 동안 다른 칸이 바뀌었을 수 있어 새로 읽음
+    if(!y){await idb("readwrite",s=>s.delete(k)).catch(()=>null);return renderCons()}
+    const old={id:y.id,m:y.m};y.m=k;y.k=v?"v":"i";slSave(D2);renderCons();slDrop(old)} // 읽고 바로 저장(사이에 await 없음), 옛 사진은 그다음 지움
+  catch(er){console.error(er);renderCons();alert("사진을 넣지 못했어요. 아이폰 사진(HEIC)이면 JPG로 바꿔서, 클라우드에만 있는 사진이면 기기에 내려받은 뒤 다시 넣어 주세요.")}});
+// 사진은 긴 쪽 2400px·JPEG로 줄여 저장(저장 공간 아끼기). 읽지 못하는 형식(HEIC 등)은 오류로 알림
+async function slShrink(fl){const img=await createImageBitmap(new Blob([await fl.arrayBuffer()],{type:fl.type}),{imageOrientation:"from-image"});
+  try{const r=Math.min(1,2400/Math.max(img.width,img.height)),c=document.createElement("canvas");
+    c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("toBlob")),"image/jpeg",.88))}finally{img.close()}}
 // 타일 끌어서 옮기기 (손가락·마우스 둘 다: pointer 이벤트)
 $("v-cons").addEventListener("pointerdown",e=>{const g=e.target.closest("[data-grip]");if(!g)return;e.preventDefault();const from=+g.dataset.grip,tile=g.closest(".slTile");tile.classList.add("drag");
   const over=ev=>{document.querySelectorAll(".slTile.ov").forEach(t=>t.classList.remove("ov"));const t=document.elementFromPoint(ev.clientX,ev.clientY)?.closest(".slTile");if(t&&t!==tile)t.classList.add("ov");return t};
