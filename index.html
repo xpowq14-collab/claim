@@ -2805,7 +2805,10 @@ async function slBgImport(tid){if(tid==="case"||!BG_TOPIC[tid]||(slDeck().bgIn||
   const D=slDeck(),ts=D.tiles[tid]||(D.tiles[tid]=[]);if((D.bgIn||{})[tid])return; // 기다리는 동안 다른 데서 가져왔으면 그만
   let at=ts.length;while(at&&!ts[at-1].k)at--; // 채운 칸 바로 뒤에 넣음
   ts.splice(at,0,...ns.map(n=>({id:slId(),k:"b",n,memo:""})));(D.bgIn=D.bgIn||{})[tid]=1;slSave(D)}
-const slSrc=(x,big)=>x.k==="b"?(BG.d&&JF.key?bgImg(big?"img":"t",x.n).catch(()=>""):Promise.resolve("")):slUrl(x.m);
+let slBgP=null; // 잠금 풀기·목록 받기는 한 번만(여러 칸이 동시에 불러도)
+const slBgReady=()=>slBgP||(slBgP=(async()=>{if(!JF.key){const pw=localStorage.getItem("jfpPw");if(pw)try{JF.key=await jfKey(pw)}catch(e){}}
+  if(!JF.key)return false;try{BG.d=BG.d||await jfJson("bogam/data.json")}catch(e){return false}return true})().then(ok=>{if(!ok)slBgP=null;return ok}));
+const slSrc=async(x,big)=>x.k==="b"?((await slBgReady())?bgImg(big?"img":"t",x.n).catch(()=>""):""):slUrl(x.m);
 const slNone=x=>x.k==="b"?"🌿 동의보감 자료 (팀 비밀번호를 넣으면 보여요)":`이 기기에 없는 ${x.k==="v"?"동영상":"사진"}`;
 let slMode="show",slTopic=localStorage.getItem("slTopicLast"),slS=null,slGT=null,slMsg=""; // 다시 열어도 마지막에 고친 주제 그대로(엉뚱한 주제에 들어가지 않게)
 async function renderCons(){
