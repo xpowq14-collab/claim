@@ -3995,7 +3995,9 @@ function ghMerge(L,R,B){const m={};
   m.covers=mergeMap(L.covers,R.covers,B.covers);m.tplMap=mergeMap(L.tplMap,R.tplMap,B.tplMap);
   for(const k of["agentName","agentPhone","teamPw"]){const v=pick(L[k],R[k],B[k]);if(v!==undefined)m[k]=v}
   // 상담 슬라이드: 주제 순서는 바뀐 쪽, 타일(순서·메모)은 주제별로 합침
-  if(L.slideDeck&&R.slideDeck){const b=B.slideDeck||{};m.slideDeck={topics:pick(L.slideDeck.topics,R.slideDeck.topics,b.topics),tiles:mergeMap(L.slideDeck.tiles,R.slideDeck.tiles,b.tiles),pet:1,bgIn:{...R.slideDeck.bgIn,...L.slideDeck.bgIn}}}
+  const slBare=d=>!d||!d.tiles||Object.values(d.tiles).every(ts=>(ts||[]).filter(x=>x.k).length<=1); // 처음 깐 기기의 기본 목록(주제마다 글 1장)
+  if(L.slideDeck&&R.slideDeck&&(!B.slideDeck||slBare(L.slideDeck)&&!slBare(R.slideDeck)))m.slideDeck=R.slideDeck; // 처음 연결한 기기는 서버 목록을 받음(덮어쓰지 않음)
+  else if(L.slideDeck&&R.slideDeck){const b=B.slideDeck||{};m.slideDeck={topics:pick(L.slideDeck.topics,R.slideDeck.topics,b.topics),tiles:mergeMap(L.slideDeck.tiles,R.slideDeck.tiles,b.tiles),pet:1,bgIn:{...R.slideDeck.bgIn,...L.slideDeck.bgIn}}}
   else if(L.slideDeck||R.slideDeck)m.slideDeck=L.slideDeck||R.slideDeck;
   return m}
 {const L={customers:[{cid:"a",n:1},{cid:"b",n:1}],covers:{x:1}},B={customers:[{cid:"a",n:1},{cid:"b",n:1}],covers:{x:1}},
