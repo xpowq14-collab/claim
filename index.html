@@ -4022,7 +4022,7 @@ const ghSoon=()=>{clearTimeout(ghTimer);ghTimer=setTimeout(ghSync,2500)};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ghCfg())ghSync()});
 setInterval(()=>{if(!document.hidden&&ghCfg())ghSync()},60000);
 // 비밀번호로 잠근 토큰. 이게 있으면 비밀번호만 넣으면 됨 (잠겨 있어서 앱 주소가 공개돼도 못 씀)
-const GH_KEY=""; // 예전 7자리로 잠긴 출입증은 뺌(12-10). 새 비밀번호로 잠근 걸 받으면 다시 넣기
+const GH_KEY="{\"v\":1,\"salt\":\"rGujK8EoAwI/e2FCiqc/Xg==\",\"iv\":\"c0X8XQsVaWx7Ipdt\",\"ct\":\"6/YugZ3xC7l5MZbejaMz30Ww7Risvh02S1kf+MZNbsHR5w/FPui1pZHxfmZN+7RLEyu104QIL0ftqiu9BNzBe0jX0yuirJ6KwA18vGsb81n6C+J29G/oOvak2JQlo2dfHbF41H12NZDnB2hDKvs+\"}"; // 새 비밀번호로 잠근 출입증(12-10)
 // ── 비밀번호: 강한 비밀번호 규칙·만들기·바꾸기, 복구 코드(대표님 마스터 열쇠로만 열림)
 const TT_MASTER_PUB="MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA+bkv2bbC05RE8J+2gxnfdo2ayv1BTELNnggMsQSonIKPbve+pQIqgiQbDtwLrfPVnllHwepug/DPvrAwC8ygjbhO0CybgiEDPl+cy/EK7mRs0M7Xk9EJ1D+TuESc7CzEOylXJkj66h6uCjy4107mBzA9p1E0CKT/Ky4NtVtYkHZrl8zy8mQIPRL12zbOPQOobw/GExgiEkbkVWihQbOplOAscx2Wd+nH+UY83XiuQbb45gXl0A//pxmClMo1iGE/81jmYeQSDm0YxVvcz1gvlMx7SsQRtS+nZAoqNnKfNUdZx1gU2I2o/SDSTQBT0r5zToM2Vy6DO89L7NyyvdJ0sQSHqdYl4kGkYh0EGV9v/pjMyvIEYYl/ZfjLCo5JD9KQdi5xce6haoP91EroaeN3fmzmKr10MGlR2z4z+iovTB2C6ttzDzMsBhnJUeszKUbQbp5Dcmb7LcY2TwHsl0TPDA0z/LZwupo6cDPPlDYEICFv2e8bxyBK89UpsnH4KTwzAgMBAAE="; // 대표님 마스터 공개 열쇠(spki, base64). 비어 있으면 복구 코드 기능이 꺼짐
 const ghStrong=p=>p.length>=12&&/[A-Za-z]/.test(p)&&/\d/.test(p);
