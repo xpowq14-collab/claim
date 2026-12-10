@@ -3999,6 +3999,8 @@ function ghMerge(L,R,B){const m={};
   if(L.slideDeck&&R.slideDeck&&(!B.slideDeck||slBare(L.slideDeck)&&!slBare(R.slideDeck)))m.slideDeck=R.slideDeck; // 처음 연결한 기기는 서버 목록을 받음(덮어쓰지 않음)
   else if(L.slideDeck&&R.slideDeck){const b=B.slideDeck||{};m.slideDeck={topics:pick(L.slideDeck.topics,R.slideDeck.topics,b.topics),tiles:mergeMap(L.slideDeck.tiles,R.slideDeck.tiles,b.tiles),pet:1,bgIn:{...R.slideDeck.bgIn,...L.slideDeck.bgIn}}}
   else if(L.slideDeck||R.slideDeck)m.slideDeck=L.slideDeck||R.slideDeck;
+  {const n=d=>d&&d.tiles?Object.values(d.tiles).flat().filter(x=>x&&x.k).length:0,big=n(L.slideDeck)>=n(R.slideDeck)?L.slideDeck:R.slideDeck; // 안전장치: 맞춤 한 번에 슬라이드가 절반 넘게 사라지면 사고로 보고 많은 쪽을 지킴
+   if(m.slideDeck&&n(big)>=10&&n(m.slideDeck)<n(big)*0.5)m.slideDeck=big}
   return m}
 {const L={customers:[{cid:"a",n:1},{cid:"b",n:1}],covers:{x:1}},B={customers:[{cid:"a",n:1},{cid:"b",n:1}],covers:{x:1}},
   R={customers:[{cid:"a",n:2},{cid:"c",n:1}],covers:{}},m=ghMerge({...L,customers:[...L.customers,{cid:"d"}]},R,B);
