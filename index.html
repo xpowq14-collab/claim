@@ -2816,10 +2816,10 @@ async function renderCons(){const d=slDeck(),B=$("csBody");
   if(!d.topics.some(t=>t.id===slTopic))slTopic=(d.topics[0]||{}).id;const ts=d.tiles[slTopic]||[],tp=d.topics.find(t=>t.id===slTopic)||{};
   B.innerHTML=`<div class="slEdT">${d.topics.map(t=>`<button type="button" data-tp="${t.id}" aria-pressed="${t.id===slTopic}">${t.ic||"📌"} ${esc(t.n)}</button>`).join("")}<button type="button" data-tadd="1">＋ 주제 추가</button></div>
     ${tp.id?`<div class="slBar"><b>${tp.ic||"📌"} ${esc(tp.n)}</b><button type="button" data-tmv="-1">◀ 주제 앞으로</button><button type="button" data-tmv="1">주제 뒤로 ▶</button><button type="button" data-tren="1">이름 바꾸기</button><button type="button" data-tdel="1">주제 지우기</button></div>
-    <p class="note">📱 사진·동영상은 이 기기에만 저장돼요. (자동 맞춤에는 순서·메모 글만 올라가요) 순서는 ⠿를 끌거나 ◀ ▶로 바꿔요.</p>
+    <p class="note">🖼️ 사진은 칸에 <b>끌어다 놓거나</b>, 복사한 뒤 <b>Ctrl+V</b>로 붙여넣어도 들어가요(여러 장 한 번에 가능). 순서는 ⠿를 끌거나 ◀ ▶로 바꿔요. 📱 사진·동영상은 아직 이 기기에만 저장돼요.</p>
     <div class="slGrid">${ts.map((x,i)=>`<div class="slTile${x.k?"":" empty"}" data-i="${i}"><span class="slNo">${i+1}</span><span class="slGrip" data-grip="${i}" aria-label="끌어서 순서 바꾸기">⠿</span>
       <div class="slPrev" data-pv="${i}">${x.k?"":"빈 칸"}</div>
-      <div class="slTB"><button type="button" data-mv="${i}" data-d="-1" aria-label="앞으로">◀</button><label class="slPick">${x.k?"바꾸기":"＋ 사진·동영상"}<input type="file" accept="image/*,video/*" data-up="${i}" hidden></label><button type="button" data-mv="${i}" data-d="1" aria-label="뒤로">▶</button><button type="button" data-rm="${i}" aria-label="타일 지우기">✕</button></div></div>`).join("")}
+      <div class="slTB"><button type="button" data-mv="${i}" data-d="-1" aria-label="앞으로">◀</button><label class="slPick">${x.k?"바꾸기":"＋ 사진·동영상"}<input type="file" accept="image/*,video/*" data-up="${i}" multiple hidden></label><button type="button" data-mv="${i}" data-d="1" aria-label="뒤로">▶</button><button type="button" data-rm="${i}" aria-label="타일 지우기">✕</button></div></div>`).join("")}
       <button type="button" class="slAdd" data-tile="1">＋ 타일 추가</button></div>`:`<p class="note">주제가 없어요. '＋ 주제 추가'를 눌러 만들어 주세요.</p>`}`;
   for(const [i,x] of ts.entries()){const p=B.querySelector(`[data-pv="${i}"]`);if(!p||!x.k)continue;
     if(x.k==="t"){const c=CONS.find(c=>c.id===slTopic);p.innerHTML=`<div class="slTx">📝 ${esc(c?c.say:"글 슬라이드")}</div>`;continue}
@@ -2841,15 +2841,30 @@ $("v-cons").onclick=async e=>{const b=e.target.closest("button");if(!b||b.closes
   else if(d.tile)ts.push(slEmpty());
   else return;
   slSave(D);renderCons()};
-$("v-cons").addEventListener("change",async e=>{const inp=e.target.closest("[data-up]");if(!inp||!inp.files[0])return;const fl=inp.files[0],D=slDeck(),tid=slTopic,x=(D.tiles[tid]||[])[+inp.dataset.up];if(!x)return;
-  inp.value="";const pv=document.querySelector(`[data-pv="${inp.dataset.up}"]`);if(pv)pv.textContent="넣는 중…";
-  try{const v=fl.type.startsWith("video"),bl= // 파일을 먼저 메모리로 읽음(클라우드·사진앱 파일도 저장되게)
-v?new Blob([await fl.arrayBuffer()],{type:fl.type}):await slShrink(fl),k="sl_"+slId();
-    await idb("readwrite",s=>s.put(bl,k));
-    const D2=slDeck(),y=(D2.tiles[tid]||[]).find(t=>t.id===x.id); // 기다리는 동안 다른 칸이 바뀌었을 수 있어 새로 읽음
-    if(!y){await idb("readwrite",s=>s.delete(k)).catch(()=>null);return renderCons()}
-    const old={id:y.id,m:y.m};y.m=k;y.k=v?"v":"i";slSave(D2);renderCons();slDrop(old)} // 읽고 바로 저장(사이에 await 없음), 옛 사진은 그다음 지움
-  catch(er){console.error(er);renderCons();alert("사진을 넣지 못했어요. 아이폰 사진(HEIC)이면 JPG로 바꿔서, 클라우드에만 있는 사진이면 기기에 내려받은 뒤 다시 넣어 주세요.")}});
+// 사진 넣기: 찾기 단추·붙여넣기(Ctrl+V)·끌어다 놓기 모두 여기로. 여러 장이면 그 칸부터 빈 칸에 차례로(모자라면 칸 추가)
+async function slPutFiles(files,at){files=[...files].filter(f=>/^(image|video)\//.test(f.type));const tid=slTopic;
+  if(!files.length){alert("사진이나 동영상 파일만 넣을 수 있어요.");return}
+  const bad=[];
+  for(const [n,fl] of files.entries()){const D=slDeck(),ts=D.tiles[tid];if(!ts)return;
+    let i=n?ts.findIndex((t,j)=>j>=at&&!t.k):at;if(i<0||i>=ts.length){ts.push(slEmpty());i=ts.length-1;slSave(D);renderCons()}
+    const x=ts[i],pv=document.querySelector(`[data-pv="${i}"]`);if(pv)pv.textContent="넣는 중…";
+    try{const v=fl.type.startsWith("video"),bl=v?new Blob([await fl.arrayBuffer()],{type:fl.type}):await slShrink(fl),k="sl_"+slId(); // 파일을 먼저 메모리로 읽음(클라우드 파일도 저장되게)
+      await idb("readwrite",s=>s.put(bl,k));
+      const D2=slDeck(),y=(D2.tiles[tid]||[]).find(t=>t.id===x.id); // 기다리는 동안 바뀌었을 수 있어 새로 읽음
+      if(!y){await idb("readwrite",s=>s.delete(k)).catch(()=>null);continue}
+      const old={id:y.id,m:y.m};y.m=k;y.k=v?"v":"i";slSave(D2);slDrop(old)} // 읽고 바로 저장(사이에 await 없음)
+    catch(er){console.error(er);bad.push(`${fl.name||"사진"}: ${er&&er.name==="QuotaExceededError"?"기기 저장 공간이 꽉 찼어요":er&&er.name==="EncodingError"||er&&er.name==="InvalidStateError"?"이 형식은 못 읽어요(아이폰 HEIC면 JPG로 바꿔 주세요)":(er&&(er.name+" "+er.message))||"알 수 없는 오류"}`)}}
+  renderCons();if(bad.length)alert("넣지 못한 파일이 있어요.\n"+bad.join("\n")+"\n\n이 글을 그대로 알려 주시면 바로 고칠게요.")}
+$("v-cons").addEventListener("change",e=>{const inp=e.target.closest("[data-up]");if(!inp||!inp.files.length)return;const f=[...inp.files];inp.value="";slPutFiles(f,+inp.dataset.up)});
+// 끌어다 놓기: 칸 위에 놓으면 그 칸부터, 칸 밖(편집 화면)에 놓으면 첫 빈 칸부터
+const slDropAt=e=>{const t=e.target.closest(".slTile");if(t)return +t.dataset.i;const ts=slDeck().tiles[slTopic]||[];const i=ts.findIndex(x=>!x.k);return i<0?ts.length:i};
+$("v-cons").addEventListener("dragover",e=>{if(slMode!=="edit"||!e.dataTransfer.types.includes("Files"))return;e.preventDefault();e.dataTransfer.dropEffect="copy";
+  document.querySelectorAll(".slTile.ov").forEach(t=>t.classList.remove("ov"));e.target.closest(".slTile")?.classList.add("ov")});
+$("v-cons").addEventListener("dragleave",e=>{if(!e.relatedTarget||!$("v-cons").contains(e.relatedTarget))document.querySelectorAll(".slTile.ov").forEach(t=>t.classList.remove("ov"))});
+$("v-cons").addEventListener("drop",e=>{if(slMode!=="edit"||!e.dataTransfer.files.length)return;e.preventDefault();document.querySelectorAll(".slTile.ov").forEach(t=>t.classList.remove("ov"));slPutFiles(e.dataTransfer.files,slDropAt(e))});
+// 붙여넣기(Ctrl+V): 수정 화면이 열려 있을 때 첫 빈 칸부터
+addEventListener("paste",e=>{if($("v-cons").hidden||slMode!=="edit"||slS||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName))return;
+  const f=[...(e.clipboardData?.files||[])];if(!f.length)return;e.preventDefault();const ts=slDeck().tiles[slTopic]||[],i=ts.findIndex(x=>!x.k);slPutFiles(f,i<0?ts.length:i)});
 // 사진은 긴 쪽 2400px·JPEG로 줄여 저장(저장 공간 아끼기). 읽지 못하는 형식(HEIC 등)은 오류로 알림
 async function slShrink(fl){const img=await createImageBitmap(new Blob([await fl.arrayBuffer()],{type:fl.type}),{imageOrientation:"from-image"});
   try{const r=Math.min(1,2400/Math.max(img.width,img.height)),c=document.createElement("canvas");
