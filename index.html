@@ -2854,6 +2854,7 @@ async function phRun(){if(phBusy||!phOk())return;phBusy=true;let fail=0;
           phRm("phPend",m)}}
       catch{fail++;break}
       await new Promise(r=>setTimeout(r,300))}
+    for(const ts of Object.values(slDeckS().tiles||{}))for(const x of ts)if(x.k==="i"&&x.m&&phOk()&&!await idb("readonly",s=>s.count(x.m)).catch(()=>1)){const g=phGet(x.m);if(g)await g} // 다른 기기 사진을 미리 다 받아 둠(열 때 기다림 없게)
   }catch{fail++}finally{phBusy=false}
   phSay(fail||store.get("phPend",[]).length||store.get("phDel",[]).length?"사진 일부는 다음 맞춤 때 다시 올려요":"사진 모두 맞춤")}
 let slMode="show",slTopic=localStorage.getItem("slTopicLast"),slS=null,slGT=null,slMsg=""; // 다시 열어도 마지막에 고친 주제 그대로(엉뚱한 주제에 들어가지 않게)
@@ -3973,7 +3974,7 @@ store.set=(k,v)=>{_localSet(k,v);if(k==="claimHistory")pushList("h",v,"id");else
 
 // ── 컴퓨터·핸드폰 자동 맞춤: 내 GitHub 비공개 저장소에 "내 비밀번호로 잠근" 파일 하나(data.enc)로 저장
 // 3방향 합치기: 지난번 맞춘 내용(base)과 비교해 이 기기에서 바뀐 건 이 기기 것, 안 바뀐 건 서버 것을 씀 (지운 것도 전달됨)
-const GH_KEYS=["claimHistory","customers","covers","agentName","agentPhone","tplMap","slideDeck"];
+const GH_KEYS=["claimHistory","customers","covers","agentName","agentPhone","tplMap","slideDeck","teamPw"];
 const ghSay=t=>{$("ghMsg").textContent=t};
 const b64=u=>{let s="";const a=new Uint8Array(u);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s)};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -3992,7 +3993,7 @@ function ghMerge(L,R,B){const m={};
   m.claimHistory=Object.values(mergeMap(toMap(L.claimHistory,"id"),toMap(R.claimHistory,"id"),toMap(B.claimHistory,"id"))).sort((a,b)=>b.at-a.at);
   m.customers=Object.values(mergeMap(toMap(L.customers,"cid"),toMap(R.customers,"cid"),toMap(B.customers,"cid")));
   m.covers=mergeMap(L.covers,R.covers,B.covers);m.tplMap=mergeMap(L.tplMap,R.tplMap,B.tplMap);
-  for(const k of["agentName","agentPhone"]){const v=pick(L[k],R[k],B[k]);if(v!==undefined)m[k]=v}
+  for(const k of["agentName","agentPhone","teamPw"]){const v=pick(L[k],R[k],B[k]);if(v!==undefined)m[k]=v}
   // 상담 슬라이드: 주제 순서는 바뀐 쪽, 타일(순서·메모)은 주제별로 합침
   if(L.slideDeck&&R.slideDeck){const b=B.slideDeck||{};m.slideDeck={topics:pick(L.slideDeck.topics,R.slideDeck.topics,b.topics),tiles:mergeMap(L.slideDeck.tiles,R.slideDeck.tiles,b.tiles),pet:1,bgIn:{...R.slideDeck.bgIn,...L.slideDeck.bgIn}}}
   else if(L.slideDeck||R.slideDeck)m.slideDeck=L.slideDeck||R.slideDeck;
@@ -4045,11 +4046,13 @@ async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
   try{await ghBusy}finally{ghBusy=null;if(ghAgain){ghAgain=false;ghSync()}}}
 function ghApply(m){hist=m.claimHistory;customers=m.customers;
   for(const k of GH_KEYS)if(m[k]!==undefined)_localSet(k,m[k]);
+  if(typeof m.teamPw==="string"&&m.teamPw&&localStorage.getItem("jfpPw")!==m.teamPw){localStorage.setItem("jfpPw",m.teamPw);JF.key=null} // 팀 비밀번호도 맞춤: 새 기기에서 따로 안 넣어도 카드가 보임
   for(const k of["agentName","agentPhone"])if(typeof m[k]==="string"&&document.activeElement!==$(k))$(k).value=m[k];
   if(m.tplMap){tplMap={...TPL_MAP0,...m.tplMap};try{tplUi()}catch{}}
   try{renderHist();custRedraw();if(!$("v-home").hidden)renderHome();if(!$("v-cons").hidden&&!slS&&!JF_CS[slMode])renderCons()}catch{}} // 사례 카드·동의보감 등은 맞춘 자료와 상관없음: 다시 그리면 펼친 카드가 닫힘
 const ghSoon=()=>{clearTimeout(ghTimer);ghTimer=setTimeout(ghSync,2500)};
 {const prev=store.set;store.set=(k,v)=>{prev(k,v);if(GH_KEYS.includes(k)&&ghCfg())ghSoon();if(k==="slideDeck")phSoon()}}
+{const p=localStorage.getItem("jfpPw");if(p&&store.get("teamPw","")!==p)store.set("teamPw",p)} // 이 기기에 넣어 둔 팀 비밀번호를 맞춤에 실음
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ghCfg())ghSync()});
 setInterval(()=>{if(!document.hidden&&ghCfg())ghSync()},60000);
 // 비밀번호로 잠근 토큰. 이게 있으면 비밀번호만 넣으면 됨 (잠겨 있어서 앱 주소가 공개돼도 못 씀)
@@ -4351,7 +4354,7 @@ async function jfGate(host,again){
   host.innerHTML=`<div class="jfLock"><p>🔒 이 자료는 <b>팀 비밀번호</b>로 잠겨 있어요. 한 번 넣으면 이 기기에서는 다시 묻지 않아요.</p>
     <div class="row"><input type="password" class="jfPw" placeholder="팀 비밀번호" autocomplete="off"><button type="button" class="btn primary jfGo">열기</button></div><p class="note jfErr"></p></div>`;
   const go=async()=>{const pw=host.querySelector(".jfPw").value.trim();if(!pw)return;host.querySelector(".jfErr").textContent="확인 중…";
-    try{JF.key=await jfKey(pw);localStorage.setItem("jfpPw",pw);again()}catch(e){host.querySelector(".jfErr").textContent=/못 찾/.test(e.message)?"자료 파일(jfp 폴더)이 없어요.":"비밀번호가 맞지 않아요."}};
+    try{JF.key=await jfKey(pw);localStorage.setItem("jfpPw",pw);store.set("teamPw",pw);again()}catch(e){host.querySelector(".jfErr").textContent=/못 찾/.test(e.message)?"자료 파일(jfp 폴더)이 없어요.":"비밀번호가 맞지 않아요."}};
   host.querySelector(".jfGo").onclick=go;host.querySelector(".jfPw").onkeydown=e=>{if(e.key==="Enter")go()};return false}
 async function jfMount(host,pg,hs){
   if(!await jfGate(host,()=>jfMount(host,pg,hs)))return;
