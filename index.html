@@ -574,6 +574,7 @@ body:has(#v-home:not([hidden]))::after{content:"";position:fixed;inset:0;z-index
 .crow:first-child{border-top:0}.crow.head{font-size:12px;color:var(--muted,#6b7280);background:rgba(127,127,127,.06);font-weight:600}
 .crow>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.crow .memoT{color:var(--muted,#6b7280);cursor:pointer}
 .crow .act{display:flex;gap:4px}.crow .btn.small{padding:3px 8px}.crow .hv{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;text-align:left;font:inherit}
+.cnoteln{white-space:pre-wrap;font-size:13px;line-height:1.5;margin:0 0 6px;padding:8px 12px;border-radius:10px;background:rgba(255,200,0,.12);border-left:3px solid #e0a800;cursor:pointer;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.cnoteln.full{display:block;-webkit-line-clamp:unset}
 .cnote{display:grid;gap:4px;margin:10px 0 4px}.cnote span{font-size:13px;opacity:.75}.cnote textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit;padding:10px 12px;border-radius:10px}
 .cmemo .pol{display:grid;gap:4px;margin-bottom:8px}.cmemo .pi{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:5px 8px;border-radius:8px;background:rgba(127,127,127,.07)}
 .cmemo .pi b{font-weight:600}.cmemo .pi small{color:var(--muted,#6b7280)}.cmemo .pi.off{opacity:.5}.cmemo .pi.off b{text-decoration:line-through}
@@ -2581,6 +2582,8 @@ function renderCust(){const q=$("custSearch").value.trim(),CV=store.get("covers"
     const go=r.querySelector(".go");go.textContent=hs.length?"재청구":"새 청구";go.title=hs.length?"지난 청구서 내용으로 채우기":"이름·전화·주민번호·지역 채우기";go.onclick=()=>startClaim(c);
     const del=r.querySelector(".del");del.onclick=()=>{if(del.dataset.armed){customers=customers.filter(x=>x!==c);store.set("customers",customers);renderCust()}else{del.dataset.armed=1;del.textContent="한 번 더"}};
     box.append(r);
+    // 메모·특이사항: 고객 줄 바로 아래에 늘 보이게 (접혀 있으면 3줄까지, 누르면 펼침)
+    if(c.note){const n=document.createElement("div");n.className="cnoteln"+(custOpen.has(c)?" full":"");n.textContent="📝 "+c.note;n.title="눌러서 펼치기";n.onclick=()=>mt.onclick();box.append(n)}
     if(custOpen.has(c)){const m=document.createElement("div");m.className="cmemo";
       const ps=c.pol||[];m.innerHTML=`<div class="ccard"><pre></pre><span class="cbtns"><button class="btn small cp" type="button">복사</button><button class="btn small ed" type="button">수정</button></span></div><div class="pol"></div><p class="note cinfo"></p><textarea rows="2" placeholder="상담 메모 (가입 보험, 다음 연락할 일 등)" aria-label="상담 메모"></textarea>`;
       m.querySelector(".cinfo").textContent=[c.kakao?`카톡 저장 이름 "${c.kakao.nm}" · 맞을 확률 ${c.kakao.p}% (${c.kakao.why})`:"카톡 친구에서 못 찾음",c.rrn?"":c.birth?"생년 "+c.birth:"",c.oName&&c.oName!==c.name?"계약자 "+c.oName:"",c.job?"직업 "+c.job:""].filter(Boolean).join(" · ");
