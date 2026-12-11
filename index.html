@@ -2576,6 +2576,10 @@ function renderCust(){const q=$("custSearch").value.trim(),CV=store.get("covers"
         m.querySelector(".ccard").append(d)}}
       const cp=m.querySelector(".cp");cp.onclick=()=>navigator.clipboard.writeText(info).then(()=>{cp.textContent="복사됨"},()=>say("복사가 안 됐어요. 글자를 길게 눌러 복사해 주세요.","warn"));
       m.querySelector(".ed").onclick=()=>editCust(c,m.querySelector(".ccard"));
+      // 저장해 둔 심평원 진료내역 분석(전체)이 있으면 날짜와 함께 바로 열기
+      {const hb=document.createElement("button");hb.type="button";hb.className="btn small";hb.style.marginTop="6px";hb.textContent="🩺 심평원 정보 보기";hb.disabled=true;hb.title="저장한 심평원 분석이 없어요";
+        m.querySelector(".ccard").append(hb);
+        if(window.sbHiraGet)sbHiraGet(c.name).then(o=>{if(!o)return;hb.disabled=false;hb.textContent="🩺 심평원 정보 보기 ("+new Date(o.at).toLocaleDateString("ko-KR")+" 저장)";hb.title="";hb.onclick=()=>{markOpen(c);sbHiraOpen(c.name)}})}
       const pl=m.querySelector(".pol");if(!ps.length)pl.innerHTML='<p class="note">중겸 전산에 가입 보험이 없어요.</p>';
       for(const p of ps){const d=document.createElement("div");d.className="pi"+(polOn(p)?"":" off");
         d.innerHTML='<b></b><small></small>';d.querySelector("b").textContent=p.t;
