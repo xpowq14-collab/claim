@@ -2511,9 +2511,9 @@ function editCust(c,box,isNew){box.innerHTML="";box.classList.add("editing");
     if(v.rrn&&!/^\d{6}-\d{7}$/.test(v.rrn)){err("주민번호는 숫자 13자리로 써 주세요. 예: 900101-1234567");return}
     if(fe.fam.some(f=>!f.rel)){err("가족의 관계(배우자·자녀 등)를 골라 주세요.");return}
     const dup=v.rrn&&customers.find(x=>x!==c&&x.rrn===v.rrn);
-    if(dup&&(isNew||dup.name!==v.name)){err("같은 주민번호의 고객이 이미 있어요: "+dup.name+(isNew?" (그 고객을 열어 고쳐 주세요)":""));return}
+    if(dup&&isNew){err("같은 주민번호의 고객이 이미 있어요: "+dup.name+(isNew?" (그 고객을 열어 고쳐 주세요)":""));return}
     if(dup){ // 메리츠 자동 추가 등으로 같은 사람이 두 줄 → 확인 후 한 사람으로 합침 (적은 값이 우선, 보장분석·메모·가족도 옮김)
-      if(!confirm(dup.name+"님이 같은 주민번호로 이미 있어요. 두 줄을 한 사람으로 합칠까요?\n(지금 적은 내용으로 채우고, 보장분석·메모·가족관계도 옮겨요)"))return;
+      if(!confirm((dup.name===v.name?dup.name+"님이":"이름이 \u201C"+dup.name+"\u201D(으)로 된 고객이")+" 같은 주민번호로 이미 있어요. 두 줄을 한 사람("+v.name+")으로 합칠까요?\n(지금 적은 내용으로 채우고, 보장분석·메모·가족관계도 옮겨요)"))return;
       for(const[k]of EDIT_FIELDS)if(v[k])dup[k]=v[k];
       const n=nta.value.trim();if(n&&!(dup.note||"").includes(n))dup.note=[dup.note,n].filter(Boolean).join("\n");
       if(c.memo&&c.memo!=="메리츠 보장분석에서 자동 추가"&&!(dup.memo||"").includes(c.memo))dup.memo=[dup.memo,c.memo].filter(Boolean).join(" / ");
@@ -2521,7 +2521,7 @@ function editCust(c,box,isNew){box.innerHTML="";box.classList.add("editing");
       const all=store.get("covers",{});if(c.cid&&all[c.cid]){if(!all[cidOf(dup)]||(all[c.cid].at||0)>(all[dup.cid].at||0))all[dup.cid]=all[c.cid];delete all[c.cid];store.set("covers",all)}
       const fam=[...famOf(dup).map(f=>({cid:f.c.cid,rel:f.rel})),...fe.fam].filter((f,i,a)=>f.cid!==dup.cid&&f.cid!==c.cid&&a.findIndex(g=>g.cid===f.cid)===i);
       setFam(c,[]);customers=customers.filter(x=>x!==c);setFam(dup,fam);dup.same=dup.oName&&dup.oName!==dup.name?"아니오":"예";dup.edited=Date.now();
-      store.set("customers",customers);$("custSearch").value=dup.name;custOpen.add(dup);renderCust.lim=60;renderCust();say(dup.name+"님 두 줄을 한 사람으로 합쳐 저장했어요.","ok");return}
+      store.set("customers",customers);$("custSearch").value=dup.name;custOpen.add(dup);renderCust.lim=60;renderCust();say(dup.name+"님 두 줄을 한 사람으로 합쳐 저장했어요. (이름: "+dup.name+")","ok");return}
     for(const[k]of EDIT_FIELDS){if(v[k])c[k]=v[k];else delete c[k]}
     {const n=nta.value.trim();if(n)c.note=n;else delete c.note}
     c.same=c.oName&&c.oName!==c.name?"아니오":"예";c.edited=Date.now();
