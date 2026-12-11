@@ -574,6 +574,7 @@ body:has(#v-home:not([hidden]))::after{content:"";position:fixed;inset:0;z-index
 .crow:first-child{border-top:0}.crow.head{font-size:12px;color:var(--muted,#6b7280);background:rgba(127,127,127,.06);font-weight:600}
 .crow>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.crow .memoT{color:var(--muted,#6b7280);cursor:pointer}
 .crow .act{display:flex;gap:4px}.crow .btn.small{padding:3px 8px}.crow .hv{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;text-align:left;font:inherit}
+.cnote{display:grid;gap:4px;margin:10px 0 4px}.cnote span{font-size:13px;opacity:.75}.cnote textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit;padding:10px 12px;border-radius:10px}
 .cmemo .pol{display:grid;gap:4px;margin-bottom:8px}.cmemo .pi{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:5px 8px;border-radius:8px;background:rgba(127,127,127,.07)}
 .cmemo .pi b{font-weight:600}.cmemo .pi small{color:var(--muted,#6b7280)}.cmemo .pi.off{opacity:.5}.cmemo .pi.off b{text-decoration:line-through}
 .crow .kk{font-size:11px;font-weight:600;padding:1px 6px;border-radius:9px;vertical-align:1px}.kk.hi{background:rgba(34,197,94,.18);color:#22a559}.kk.mid{background:rgba(234,179,8,.2);color:#b88a00}.kk.lo{background:rgba(127,127,127,.15);color:var(--muted,#6b7280)}
@@ -2453,6 +2454,8 @@ const EDIT_FIELDS=[["name","이름"],["phone","전화번호"],["rrn","주민번�
 const REL=["배우자","자녀","부모","형제자매","기타"],REV={배우자:"배우자",자녀:"부모",부모:"자녀",형제자매:"형제자매",기타:"기타"};
 const cidOf=c=>c.cid||(c.cid="k"+Math.random().toString(36).slice(2,11));
 const byCid=id=>customers.find(x=>x.cid===id);
+// 기기 맞춤(10초마다)이 고객 목록을 새 것으로 바꾸면, 열어 둔 칸이 잡고 있던 고객은 목록 밖 옛 사본이 됨 → 저장할 때 지금 목록의 같은 고객으로 바꿔 씀
+const liveCust=c=>c&&c.cid&&byCid(c.cid)||c;
 const famOf=c=>(c.fam||[]).map(f=>({c:byCid(f.cid),rel:f.rel})).filter(f=>f.c);
 function setFam(c,fam){const me=cidOf(c);c.fam=fam.map(f=>({cid:f.cid,rel:f.rel||""}));
   for(const x of customers){if(x===c)continue;const f=c.fam.find(f=>f.cid===x.cid);
@@ -2497,16 +2500,18 @@ function editCust(c,box,isNew){box.innerHTML="";box.classList.add("editing");
   for(const[k,label]of EDIT_FIELDS){const l=document.createElement("label");l.innerHTML="<span></span><input type='text'>";l.firstChild.textContent=label;
     const i=l.lastChild;i.value=c[k]||"";i.dataset.k=k;if(/phone/i.test(k)){i.type="tel";i.className="ph"}if(/rrn/i.test(k)){i.className="rrn";i.inputMode="numeric"}if(k==="ht"||k==="wt")i.inputMode="decimal";f.append(l)}
   const bt=document.createElement("div");bt.className="cbtns";bt.innerHTML='<button class="btn small primary sv" type="button">저장</button><button class="btn small cx" type="button">취소</button>';
-  const fe=famEditor(c);box.append(f,fe,bt);f.querySelector("input").focus();
+  const fe=famEditor(c),nt=document.createElement("label");nt.className="f cnote";nt.innerHTML='<span>메모·특이사항</span><textarea rows="4" placeholder="예) 고혈압 약 복용 중 / 연락은 저녁에 / 자녀 둘 / 다음 상담 때 실손 전환 얘기하기"></textarea>';
+  const nta=nt.querySelector("textarea");nta.value=c.note||"";box.append(f,nt,fe,bt);f.querySelector("input").focus();
   if(isNew){const pl=document.createElement("label");pl.className="f";pl.innerHTML='통째로 붙여넣기 (이름·주민번호·주소·전화번호를 순서 상관없이 붙여넣으면 알아서 칸에 넣어요)<textarea rows="3" spellcheck="false" placeholder="예)&#10;010-0000-0000&#10;○○시 ○○동 ○○아파트 101동 202호&#10;홍길동&#10;900101-1234567"></textarea>';
     const ta=pl.querySelector("textarea");ta.oninput=()=>{const o=custParse(ta.value);for(const[k,v]of Object.entries(o)){const i=f.querySelector(`input[data-k="${k}"]`);if(i)i.value=v}};box.prepend(pl);ta.focus()}
   bt.querySelector(".cx").onclick=()=>renderCust();
-  bt.querySelector(".sv").onclick=()=>{const v={};f.querySelectorAll("input").forEach(i=>v[i.dataset.k]=i.value.trim());
+  bt.querySelector(".sv").onclick=()=>{if(!isNew)c=liveCust(c);const v={};f.querySelectorAll("input").forEach(i=>v[i.dataset.k]=i.value.trim());
     if(!v.name){say("이름은 비울 수 없어요.","err");return}
     if(v.rrn&&!/^\d{6}-\d{7}$/.test(v.rrn)){say("주민번호는 숫자 13자리로 써 주세요. 예: 900101-1234567","err");return}
     if(v.rrn&&customers.some(x=>x!==c&&x.rrn===v.rrn)){say("같은 주민번호의 고객이 이미 있어요: "+customers.find(x=>x!==c&&x.rrn===v.rrn).name,"err");return}
     if(fe.fam.some(f=>!f.rel)){say("가족의 관계(배우자·자녀 등)를 골라 주세요.","err");return}
     for(const[k]of EDIT_FIELDS){if(v[k])c[k]=v[k];else delete c[k]}
+    {const n=nta.value.trim();if(n)c.note=n;else delete c.note}
     c.same=c.oName&&c.oName!==c.name?"아니오":"예";c.edited=Date.now();
     if(isNew){cidOf(c);c.at=Date.now();customers.push(c);$("custSearch").value=c.name;custOpen.add(c)}
     setFam(c,fe.fam);store.set("customers",customers);renderCust.lim=60;renderCust();say(c.name+(isNew?" 고객을 새로 넣었어요.":" 고객 정보를 고쳤어요."),"ok")}}
@@ -2589,7 +2594,7 @@ function renderCust(){const q=$("custSearch").value.trim(),CV=store.get("covers"
         d.innerHTML=`<div class="cvlh"><b>가입내역</b> <small>메리츠 보장분석 ${new Date(v.at).toLocaleDateString("ko-KR")} 기준 · 정상 ${on.length}건 · 월 ${on.reduce((a,k)=>a+(k.prem||0),0).toLocaleString()}원</small><button class="btn small" type="button">보장분석 보기</button></div>`+
           ks.map(k=>`<div class="pi${covLive(k)?"":" off"}"><b>${esc(k.ins)} · ${esc(covShort(k))}</b><small>${[k.st,(k.from||"").replace(/-/g,"."),(k.pay||"").replace(/[()]/g,""),k.prem?k.prem.toLocaleString()+"원":""].filter(Boolean).join(" · ")}</small></div>`).join("");
         d.querySelector("button").onclick=()=>openCover(c);pl.after(d)}}
-      const t=m.querySelector("textarea");t.value=c.memo||"";t.onchange=()=>{c.memo=t.value.trim();store.set("customers",customers);mt.textContent=c.memo||"메모 쓰기"};box.append(m)}}
+      const t=m.querySelector("textarea");t.value=c.memo||"";t.onchange=()=>{const x=liveCust(c);x.memo=c.memo=t.value.trim();store.set("customers",customers);mt.textContent=x.memo||"메모 쓰기"};box.append(m)}}
   if(list.length>lim){const b=document.createElement("button");b.type="button";b.className="btn more";b.textContent="더 보기 ("+(list.length-lim)+"명 더 있음)";b.onclick=()=>{renderCust.lim=lim+200;renderCust()};box.append(b)}}
 // 글자 칠 때마다 다시 그리지 않고 잠깐 멈추면 그림
 let custT=0;$("custSearch").oninput=()=>{clearTimeout(custT);custT=setTimeout(()=>{renderCust.lim=60;renderCust()},150)};
