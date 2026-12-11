@@ -4976,9 +4976,16 @@ console.assert(cfg.length===ALL.length&&cfg.findIndex(c=>c.k==="jf:sb/tool/prem.
 (function(){
 var CUST=function(){try{return JSON.parse(localStorage.getItem("customers"))||[]}catch(e){return []}};
 var live=function(p){return /정상|납입면제|완납|미승인/.test(p.st||"")};
-// 계약 출처: 보장분석 리포트에 PDF로 읽어 둔 계약(ttBrpt:이름 .cons) → 없으면 고객관리의 정상 계약
+// 그 고객 보장분석표(메리츠 글, covers) → 정상 계약의 보험사·상품·가입일
+function covTextOf(c){var CV={};try{CV=JSON.parse(localStorage.getItem("covers"))||{}}catch(e){}
+  if(c.cid&&CV[c.cid]&&CV[c.cid].text)return CV[c.cid].text;
+  for(var k in CV){var m=CV[k].mz||{};if(m["고객"]===c.name&&CV[k].text)return CV[k].text}
+  if(typeof cvS!=="undefined"&&cvS.name===c.name&&cvS.text)return cvS.text;return ""}
+function consFromCov(c){var t=covTextOf(c);if(!t)return [];try{return covParse(t).filter(covLive).map(function(k){return {ins:k.ins||"",prod:k.prod||"",date:String(k.from||"").replace(/\D/g,"")}})}catch(e){return []}}
+// 계약 출처: 보장분석 리포트에 PDF로 읽어 둔 계약(ttBrpt:이름 .cons) → 보장분석표 → 고객관리의 정상 계약
 function consOf(c){var r=null;try{r=JSON.parse(localStorage.getItem("ttBrpt:"+c.name)||"null")}catch(e){}
   var a=(r&&r.cons||[]).filter(function(x){return x.ins||x.prod});if(a.length)return a;
+  a=consFromCov(c);if(a.length)return a;
   return (c.pol||[]).filter(live).map(function(p){var t=String(p.t||""),i=t.indexOf(" - ");
     return {ins:i<0?t:t.slice(0,i),prod:i<0?"":t.slice(i+3),date:String(p.dt||"").replace(/\D/g,"")}})}
 function feed(c){var a=consOf(c);
@@ -4988,9 +4995,17 @@ function feed(c){var a=consOf(c);
   try{var cur=JSON.parse(sessionStorage.getItem("sb_goji_cons")||"[]");if(!cur.length&&a.length)sessionStorage.setItem("sb_goji_cons",JSON.stringify(a))}catch(e){}
   return a.length}
 window.sbHiraFeed=feed; // 리포트의 '심평원 고지 확인' 버튼에서 이 고객 계약을 심평원 분석으로 넘길 때 재사용
+// 심평원 화면의 「보장분석 리포트에서 계약 불러오기」: 연결된 고객(없으면 보장분석 화면 고객, 그래도 없으면 이름을 물어봄)의 계약을 바로 돌려줌
+window.sbConsNow=function(){var x=null;try{x=JSON.parse(sessionStorage.getItem("sb_ctx_cust")||"null")}catch(e){}
+  var nm=(x&&x.name)||(typeof cvS!=="undefined"&&cvS.name)||prompt("어느 고객 계약을 불러올까요? (고객 이름)","");if(!nm||!(nm=nm.trim()))return [];
+  var c=CUST().filter(function(y){return y.name===nm})[0]||{name:nm};
+  try{sessionStorage.setItem("sb_ctx_cust",JSON.stringify({id:c.cid||nm,name:nm,birth:(c.rrn||"").slice(0,6)}))}catch(e){}
+  return consOf(c)};
 // 예외질환 버튼: 심평원 화면이 찾는 __sbToolRaw 를 넣어 주고, blob 주소(파일로 열면 막힘) 대신 같은 출처(srcdoc)로 띄움
 function fix(h){var a='$("xqF").src=u;',h2=h.replace(a,'$("xqF").srcdoc=raw;');if(h2===h)console.warn("심평원: 예외질환 연결 위치를 못 찾음(원본 바뀜)");
   jfGet("sb/tool/exq.html").then(function(b){if(b)window.__sbRaw={exq:new TextDecoder().decode(b)}});
+  // 「보장분석 리포트에서 계약 불러오기」가 탑텐 고객 계약(리포트·보장분석표·고객관리)을 읽게 함
+  var h3=h2.replace("function oldFromBojang(){",'function oldFromBojang(){try{var P=parent.sbConsNow&&parent.sbConsNow();if(P&&P.length)return P}catch(e){}');if(h3===h2)console.warn("심평원: 계약 불러오기 연결 위치를 못 찾음");h2=h3;
   return h2.replace("<head>",'<head><script>window.__sbToolRaw=function(k){return (parent.__sbRaw||{})[k]||null}<\/script>')}
 // 전체 저장: 심평원 화면이 탭 안에만 잠시 두는 원자료(올린 PDF에서 읽은 진료 전부·기준일·보던 칸) + 기존 보험 점검 계약을 이 기기(IndexedDB)에 고객 이름으로 보관
 var SS=["sb_hira_keep","sb_goji_cons","sb_ctx_cust"];
