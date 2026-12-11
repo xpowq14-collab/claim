@@ -1537,7 +1537,7 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
       <div><button class="btn small" type="button" id="ghGen">강한 비밀번호 만들기</button> <span class="note">새로 정할 때는 12글자 이상, 글자+숫자. 만들면 꼭 따로 적어 두세요.</span></div>
       <button class="btn small primary" type="button" id="ghOn">자동 맞춤 켜기</button>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn small primary" type="button" id="ghRestore" hidden>예전 내용 되살리기</button><button class="btn small" type="button" id="ghKeyOut" hidden>핸드폰용 잠긴 열쇠 저장</button><button class="btn small" type="button" id="ghOff" hidden>이 기기에서 끄기</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn small primary" type="button" id="ghRestore" hidden>예전 내용 되살리기</button><button class="btn small" type="button" id="ghKeyOut" hidden>핸드폰용 잠긴 열쇠 저장</button><button class="btn small" type="button" id="ghOff" hidden>이 기기에서 끄기</button><button class="btn small" type="button" id="ghLeadGo" title="메뉴 순서·첫 화면·화면 색 같은 설정을 이 기기 것으로 다른 기기에 덮어씀 (고객·청구내역은 합침, 안 지움)">이 기기 기준으로 다른 기기 맞추기</button></div>
     <p class="note" id="ghMsg" role="status" style="margin-top:8px"></p>
     <p class="note" id="phSt" role="status"></p>
     <div id="ghRepwRow" hidden style="margin-top:10px;display:grid;gap:8px"><label class="f">새 비밀번호 넣기 (다른 기기에서 바꾼 비밀번호)<input id="ghRepw" type="password" autocomplete="off"></label><button class="btn small primary" type="button" id="ghRepwGo">새 비밀번호로 이어서 맞추기</button></div>
@@ -3982,6 +3982,9 @@ store.set=(k,v)=>{_localSet(k,v);if(k==="claimHistory")pushList("h",v,"id");else
 // 3방향 합치기: 지난번 맞춘 내용(base)과 비교해 이 기기에서 바뀐 건 이 기기 것, 안 바뀐 건 서버 것을 씀 (지운 것도 전달됨)
 const GH_KEYS=["claimHistory","customers","covers","agentName","agentPhone","tplMap","slideDeck","teamPw","navCfg","homeCfg","insProd","favIns","talkTexts","cmpTbl","nwTheme","uiTheme","uiDeco","bgFav","hiraIdx"],GH_X=GH_KEYS.slice(8);
 // 설정류는 저장된 글 그대로 읽음 (null도 "지움"으로 맞춰야 해서 store.get 안 씀)
+// 기준 기기: 마우스로 쓰는 큰 화면(PC). 한 번 기준으로 맞추면 그다음부터는 어느 기기든 바꾼 쪽이 퍼짐
+const ghIsPc=()=>matchMedia("(pointer:fine) and (hover:hover)").matches&&innerWidth>=1024;
+const ghLead=()=>!localStorage.getItem("ghLead1")&&(ghIsPc()||!!localStorage.getItem("ghLeadForce"));
 const ghRaw=k=>{const v=localStorage.getItem(k);if(v===null)return undefined;try{return JSON.parse(v)}catch{return undefined}};
 const ghSay=t=>{$("ghMsg").textContent=t};
 const b64=u=>{let s="";const a=new Uint8Array(u);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s)};
@@ -4025,6 +4028,9 @@ async function ghRead(c,ref,path="data.enc"){const r=await ghApi(c,path+(ref?"?r
   if(!b){const g=await fetch(`https://api.github.com/repos/${c.repo}/git/blobs/${j.sha}`,{cache:"no-store",headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json"}});if(!g.ok)throw new Error("연결");b=(await g.json()).content}
   return{sha:j.sha,text:new TextDecoder().decode(unb64(b.replace(/\s/g,"")))}}
 // 되살리기: 저장소에 남은 예전 버전들(최근 30개)의 고객·청구내역을 이 기기에 다시 합침. 지금 있는 건 안 바꿈
+$("ghLeadGo").onclick=async()=>{if(!ghCfg()){ghSay("먼저 자동 맞춤을 켜 주세요.");return}
+  if(!confirm("메뉴 순서·첫 화면·화면 색 같은 설정을 이 기기 것으로 태블릿·핸드폰에 맞출까요?\n(고객·청구내역은 합쳐지고 지워지지 않아요)"))return;
+  localStorage.removeItem("ghLead1");localStorage.setItem("ghLeadForce","1");ghSay("이 기기 기준으로 맞추는 중…");await ghSync()};
 $("ghRestore").onclick=async()=>{const c=ghCfg();if(!c){ghSay("먼저 자동 맞춤을 켜 주세요.");return}
   ghSay("예전 버전에서 찾는 중…");
   try{const r=await fetch(`https://api.github.com/repos/${c.repo}/commits?path=data.enc&per_page=30`,{cache:"no-store",headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json"}});
@@ -4046,7 +4052,9 @@ async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
       customers.forEach(cidOf);hist.forEach(h=>{if(!h.id)h.id="h"+Math.random().toString(36).slice(2,11)});
       const L={claimHistory:hist,customers,covers:store.get("covers",{}),tplMap:store.get("tplMap",{}),agentName:store.get("agentName",""),agentPhone:store.get("agentPhone",""),slideDeck:store.get("slideDeck",undefined),teamPw:store.get("teamPw","")};
       for(const k of GH_X){const v=ghRaw(k);if(v!==undefined)L[k]=v}
-      const m=ghMerge(L,R,store.get("ghBase",{}));
+      const m=ghMerge(L,R,store.get("ghBase",{})),lead=ghLead();
+      // PC 기준: PC가 새 버전으로 처음 맞출 때(또는 「이 기기 기준으로 맞추기」를 누르면) 설정류는 이 기기 것으로 서버를 덮음 → 태블릿·폰이 따라옴
+      if(lead)for(const k of GH_X)if(L[k]!==undefined)m[k]=["insProd","hiraIdx"].includes(k)?{...(R[k]||{}),...L[k]}:L[k];
       // 안전장치: 한 번에 고객 3명·청구 5건 넘게 사라지면 지우지 않고 이 기기 것을 살려 둠 (서버에도 다시 올라감)
       // shortcut: 진짜로 여러 명을 한꺼번에 지우면 다시 살아남. 그럴 일이 생기면 확인창으로 바꾸기
       for(const[k,key,max]of[["customers","cid",3],["claimHistory","id",5]]){const ids=new Set(m[k].map(x=>x[key])),gone=L[k].filter(x=>!ids.has(x[key]));
@@ -4056,7 +4064,7 @@ async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
         const put=await ghApi(c,"data.enc",{method:"PUT",body:JSON.stringify({message:"sync",content:btoa(await ghLock(m,c.pw)),...(f?{sha:f.sha}:{})})});
         if(put.status===409||put.status===422)continue; // 그 사이 다른 기기가 먼저 씀 → 다시 받아서 합침
         if(!put.ok)throw new Error("연결");try{ghSha=(await put.json()).content.sha}catch{ghSha=""}}else ghSha=f?f.sha:""
-      ghLast="ok";if(ghBad){ghBad=false;ghUi()}_localSet("ghBase",m);setTimeout(docRetry,1000);setTimeout(phRun,1500);setTimeout(()=>window.hiraRun&&hiraRun(),2000);ghSay(`자동 맞춤 켜짐 · ${new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 맞춤 (고객 ${customers.length}명, 청구 ${hist.length}건)`);return}
+      ghLast="ok";if(lead){localStorage.setItem("ghLead1","1");localStorage.removeItem("ghLeadForce")}if(ghBad){ghBad=false;ghUi()}_localSet("ghBase",m);setTimeout(docRetry,1000);setTimeout(phRun,1500);setTimeout(()=>window.hiraRun&&hiraRun(),2000);ghSay(`자동 맞춤 켜짐 · ${new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 맞춤 (고객 ${customers.length}명, 청구 ${hist.length}건)`);return}
       throw new Error("연결")}
     catch(e){ghLast=e.message;if(e.message==="비번"){ghBad=true;ghUi()}ghSay({열쇠:"GitHub 토큰이 틀렸거나 기간이 끝났어요. 새 토큰을 넣어 주세요.",저장소:`저장소를 못 찾았어요 (${ghWhy}). 저장소 이름과 토큰 권한을 확인해 주세요.`,비번:"비밀번호가 달라요. 다른 기기에서 비밀번호를 바꾼 것 같아요. 아래 '새 비밀번호 넣기'에 새 비밀번호를 넣어 주세요. (서버 내용은 건드리지 않았어요)"}[e.message]||"지금은 연결이 안 돼요. 이 기기에는 그대로 저장돼 있고, 연결되면 다시 맞춰요.")}})();
   try{await ghBusy}finally{ghBusy=null;if(ghAgain){ghAgain=false;ghSync()}}}
