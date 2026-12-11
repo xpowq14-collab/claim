@@ -2499,17 +2499,29 @@ function editCust(c,box,isNew){box.innerHTML="";box.classList.add("editing");
   const f=document.createElement("div");f.className="cedit";
   for(const[k,label]of EDIT_FIELDS){const l=document.createElement("label");l.innerHTML="<span></span><input type='text'>";l.firstChild.textContent=label;
     const i=l.lastChild;i.value=c[k]||"";i.dataset.k=k;if(/phone/i.test(k)){i.type="tel";i.className="ph"}if(/rrn/i.test(k)){i.className="rrn";i.inputMode="numeric"}if(k==="ht"||k==="wt")i.inputMode="decimal";f.append(l)}
-  const bt=document.createElement("div");bt.className="cbtns";bt.innerHTML='<button class="btn small primary sv" type="button">저장</button><button class="btn small cx" type="button">취소</button>';
+  const bt=document.createElement("div");bt.className="cbtns";bt.innerHTML='<button class="btn small primary sv" type="button">저장</button><button class="btn small cx" type="button">취소</button><b class="cerr" role="alert" style="color:#d33;font-size:13px;align-self:center"></b>';
+  const err=t=>{say(t,"err");bt.querySelector(".cerr").textContent="⚠️ "+t};
   const fe=famEditor(c),nt=document.createElement("label");nt.className="f cnote";nt.innerHTML='<span>메모·특이사항</span><textarea rows="4" placeholder="예) 고혈압 약 복용 중 / 연락은 저녁에 / 자녀 둘 / 다음 상담 때 실손 전환 얘기하기"></textarea>';
   const nta=nt.querySelector("textarea");nta.value=c.note||"";box.append(f,nt,fe,bt);f.querySelector("input").focus();
   if(isNew){const pl=document.createElement("label");pl.className="f";pl.innerHTML='통째로 붙여넣기 (이름·주민번호·주소·전화번호를 순서 상관없이 붙여넣으면 알아서 칸에 넣어요)<textarea rows="3" spellcheck="false" placeholder="예)&#10;010-0000-0000&#10;○○시 ○○동 ○○아파트 101동 202호&#10;홍길동&#10;900101-1234567"></textarea>';
     const ta=pl.querySelector("textarea");ta.oninput=()=>{const o=custParse(ta.value);for(const[k,v]of Object.entries(o)){const i=f.querySelector(`input[data-k="${k}"]`);if(i)i.value=v}};box.prepend(pl);ta.focus()}
   bt.querySelector(".cx").onclick=()=>renderCust();
   bt.querySelector(".sv").onclick=()=>{if(!isNew)c=liveCust(c);const v={};f.querySelectorAll("input").forEach(i=>v[i.dataset.k]=i.value.trim());
-    if(!v.name){say("이름은 비울 수 없어요.","err");return}
-    if(v.rrn&&!/^\d{6}-\d{7}$/.test(v.rrn)){say("주민번호는 숫자 13자리로 써 주세요. 예: 900101-1234567","err");return}
-    if(v.rrn&&customers.some(x=>x!==c&&x.rrn===v.rrn)){say("같은 주민번호의 고객이 이미 있어요: "+customers.find(x=>x!==c&&x.rrn===v.rrn).name,"err");return}
-    if(fe.fam.some(f=>!f.rel)){say("가족의 관계(배우자·자녀 등)를 골라 주세요.","err");return}
+    if(!v.name){err("이름은 비울 수 없어요.");return}
+    if(v.rrn&&!/^\d{6}-\d{7}$/.test(v.rrn)){err("주민번호는 숫자 13자리로 써 주세요. 예: 900101-1234567");return}
+    if(fe.fam.some(f=>!f.rel)){err("가족의 관계(배우자·자녀 등)를 골라 주세요.");return}
+    const dup=v.rrn&&customers.find(x=>x!==c&&x.rrn===v.rrn);
+    if(dup&&(isNew||dup.name!==v.name)){err("같은 주민번호의 고객이 이미 있어요: "+dup.name+(isNew?" (그 고객을 열어 고쳐 주세요)":""));return}
+    if(dup){ // 메리츠 자동 추가 등으로 같은 사람이 두 줄 → 확인 후 한 사람으로 합침 (적은 값이 우선, 보장분석·메모·가족도 옮김)
+      if(!confirm(dup.name+"님이 같은 주민번호로 이미 있어요. 두 줄을 한 사람으로 합칠까요?\n(지금 적은 내용으로 채우고, 보장분석·메모·가족관계도 옮겨요)"))return;
+      for(const[k]of EDIT_FIELDS)if(v[k])dup[k]=v[k];
+      const n=nta.value.trim();if(n&&!(dup.note||"").includes(n))dup.note=[dup.note,n].filter(Boolean).join("\n");
+      if(c.memo&&c.memo!=="메리츠 보장분석에서 자동 추가"&&!(dup.memo||"").includes(c.memo))dup.memo=[dup.memo,c.memo].filter(Boolean).join(" / ");
+      if(!(dup.pol||[]).length&&(c.pol||[]).length)dup.pol=c.pol;
+      const all=store.get("covers",{});if(c.cid&&all[c.cid]){if(!all[cidOf(dup)]||(all[c.cid].at||0)>(all[dup.cid].at||0))all[dup.cid]=all[c.cid];delete all[c.cid];store.set("covers",all)}
+      const fam=[...famOf(dup).map(f=>({cid:f.c.cid,rel:f.rel})),...fe.fam].filter((f,i,a)=>f.cid!==dup.cid&&f.cid!==c.cid&&a.findIndex(g=>g.cid===f.cid)===i);
+      setFam(c,[]);customers=customers.filter(x=>x!==c);setFam(dup,fam);dup.same=dup.oName&&dup.oName!==dup.name?"아니오":"예";dup.edited=Date.now();
+      store.set("customers",customers);$("custSearch").value=dup.name;custOpen.add(dup);renderCust.lim=60;renderCust();say(dup.name+"님 두 줄을 한 사람으로 합쳐 저장했어요.","ok");return}
     for(const[k]of EDIT_FIELDS){if(v[k])c[k]=v[k];else delete c[k]}
     {const n=nta.value.trim();if(n)c.note=n;else delete c.note}
     c.same=c.oName&&c.oName!==c.name?"아니오":"예";c.edited=Date.now();
@@ -3187,8 +3199,8 @@ $("rpRandom").onclick=()=>{const cs=[...$("rpList").children];cs.forEach(c=>c.st
 $("rpAll").onclick=()=>{const cs=[...$("rpList").querySelectorAll(".say")],show=cs.some(s=>s.hidden);
   cs.forEach(s=>{s.hidden=!show;s.parentElement.querySelector(".sh").textContent=show?"답변 숨기기":"답변 보기"})};
 // ── 보장분석: 메리츠 보장분석 화면 글 → 계약·보장 목록 → 상황별 받는 금액 (금액 단위 만원)
-// 상품명 일부 → 보험사. 회사 이름이 안 들어간 상품명은 앞쪽에 하나씩 추가 (Documents\보장분석표_도구\안내서_만들기\보험사_상품명.json과 같은 내용)
-const COV_INS=[["나에게맞춘간편건강보험","DB손해"],["에버리치상해보험","우체국"],["골라담는간편건강","우체국"],["우리가족암보험","우체국"],["만원의행복","우체국"],["어깨동무보험","우체국"],["하나로OK","우체국"],["엄마맘","우체국"],["KDB","KDB생명"],["Hicar","현대해상"],["M-케어","미래에셋생명"],["하나변액","하나생명"],["메리츠","메리츠화재"],["한화생명","한화생명"],["한화","한화손해"],["흥국생명","흥국생명"],["흥국","흥국화재"],["삼성생명","삼성생명"],["삼성","삼성화재"],["현대","현대해상"],["DB생명","DB생명"],["DB","DB손해"],["KB라이프","KB라이프"],["KB","KB손해"],["롯데","롯데손해"],["NH농협생명","농협생명"],["농협생명","농협생명"],["NH","농협손해"],["농협","농협손해"],["미래에셋","미래에셋생명"],["라이나","라이나생명"],["교보","교보생명"],["신한라이프","신한라이프"],["신한","신한라이프"],["ABL","ABL생명"],["동양","동양생명"],["AIA","AIA생명"],["메트라이프","메트라이프"],["처브","처브라이프"],["하나","하나손해"],["우체국","우체국"],["카카오","카카오페이손해"],["캐롯","캐롯손해"],["푸본","푸본현대생명"],["MG","MG손해"],["IBK","IBK연금"],["KDB","KDB생명"],["BNP","BNP파리바카디프"],["iM","iM라이프"],["DGB","iM라이프"],["AXA","AXA손해"],["흥Good","흥국화재"],["하이카","현대해상"],["참좋은","DB손해"],["let:","롯데손해"],["굿앤굿","현대해상"]];
+// 상품명 일부 → 보험사. 보험사는 원래 메리츠_글모으기가 로고 그림으로 알아냄(보험사표 줄, 스스로 배움) — 이 표는 로고가 없을 때(글만 붙여넣을 때) 쓰는 예비용 (Documents\보장분석표_도구\안내서_만들기\보험사_상품명.json과 같은 내용)
+const COV_INS=[["나에게맞춘간편건강보험","DB손해"],["에버리치상해보험","우체국"],["골라담는간편건강","라이나생명"],["우리가족암보험","우체국"],["만원의행복","우체국"],["어깨동무보험","우체국"],["하나로OK","우체국"],["엄마맘","우체국"],["KDB","KDB생명"],["Hicar","현대해상"],["M-케어","미래에셋생명"],["하나변액","하나생명"],["메리츠","메리츠화재"],["한화생명","한화생명"],["한화","한화손해"],["흥국생명","흥국생명"],["흥국","흥국화재"],["삼성생명","삼성생명"],["삼성","삼성화재"],["현대","현대해상"],["DB생명","DB생명"],["DB","DB손해"],["KB라이프","KB라이프"],["KB","KB손해"],["롯데","롯데손해"],["NH농협생명","농협생명"],["농협생명","농협생명"],["NH","농협손해"],["농협","농협손해"],["미래에셋","미래에셋생명"],["라이나","라이나생명"],["교보","교보생명"],["신한라이프","신한라이프"],["신한","신한라이프"],["ABL","ABL생명"],["동양","동양생명"],["AIA","AIA생명"],["메트라이프","메트라이프"],["처브","처브라이프"],["하나","하나손해"],["우체국","우체국"],["카카오","카카오페이손해"],["캐롯","캐롯손해"],["푸본","푸본현대생명"],["MG","MG손해"],["IBK","IBK연금"],["KDB","KDB생명"],["BNP","BNP파리바카디프"],["iM","iM라이프"],["DGB","iM라이프"],["AXA","AXA손해"],["흥Good","흥국화재"],["하이카","현대해상"],["참좋은","DB손해"],["let:","롯데손해"],["굿앤굿","현대해상"]];
 const covIns=t=>{t=(t||"").replace(/\s/g,"");for(const[k,v]of COV_INS)if(t.includes(k.replace(/\s/g,"")))return v;return""};
 // "5,000만원" "1억 5,000만원" "4만1천원" "65,543원" → 만원
 function covAmt(s){s=(s||"").replace(/[,\s]/g,"");let m=s.match(/^(?:(\d+(?:\.\d+)?)억)?(?:(\d+(?:\.\d+)?)만)?(?:(\d+)천)?(?:(\d+))?원$/);if(!m)return null;
@@ -3821,8 +3833,8 @@ $("mzShell").onclick=mzShell;
 let mzDir=null,mzBusy=false;
 // 메리츠 글 하나를 이름·생년월일로 고객에게 찾아 넣음 (폴더 연결·자동 받기 공용)
 function mzPut(t,p){const mz=mzFromText(t);if(!mz){cvSay(p+": 가입현황·보장상세가 아직 다 모이지 않았어요.");return false}
-  const nm=mz.고객,b6=(mz.생년월일||"").replace(/D/g,"").slice(2,8);let cs=customers.filter(c=>c.name===nm);
-  if(cs.length>1&&b6){const m=cs.filter(c=>(c.rrn||"").replace(/D/g,"").startsWith(b6));if(m.length)cs=m}
+  const nm=mz.고객,b6=(mz.생년월일||"").replace(/\D/g,"").slice(2,8);let cs=customers.filter(c=>c.name===nm);
+  if(cs.length>1&&b6){const m=cs.filter(c=>(c.rrn||"").replace(/\D/g,"").startsWith(b6));if(m.length)cs=m}
   // 메리츠에는 있는데 고객관리에 없는 사람 → 이름·생년월일만으로 새 고객을 만들어 넣음
   let added=false;if(!cs.length&&nm){const c={name:nm,...(mz.생년월일?{birth:mz.생년월일}:{}),memo:"메리츠 보장분석에서 자동 추가",at:Date.now()};cidOf(c);customers.unshift(c);cs=[c];added=true}
   if(cs.length!==1){cvSay(`'${nm}'님이 ${cs.length}명이라 자동으로 못 넣었어요. 글을 붙여넣고 '고객에 저장'으로 넣어 주세요.`);return false}
@@ -4064,12 +4076,12 @@ async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
       // shortcut: 진짜로 여러 명을 한꺼번에 지우면 다시 살아남. 그럴 일이 생기면 확인창으로 바꾸기
       for(const[k,key,max]of[["customers","cid",3],["claimHistory","id",5]]){const ids=new Set(m[k].map(x=>x[key])),gone=L[k].filter(x=>!ids.has(x[key]));
         if(gone.length>max){m[k]=m[k].concat(gone);if(k==="claimHistory")m[k].sort((a,b)=>b.at-a.at)}}
-      ghApply(m);
+      const mSnap=JSON.parse(JSON.stringify(m));ghApply(m); // 올리는 사이 화면에서 고친 내용이 섞이지 않게 사본
       if(JSON.stringify(m)!==JSON.stringify(R)){
-        const put=await ghApi(c,"data.enc",{method:"PUT",body:JSON.stringify({message:"sync",content:btoa(await ghLock(m,c.pw)),...(f?{sha:f.sha}:{})})});
+        const put=await ghApi(c,"data.enc",{method:"PUT",body:JSON.stringify({message:"sync",content:btoa(await ghLock(mSnap,c.pw)),...(f?{sha:f.sha}:{})})});
         if(put.status===409||put.status===422)continue; // 그 사이 다른 기기가 먼저 씀 → 다시 받아서 합침
         if(!put.ok)throw new Error("연결");try{ghSha=(await put.json()).content.sha}catch{ghSha=""}}else ghSha=f?f.sha:""
-      ghLast="ok";if(lead){localStorage.setItem("ghLead1","1");localStorage.removeItem("ghLeadForce")}if(ghBad){ghBad=false;ghUi()}_localSet("ghBase",m);setTimeout(docRetry,1000);setTimeout(phRun,1500);setTimeout(()=>window.hiraRun&&hiraRun(),2000);ghSay(`자동 맞춤 켜짐 · ${new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 맞춤 (고객 ${customers.length}명, 청구 ${hist.length}건)`);return}
+      ghLast="ok";if(lead){localStorage.setItem("ghLead1","1");localStorage.removeItem("ghLeadForce")}if(ghBad){ghBad=false;ghUi()}_localSet("ghBase",mSnap);setTimeout(docRetry,1000);setTimeout(phRun,1500);setTimeout(()=>window.hiraRun&&hiraRun(),2000);ghSay(`자동 맞춤 켜짐 · ${new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 맞춤 (고객 ${customers.length}명, 청구 ${hist.length}건)`);return}
       throw new Error("연결")}
     catch(e){ghLast=e.message;if(e.message==="비번"){ghBad=true;ghUi()}ghSay({열쇠:"GitHub 토큰이 틀렸거나 기간이 끝났어요. 새 토큰을 넣어 주세요.",저장소:`저장소를 못 찾았어요 (${ghWhy}). 저장소 이름과 토큰 권한을 확인해 주세요.`,비번:"비밀번호가 달라요. 다른 기기에서 비밀번호를 바꾼 것 같아요. 아래 '새 비밀번호 넣기'에 새 비밀번호를 넣어 주세요. (서버 내용은 건드리지 않았어요)"}[e.message]||"지금은 연결이 안 돼요. 이 기기에는 그대로 저장돼 있고, 연결되면 다시 맞춰요.")}})();
   try{await ghBusy}finally{ghBusy=null;if(ghAgain){ghAgain=false;ghSync()}}}
