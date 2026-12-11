@@ -574,7 +574,7 @@ body:has(#v-home:not([hidden]))::after{content:"";position:fixed;inset:0;z-index
 .crow:first-child{border-top:0}.crow.head{font-size:12px;color:var(--muted,#6b7280);background:rgba(127,127,127,.06);font-weight:600}
 .crow>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.crow .memoT{color:var(--muted,#6b7280);cursor:pointer}
 .crow .act{display:flex;gap:4px}.crow .btn.small{padding:3px 8px}.crow .hv{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;text-align:left;font:inherit}
-.cnoteln{white-space:pre-wrap;font-size:13px;line-height:1.5;margin:0 0 6px;padding:8px 12px;border-radius:10px;background:rgba(255,200,0,.12);border-left:3px solid #e0a800;cursor:pointer;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.cnoteln.full{display:block;-webkit-line-clamp:unset}
+.cnotew{margin:0 0 6px}.cnoteb{font:inherit;font-size:12px;border:1px solid rgba(224,168,0,.5);background:rgba(255,200,0,.12);border-radius:999px;padding:3px 10px;cursor:pointer;color:inherit}.cnoteln{white-space:pre-wrap;font-size:13px;line-height:1.5;margin-top:6px;padding:8px 12px;border-radius:10px;background:rgba(255,200,0,.12);border-left:3px solid #e0a800}
 .cnote{display:grid;gap:4px;margin:10px 0 4px}.cnote span{font-size:13px;opacity:.75}.cnote textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit;padding:10px 12px;border-radius:10px}
 .cmemo .pol{display:grid;gap:4px;margin-bottom:8px}.cmemo .pi{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:5px 8px;border-radius:8px;background:rgba(127,127,127,.07)}
 .cmemo .pi b{font-weight:600}.cmemo .pi small{color:var(--muted,#6b7280)}.cmemo .pi.off{opacity:.5}.cmemo .pi.off b{text-decoration:line-through}
@@ -2554,7 +2554,13 @@ const sexOf=c=>c.rrn&&/^\d{6}-\d/.test(c.rrn)?(+c.rrn[7]%2?"남자":"여자"):"�
 const FACETS=[["reg","지역",regionOf,["서울","경기","인천","부산","대구","대전","광주","울산","세종","강원","충북","충남","전북","전남","경북","경남","제주","기타","주소 없음"]],["age","나이",ageOf,["10세 미만","10대","20대","30대","40대","50대","60대","70대 이상","모름"]],["sex","성별",sexOf,["남자","여자","모름"]]];
 const cf={reg:"",age:"",sex:""};
 console.assert(regionOf({addr:"경북 포항시 북구"})==="경북"&&regionOf({addr:"서울 동대문구"})==="서울"&&regionOf({addr:"경기광주시"})==="경기"&&regionOf({addr:"부산 강서구"})==="부산"&&sexOf({rrn:"620925-2781113"})==="여자"&&ageOf({rrn:"200511-4063415"})!=="모름","고객 분류");
+// 지역·나이·성별 칸은 평소엔 접어 두고, 고른 조건만 한 줄로 보여 줌
+let cfOpen=false;
 function renderFilters(base){const box=$("custFilters");box.innerHTML="";
+  const top=document.createElement("div");top.className="cfil";const tg=document.createElement("button");tg.type="button";tg.className="chip"+(cfOpen?" on":"");tg.setAttribute("aria-expanded",cfOpen);
+  tg.textContent=(cfOpen?"▲ 조건 접기":"▼ 지역·나이·성별로 거르기");tg.onclick=()=>{cfOpen=!cfOpen;renderCust()};top.append(tg);
+  for(const[k,label]of FACETS)if(cf[k]){const x=document.createElement("button");x.type="button";x.className="chip on";x.title="눌러서 이 조건 빼기";x.textContent=label+": "+cf[k]+" ✕";x.onclick=()=>{cf[k]="";renderCust.lim=60;renderCust()};top.append(x)}
+  box.append(top);if(!cfOpen)return;
   for(const[k,label,fn,order]of FACETS){const rest=base.filter(c=>FACETS.every(([k2,,f2])=>k2===k||!cf[k2]||f2(c)===cf[k2]));const cnt={};rest.forEach(c=>{const v=fn(c);cnt[v]=(cnt[v]||0)+1});
     const row=document.createElement("div");row.className="cfil";row.innerHTML=`<b>${label}</b>`;
     const add=(v,t,n)=>{const b=document.createElement("button");b.type="button";b.className="chip"+(cf[k]===v?" on":"");b.setAttribute("aria-pressed",cf[k]===v);b.innerHTML="<span></span><small></small>";b.firstChild.textContent=t;b.lastChild.textContent=n+"명";b.onclick=()=>{cf[k]=cf[k]===v?"":v;renderCust.lim=60;renderCust()};row.append(b)};
@@ -2582,8 +2588,9 @@ function renderCust(){const q=$("custSearch").value.trim(),CV=store.get("covers"
     const go=r.querySelector(".go");go.textContent=hs.length?"재청구":"새 청구";go.title=hs.length?"지난 청구서 내용으로 채우기":"이름·전화·주민번호·지역 채우기";go.onclick=()=>startClaim(c);
     const del=r.querySelector(".del");del.onclick=()=>{if(del.dataset.armed){customers=customers.filter(x=>x!==c);store.set("customers",customers);renderCust()}else{del.dataset.armed=1;del.textContent="한 번 더"}};
     box.append(r);
-    // 메모·특이사항: 고객 줄 바로 아래에 늘 보이게 (접혀 있으면 3줄까지, 누르면 펼침)
-    if(c.note){const n=document.createElement("div");n.className="cnoteln"+(custOpen.has(c)?" full":"");n.textContent="📝 "+c.note;n.title="눌러서 펼치기";n.onclick=()=>mt.onclick();box.append(n)}
+    // 메모·특이사항: 평소엔 숨기고 「📝 메모 보기」를 누르면 펼침
+    if(c.note){const w=document.createElement("div");w.className="cnotew";w.innerHTML='<button type="button" class="cnoteb" aria-expanded="false">📝 메모 보기</button><div class="cnoteln" hidden></div>';
+      const nb=w.firstChild,n=w.lastChild;n.textContent=c.note;nb.onclick=()=>{n.hidden=!n.hidden;nb.setAttribute("aria-expanded",!n.hidden);nb.textContent=n.hidden?"📝 메모 보기":"📝 메모 접기"};box.append(w)}
     if(custOpen.has(c)){const m=document.createElement("div");m.className="cmemo";
       const ps=c.pol||[];m.innerHTML=`<div class="ccard"><pre></pre><span class="cbtns"><button class="btn small cp" type="button">복사</button><button class="btn small ed" type="button">수정</button></span></div><div class="pol"></div><p class="note cinfo"></p><textarea rows="2" placeholder="상담 메모 (가입 보험, 다음 연락할 일 등)" aria-label="상담 메모"></textarea>`;
       m.querySelector(".cinfo").textContent=[c.kakao?`카톡 저장 이름 "${c.kakao.nm}" · 맞을 확률 ${c.kakao.p}% (${c.kakao.why})`:"카톡 친구에서 못 찾음",c.rrn?"":c.birth?"생년 "+c.birth:"",c.oName&&c.oName!==c.name?"계약자 "+c.oName:"",c.job?"직업 "+c.job:""].filter(Boolean).join(" · ");
@@ -3475,18 +3482,12 @@ const CIRC="①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";const 
 const fN=v=>v?Number((+v).toFixed(1)).toLocaleString("ko-KR"):"";
 const ymdK=d=>(d||"").replace(/-/g,".");
 const cvSave=()=>store.set("coverPaste",cvS);
-function cvRender(){
-  [1,2,3,4].forEach(i=>{const on=(cvS.tab||1)===i;$("cvTab"+i).setAttribute("aria-selected",on);$("cvPane"+i).hidden=!on});mzRender();
-  {const rep=(cvS.tab||1)===4;$("cvFind").hidden=$("cvEd").hidden=$("cvColor").hidden=rep;$("cvZo").closest(".lk").hidden=rep}/* 리포트 탭에선 표용 도구줄(확대·상담찾기·편집·표색) 숨김 */
-  if((cvS.tab||1)===4)return;
-  const all=cvS.text?covParse(cvS.text):[],ks=all.filter(covLive),off=all.length-ks.length;
-  if(!ks.length){const e=`<p class="note" style="padding:14px">${cvS.text?"계약을 찾지 못했어요. 메리츠 ① 가입현황 화면, ② 진단/상세 → 보장상세 화면을 각각 모두 선택(Ctrl+A)해서 복사한 뒤 이어서 붙여넣어 주세요.":"위 칸에 메리츠 화면 글을 붙여넣고 '분석하기'를 누르세요."}</p>`;$("cvPane1").innerHTML=$("cvPane2").innerHTML=e;$("cvMsg").textContent="";return}
-  const m=covMap(ks),st=covSitu(m),n=ks.length,nm=esc(cvS.name||"고객"),today=ymdK(new Date().toISOString().slice(0,10)),tot=(pd0=>ks.reduce((a,k)=>a+(k.st==="완납"||pd0.has(k.prod)?0:k.prem||0),0))(covPaid(cvS.text,cvS.mz))/* 납입완료는 월 보험료에서 뺌(메리츠와 같음) */;
-  $("cvMsg").textContent=`계약 ${n}건을 읽었어요`+(off?` (해지·만기 ${off}건은 뺐어요)`:"")+`. 담보 이름으로 자동으로 나눈 것이라, 보내기 전에 한 번 확인해 주세요.`+
-    (ks.some(k=>!k.ins)?` 보험사를 모르는 계약이 ${ks.filter(k=>!k.ins).length}건 있어요. 표의 빨간 '보험사?'를 눌러 알려 주시면 기억해 둘게요.`:"");
-  const who=`${nm}${cvS.sex?" · "+cvS.sex:""}${cvS.age?" · "+cvS.age+"세":""} · 분석일 ${today}`;
+// 보장분석표 표(HTML)를 만듦. 보장분석 화면과 보장분석 리포트가 같이 씀
+function cvTable(S){const all=S.text?covParse(S.text):[],ks=all.filter(covLive),off=all.length-ks.length;if(!ks.length)return{all,ks,off};
+  const m=covMap(ks),st=covSitu(m),n=ks.length,nm=esc(S.name||"고객"),today=ymdK(new Date().toISOString().slice(0,10)),tot=(pd0=>ks.reduce((a,k)=>a+(k.st==="완납"||pd0.has(k.prod)?0:k.prem||0),0))(covPaid(S.text,S.mz))/* 납입완료는 월 보험료에서 뺌(메리츠와 같음) */;
+  const who=`${nm}${S.sex?" · "+S.sex:""}${S.age?" · "+S.age+"세":""} · 분석일 ${today}`;
   // ① 보장분석표
-  const sum=v=>v.reduce((a,b)=>a+b,0),pd=covPaid(cvS.text,cvS.mz),isPd=k=>k.st==="완납"||pd.has(k.prod);
+  const sum=v=>v.reduce((a,b)=>a+b,0),pd=covPaid(S.text,S.mz),isPd=k=>k.st==="완납"||pd.has(k.prod);
   let h=`<table class="cvx"><colgroup><col><col><col>${ks.map(k=>`<col${isPd(k)?' class="paidc"':""}>`).join("")}</colgroup><tr class="ttl"><th class="gl" colspan="2">고객명 · 분석일</th><td colspan="${n+1}" style="text-align:left">${who}</td></tr>
    <tr class="hd"><th class="gl" colspan="2">구 분 / 보 장 내 용</th><th>합 계</th>${ks.map((k,i)=>`<th>${cno(i)}${isPd(k)?"<br><small>납입완료</small>":""}</th>`).join("")}</tr>`+
    `<tr><th class="gl" colspan="2">보험사</th><td></td>${ks.map((k,i)=>`<td><button type="button" class="cvIns" data-i="${i}" title="눌러서 보험사 고치기" style="font:inherit;border:0;background:none;cursor:pointer;padding:0;${k.ins?"color:inherit":"color:var(--accent);font-weight:700;text-decoration:underline"}">${k.ins?esc(k.ins):"보험사?"}</button></td>`).join("")}</tr>`+
@@ -3498,7 +3499,7 @@ function cvRender(){
   const MR=all.items?covMeritz(ks,all.items):m.rows;
   const grp={};MR.forEach(r=>grp[r.g]=(grp[r.g]||0)+1);const done=new Set();
   for(const r of MR){const first=!done.has(r.g);done.add(r.g);
-    const rst=(cvS.mz?.보장진단||[]).find(d=>d.항목===r.l)?.상태||(!sum(r.v)&&all.items?"미가입":"");// 상담 버튼(미가입·부족)용
+    const rst=(S.mz?.보장진단||[]).find(d=>d.항목===r.l)?.상태||(!sum(r.v)&&all.items?"미가입":"");// 상담 버튼(미가입·부족)용
     h+=`<tr data-g="${esc(r.g)}"${rst?` data-st="${rst}"`:""}>${first?`<th class="g" rowspan="${grp[r.g]}">${esc(r.g)}</th>`:""}<th class="l">${esc(r.l)}</th><td class="tot">${sum(r.v)?fN(sum(r.v)):all.items?`<span class="mis">미가입</span>`:""}</td>${r.v.map((v,i)=>`<td title="${esc(r.items[i].map(x=>x.name+" "+x.amt+"만").join("\n"))}">${fN(v)}</td>`).join("")}</tr>`}
   // 실손
   const silK=ks.filter(k=>k.sil.some(x=>covOn(x)&&!/배상/.test(x.name+x.cat))).sort((a,b)=>a.from.localeCompare(b.from)),si=silK.length?silInfo(silK[0].from):null;
@@ -3508,11 +3509,21 @@ function cvRender(){
   // 메리츠 '보장상세' 양식에 칸이 없는 담보도 버리지 않음: 메리츠 자료(계약별 상세 창)가 있으면 거기 담보 전부, 없으면 붙여넣은 담보 중 표에 안 들어간 것
   let ext=m.ext;
   if(all.items){const used=new Set(MR.flatMap(r=>r.items.flatMap(a=>a.map(x=>x.name))));ext=[];
-    const src=k=>{const z=cvS.mz?.계약?.find(c=>c.상품명===k.prod);return z?z.담보.filter(d=>/정상|납입면제/.test(d.상태)).map(d=>({name:d.보장명,amt:covAmt(d.금액)})):k.cov.filter(covOn)};
+    const src=k=>{const z=S.mz?.계약?.find(c=>c.상품명===k.prod);return z?z.담보.filter(d=>/정상|납입면제/.test(d.상태)).map(d=>({name:d.보장명,amt:covAmt(d.금액)})):k.cov.filter(covOn)};
     ks.forEach((k,i)=>src(k).forEach(x=>{if(used.has(x.name)||x.amt==null)return;let e=ext.find(e=>e.l===x.name);if(!e){e={l:x.name,v:ks.map(()=>0)};ext.push(e)}e.v[i]+=x.amt}))}
-  if(ext.length){h+=`<tr class="sec"><th colspan="2">기 타 담 보 (${ext.length}개) <button type="button" class="cvExtT" style="font:inherit;font-size:12px;margin-left:6px;cursor:pointer">${cvS.extOpen?"접기 ▲":"열기 ▼"}</button></th><th>합 계</th>${ks.map((_,i)=>`<th>${cno(i)}</th>`).join("")}</tr>`;
-    for(const e of ext)h+=`<tr class="ext"${cvS.extOpen?"":" hidden"}><th class="l" colspan="2" title="${esc(e.l)}">${esc(covLab(e.l))}</th><td class="tot">${fN(sum(e.v))}</td>${e.v.map(v=>`<td>${fN(v)}</td>`).join("")}</tr>`}
+  if(ext.length){h+=`<tr class="sec"><th colspan="2">기 타 담 보 (${ext.length}개) <button type="button" class="cvExtT" style="font:inherit;font-size:12px;margin-left:6px;cursor:pointer">${S.extOpen?"접기 ▲":"열기 ▼"}</button></th><th>합 계</th>${ks.map((_,i)=>`<th>${cno(i)}</th>`).join("")}</tr>`;
+    for(const e of ext)h+=`<tr class="ext"${S.extOpen?"":" hidden"}><th class="l" colspan="2" title="${esc(e.l)}">${esc(covLab(e.l))}</th><td class="tot">${fN(sum(e.v))}</td>${e.v.map(v=>`<td>${fN(v)}</td>`).join("")}</tr>`}
   h+=`</table><p class="note">금액 단위 만원 (월 보험료만 원). 칸에 마우스를 올리면 원래 담보 이름이 보여요. ${all.items?"묶음·항목은 메리츠 '보장 상세' 분류 그대로예요.":"1~5종 수술·병실 등급처럼 하나만 나오는 담보는 가장 큰 금액만 넣었어요."}</p>`;
+  return{all,ks,off,m,n,nm,tot,who,h}}
+window.cvTable=cvTable;
+function cvRender(){
+  [1,2,3,4].forEach(i=>{const on=(cvS.tab||1)===i;$("cvTab"+i).setAttribute("aria-selected",on);$("cvPane"+i).hidden=!on});mzRender();
+  {const rep=(cvS.tab||1)===4;$("cvFind").hidden=$("cvEd").hidden=$("cvColor").hidden=rep;$("cvZo").closest(".lk").hidden=rep}/* 리포트 탭에선 표용 도구줄(확대·상담찾기·편집·표색) 숨김 */
+  if((cvS.tab||1)===4)return;
+  const {all,ks,off,m,n,nm,tot,who,h}=cvTable(cvS);
+  if(!ks.length){const e=`<p class="note" style="padding:14px">${cvS.text?"계약을 찾지 못했어요. 메리츠 ① 가입현황 화면, ② 진단/상세 → 보장상세 화면을 각각 모두 선택(Ctrl+A)해서 복사한 뒤 이어서 붙여넣어 주세요.":"위 칸에 메리츠 화면 글을 붙여넣고 '분석하기'를 누르세요."}</p>`;$("cvPane1").innerHTML=$("cvPane2").innerHTML=e;$("cvMsg").textContent="";return}
+  $("cvMsg").textContent=`계약 ${n}건을 읽었어요`+(off?` (해지·만기 ${off}건은 뺐어요)`:"")+`. 담보 이름으로 자동으로 나눈 것이라, 보내기 전에 한 번 확인해 주세요.`+
+    (ks.some(k=>!k.ins)?` 보험사를 모르는 계약이 ${ks.filter(k=>!k.ins).length}건 있어요. 표의 빨간 '보험사?'를 눌러 알려 주시면 기억해 둘게요.`:"");
   $("cvPane1").innerHTML=`<div class="cvP"><h2 style="margin:6px 0 8px">${nm}님 보장분석표</h2><div class="cvFit" style="overflow-x:auto">${cvS.edit||h}</div>${cvS.edit?`<p class="note">✏ 직접 고친 표예요. 처음 표로 돌리려면 '편집' → '처음 표로'.</p>`:""}</div>`;cvFit();if(cvEditOn)cvEditSet(true);
   // ② 상황별 보험금
   const secs=covSitu2(ks,cvS.sex,cvS.age);
@@ -5046,7 +5057,8 @@ function feed(c){var a=consOf(c);
   try{localStorage.setItem("bojang_bunseok_v2",JSON.stringify({beforeCols:a.map(function(x){return {insurer:x.ins,product:x.prod,date:x.date}})}))}catch(e){}
   try{sessionStorage.setItem("sb_ctx_cust",JSON.stringify({id:c.cid||c.name,name:c.name,birth:(c.rrn||"").slice(0,6)}))}catch(e){}
   return a.length}
-window.sbHiraFeed=feed; // 리포트의 '심평원 고지 확인' 버튼에서 이 고객 계약을 심평원 분석으로 넘길 때 재사용
+window.sbHiraFeed=feed;window.sbCovText=covTextOf; // 리포트의 「메리츠 보장분석 불러오기」가 고객 보장분석표 글을 읽을 때 씀
+ // 리포트의 '심평원 고지 확인' 버튼에서 이 고객 계약을 심평원 분석으로 넘길 때 재사용
 // 심평원 화면의 「보장분석 리포트에서 계약 불러오기」: 연결된 고객(없으면 보장분석 화면 고객, 그래도 없으면 이름을 물어봄)의 계약을 바로 돌려줌
 window.sbConsNow=function(){var x=null;try{x=JSON.parse(sessionStorage.getItem("sb_ctx_cust")||"null")}catch(e){}
   var nm=(x&&x.name)||(typeof cvS!=="undefined"&&cvS.name)||prompt("어느 고객 계약을 불러올까요? (고객 이름)","");if(!nm||!(nm=nm.trim()))return [];
@@ -5162,19 +5174,24 @@ window.sbReportMount=function(host,seed){
    +'<div id="brList" class="tags" style="margin-top:6px"></div></section>'
    +'<section class="card" id="brCard">'
    +'<div class="brHd"><h2>보장분석 리포트</h2><div class="trow"><button type="button" class="btn small" id="brAuto">📋 수집 글로 전(현재) 채우기</button><button type="button" class="btn small" id="brSave">저장</button><button type="button" class="btn small" id="brPrint">인쇄 / PDF</button></div></div>'
-   +'<div class="brImp"><button type="button" class="brImpB or" id="brImpBtn"><span class="brImpIc">📥</span><span class="brImpTx"><b>PDF · 엑셀 가져오기</b><small>보장분석 PDF · 보험사 제안서 PDF · 엑셀 파일을 넣으면 표가 자동으로 채워집니다</small></span><span class="brImpGo">파일 넣기 →</span></button>'
-   +'<button type="button" class="brImpB bl" id="brHiraBtn"><span class="brImpIc">🏥</span><span class="brImpTx"><b>심평원 넣기</b><small>심평원 진료내역을 추가하면 기존 보험 고지 누락 의심까지 한 번에 확인</small></span><span class="brImpGo">PDF 넣기 →</span></button></div>'
-   +'<p class="note">⚠ 보장분석 양식에 따라 100% 그대로 옮겨지지 않을 수 있어요. 가져온 뒤 금액을 한 번씩 꼭 확인해 주세요. 파일은 이 기기 안에서만 읽어요.</p>'
-   +'<input type="file" id="brImpFile" accept=".pdf,.xlsx,application/pdf" hidden><input type="file" id="brHiraFile" accept=".pdf,application/pdf" multiple hidden>'
+   +'<div class="brImp"><button type="button" class="brImpB or" id="brImpBtn"><span class="brImpIc">📥</span><span class="brImpTx"><b>메리츠 보장분석 불러오기</b><small>이 고객 보장분석표(메리츠 글)에 써 있는 보장을 그대로 가져와 표를 채웁니다</small></span><span class="brImpGo">불러오기 →</span></button>'
+   +'<button type="button" class="brImpB bl" id="brHiraBtn"><span class="brImpIc">🏥</span><span class="brImpTx"><b>저장한 심평원 자료 불러오기</b><small>이 고객 이름으로 저장해 둔 심평원 분석을 바로 엽니다</small></span><span class="brImpGo">불러오기 →</span></button></div>'
+   +'<p class="note">⚠ 보장분석 양식에 따라 100% 그대로 옮겨지지 않을 수 있어요. 가져온 뒤 금액을 한 번씩 꼭 확인해 주세요.</p>'
    +'<div class="row"><label class="f">고객명<input id="brName"></label><label class="f">생년월일<input id="brBirth" placeholder="예: 1985-03-12"></label></div>'
    +'<div class="row"><label class="f">상담일<input id="brConsult"></label><label class="f">담당 설계사<input id="brFp"></label></div>'
    +'<div class="row"><label class="f">연락처<input id="brPhone"></label><label class="f">&nbsp;</label></div>'
    +'<div class="row"><label class="f">월 보험료 — 전 (원)<input id="brPremB" inputmode="numeric"></label><label class="f">월 보험료 — 후 (원)<input id="brPremA" inputmode="numeric"></label></div>'
+   +'<div id="brCv" style="margin:10px 0"></div>'
+   +'<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">제안(후)과 비교하기 · 늘어난/줄어든 보장</summary>'
    +'<div id="brSum" class="brSum"></div>'
    +'<div style="overflow:auto"><table class="brT"><thead><tr><th>상황 · 보장</th><th>전 (만원)</th><th>후 (만원)</th><th>증감</th></tr></thead><tbody id="brBody"></tbody></table></div>'
-   +'<p class="note">금액은 <b>만원</b> 단위예요. 전(현재 보험)·후(제안)를 넣으면 늘어난 보장은 파란색, 줄어든 보장은 빨간색으로 표시돼요. 이 기기에 고객별로 저장돼요.</p>'
-   +'<div class="trow" style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:10px"><b class="note" style="align-self:center">이어서:</b><button type="button" class="btn small" id="brQuote">📑 견적 비교표 (제안서 PDF)</button><button type="button" class="btn small" id="brHira">🩺 심평원으로 고지 확인</button><button type="button" class="btn small" id="brHiraSaved">📂 저장된 심평원 분석</button></div>'
-   +'<p class="note" id="brMsg" role="status"></p></section>';
+   +'<p class="note">금액은 <b>만원</b> 단위예요. 전(현재 보험)·후(제안)를 넣으면 늘어난 보장은 파란색, 줄어든 보장은 빨간색으로 표시돼요. 이 기기에 고객별로 저장돼요.</p></details>'
+   +'<div class="trow" style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:10px"><b class="note" style="align-self:center">이어서:</b><button type="button" class="btn small" id="brQuote">📑 견적 비교표 (제안서 PDF)</button><button type="button" class="btn small" id="brHira">🩺 심평원으로 고지 확인</button></div>'
+   +'<p class="note" id="brMsg" role="status"></p></section>'
+   +'<section class="card" style="margin-top:12px"><h2>보장분석 고객 목록</h2>'
+   +'<div class="trow" id="brSort"><button type="button" class="btn small" data-s="name">이름순</button><button type="button" class="btn small" data-s="reg">등록순</button><button type="button" class="btn small" data-s="ana">최근 분석순</button></div>'
+   +'<p class="note">보장분석표나 리포트가 저장된 고객이에요. 같은 버튼을 한 번 더 누르면 순서가 거꾸로 바뀌어요. 이름을 누르면 위에 불러와요.</p>'
+   +'<div id="brAll" style="max-height:360px;overflow:auto;border:1px solid #e4e8f0;border-radius:10px"></div></section>';
   var byId=function(i){return host.querySelector("#"+i)}; // host 안에서만 찾음 (리포트가 두 곳에 떠도 서로 안 섞이게)
   function paintSum(){
     var up=0,dn=0;ROWS.forEach(function(_,i){var r=D.rows[i]||{};var b=+r.b||0,a=+r.a||0;if(a>b)up++;else if(a<b&&a>0)dn++});
@@ -5193,45 +5210,40 @@ window.sbReportMount=function(host,seed){
         +'<td class="brD '+cls+'">'+dtxt+'</td></tr>'}).join("");
   }
   function fillTop(){byId("brName").value=D.name;byId("brBirth").value=D.birth;byId("brConsult").value=D.consult;byId("brFp").value=D.fp;byId("brPhone").value=D.phone;byId("brPremB").value=D.premB;byId("brPremA").value=D.premA}
-  function save(){try{localStorage.setItem(key(D.name),JSON.stringify(D))}catch(e){}}
+  function save(){D.at=Date.now();try{localStorage.setItem(key(D.name),JSON.stringify(D))}catch(e){}}
+  // 고객관리에 저장된 보장분석표(메리츠 수집 글)를 그 양식 그대로 보여 줌. 없으면 보장분석 화면에서 넘겨준 글(seed)
+  var seedS=null;
+  function cvOf(){var c=(CUST()||[]).filter(function(x){return x.name===D.name})[0],CV=g("covers",{}),v=c&&c.cid&&CV[c.cid];
+    if(!v)for(var k in CV){if((CV[k].mz||{})["고객"]===D.name){v=CV[k];break}}
+    if(!v&&seedS&&seedS.name===D.name)v=seedS;if(!v||!v.text)return null;
+    var mz=v.mz;if(!mz&&window.mzFromText)try{mz=mzFromText(v.text)||undefined}catch(e){}
+    return{name:D.name,sex:v.sex||"",age:v.age||0,text:v.text,mz:mz,edit:v.edit}}
+  function paintCv(){var el=byId("brCv"),S=cvOf(),r=S&&window.cvTable?cvTable(S):null;
+    el.innerHTML=r&&r.ks.length?'<div class="cvP"><div style="overflow-x:auto">'+(S.edit||r.h)+'</div></div>'
+      :'<p class="note" style="padding:10px;border:1px dashed #c9d1de;border-radius:10px">'+(D.name?esc2(D.name)+"님 보장분석표가 아직 없어요. 보장분석 화면에서 메리츠 수집 글로 만들어 「고객에 저장」을 눌러 주세요.":"위에서 고객을 고르면 그 고객 보장분석표가 여기 나와요.")+'</p>'}
   function load(name){var s=g(key(name),null);if(s){D=Object.assign(blank(),s)}}
+  byId("brCv").addEventListener("click",function(e){var b=e.target.closest(".cvExtT");if(!b)return;var rs=byId("brCv").querySelectorAll("tr.ext"),open=rs.length&&rs[0].hidden;
+    rs.forEach(function(r){r.hidden=!open});b.textContent=open?"접기 ▲":"열기 ▼"});
   byId("brBody").addEventListener("input",function(e){var t=e.target;if(!t.classList.contains("brC"))return;var i=t.dataset.i,f=t.dataset.f;D.rows[i]=D.rows[i]||{};D.rows[i][f]=t.value.replace(/[^0-9]/g,"");save();paintSum();
     var tr=t.closest("tr");var r=D.rows[i];var b=+r.b||0,a=+r.a||0,d=a-b;var cell=tr.querySelector(".brD");cell.className="brD "+(d>0?"up":d<0?"dn":"");cell.textContent=(b||a)?((d>0?"▲ +":d<0?"▼ ":"- ")+(d?Math.abs(d).toLocaleString("ko-KR"):"")):""});
   ["brName","brBirth","brConsult","brFp","brPhone","brPremB","brPremA"].forEach(function(id){byId(id).addEventListener("input",function(){var m={brName:"name",brBirth:"birth",brConsult:"consult",brFp:"fp",brPhone:"phone",brPremB:"premB",brPremA:"premA"};D[m[id]]=byId(id).value;save();if(id==="brPremB"||id==="brPremA")paintSum()})});
-  byId("brSave").onclick=function(){save();byId("brMsg").textContent="✅ "+(D.name||"임시")+" 리포트를 저장했어요."};
-  byId("brPrint").onclick=function(){printReport(D)};
+  byId("brSave").onclick=function(){save();paintAll();byId("brMsg").textContent="✅ "+(D.name||"임시")+" 리포트를 저장했어요."};
+  byId("brPrint").onclick=function(){var t=byId("brCv").querySelector("table.cvx");if(!t){printReport(D);return}
+    var w=window.open("","_blank");if(!w)return;var css=[].map.call(document.querySelectorAll("style"),function(x){return x.textContent}).join("\n");
+    w.document.write('<!doctype html><html><head><meta charset="utf8"><title>'+esc2(D.name)+'님 보장분석표</title><style>'+css+'</style><style>body{background:#fff;padding:16px}tr.ext{display:table-row}@page{size:A4 landscape;margin:8mm}</style></head><body><div class="cvP"><h2>'+esc2(D.name)+'님 보장분석표</h2>'+t.outerHTML+'</div></body></html>');
+    w.document.close();setTimeout(function(){w.print()},400)};
   byId("brQuote").onclick=function(){if(window.navTool)navTool("jf:sb/tool/quote.html")};
   byId("brHira").onclick=function(){var c=(CUST()||[]).filter(function(x){return x.name===D.name})[0];if(window.sbHiraFeed&&(c||D.name))sbHiraFeed(c||{name:D.name});if(window.navTool)navTool("jf:sb/tool/hira.html")};
-  byId("brHiraSaved").onclick=function(){if(!D.name){byId("brMsg").textContent="고객을 먼저 골라 주세요.";return}
-    sbHiraOpen(D.name).then(function(ok){if(!ok)byId("brMsg").textContent="⚠️ "+D.name+"님으로 저장된 심평원 분석이 없어요. 심평원 화면에서 「💾 이 분석 전체 저장」을 눌러 두세요."})};
   // 성별·나이: 탑텐 고객 주민번호 → 없으면 생년월일만
   function who(dob){var c=(CUST()||[]).filter(function(x){return x.name===D.name})[0],r=(c&&c.rrn||"").replace(/\D/g,""),sex=r.length>6?(+r[6]%2?"남":"여"):"";
     var b=String(dob||D.birth||"").replace(/\D/g,""),age=b.length>=8?new Date().getFullYear()-(+b.slice(0,4)):0;return{c:c,sex:sex,age:age}}
-  byId("brImpBtn").onclick=function(){byId("brImpFile").click()};
-  byId("brImpFile").onchange=async function(){var f=this.files[0];this.value="";if(!f)return;var bt=byId("brImpBtn");
-    bt.disabled=true;byId("brMsg").textContent="📄 "+f.name+" 읽는 중…";
-    try{var r=await window.ttRptRead(f);
-      if(!D.name&&r.name)D.name=r.name;if(!D.birth&&r.dob)D.birth=r.dob.slice(0,4)+"-"+r.dob.slice(4,6)+"-"+r.dob.slice(6,8);
-      var w=who(r.dob),B=r.prods.filter(function(p){return!p._prop}),A=r.prods.filter(function(p){return p._prop});
-      var prem=function(L){return L.reduce(function(s,p){return s+(+p.premium||0)},0)};
-      var nb=0,na=0;
-      if(B.length){var x=rowsFromProds(B,w.sex,w.age);nb=x.hit;ROWS.forEach(function(_,i){if(x.rows[i]){D.rows[i]=D.rows[i]||{};D.rows[i].b=x.rows[i]}});if(prem(B))D.premB=String(prem(B));
-        D.cons=B.map(function(p){return{ins:p.insurer||"",prod:p.product||"",date:String(p.date||"").replace(/\D/g,"")}})}
-      if(A.length){var y=rowsFromProds(A,w.sex,w.age);na=y.hit;ROWS.forEach(function(_,i){if(y.rows[i]){D.rows[i]=D.rows[i]||{};D.rows[i].a=y.rows[i]}});if(prem(A))D.premA=String(prem(A))}
-      save();fillTop();paintRows();paintSum();
-      byId("brMsg").textContent="✅ "+f.name+": 보험 "+r.prods.length+"개 읽음 — "+(B.length?"전(현재) "+nb+"칸":"")+(B.length&&A.length?", ":"")+(A.length?"후(제안) "+na+"칸":"")+" 채웠어요."+(w.sex?"":" 성별을 몰라 유방암·여성질환 칸은 비어 있을 수 있어요(탑텐 고객을 먼저 고르면 채워져요).")+" 금액을 꼭 확인하세요."}
-    catch(e){byId("brMsg").textContent="⚠️ "+(e&&e.message||e)}
-    finally{bt.disabled=false}};
-  // 심평원 넣기: 이 리포트 계약(가입일) → 심평원 분석 「기존 보험 점검」으로 넘기고, 고른 PDF를 바로 읽힘
-  byId("brHiraBtn").onclick=function(){byId("brHiraFile").click()};
-  byId("brHiraFile").onchange=function(){var fs=[].slice.call(this.files||[]);this.value="";if(!fs.length)return;
-    var w=who(),cons=(D.cons||[]).filter(function(c){return c.ins||c.prod});
-    if(w.c&&window.sbHiraFeed)sbHiraFeed(w.c);
-    if(!cons.length&&w.c)cons=(w.c.pol||[]).filter(function(p){return /정상|납입면제|완납|미승인/.test(p.st||"")}).map(function(p){var t=String(p.t||""),i=t.indexOf(" - ");return{ins:i<0?t:t.slice(0,i),prod:i<0?"":t.slice(i+3),date:String(p.dt||"").replace(/\D/g,"")}});
-    try{sessionStorage.removeItem("sb_hira_keep");sessionStorage.setItem("sb_goji_cons",JSON.stringify(cons));sessionStorage.setItem("sb_goji_go","1");sessionStorage.setItem("sb_goji_from","bojang")}catch(e){}
-    if(window.navTool)navTool("jf:sb/tool/hira.html");
-    var n=0;(function go(){var fr=document.querySelector("#toolBody .jfFrame"),cw=fr&&fr.contentWindow;
-      if(cw&&typeof cw.handle==="function"){try{cw.handle(fs)}catch(e){}}else if(++n<600)setTimeout(go,200)})()}; // 팀 비밀번호 입력까지 2분 기다림
+  byId("brImpBtn").onclick=function(){var w=who();if(!D.name){byId("brMsg").textContent="위에서 고객을 먼저 골라 주세요.";return}
+    var t=window.sbCovText?sbCovText(w.c||{name:D.name}):"";
+    if(!t){byId("brMsg").textContent="⚠️ "+D.name+"님 보장분석표가 없어요. 보장분석 화면에서 메리츠 글로 먼저 만들어 저장해 주세요.";return}
+    paintCv();fillBefore(t,{sex:w.sex,age:w.age,name:D.name,birth:D.birth})};
+  // 파란 버튼: 이 고객 이름으로 저장한 심평원 분석 열기
+  byId("brHiraBtn").onclick=function(){if(!D.name){byId("brMsg").textContent="위에서 고객을 먼저 골라 주세요.";return}
+    sbHiraOpen(D.name).then(function(ok){if(!ok)byId("brMsg").textContent="⚠️ "+D.name+"님으로 저장된 심평원 자료가 없어요. 심평원 화면에서 「💾 이 분석 전체 저장」을 눌러 두세요."})};
   byId("brAuto").onclick=async function(){
     var txt="";
     try{txt=await navigator.clipboard.readText()}catch(e){}
@@ -5246,22 +5258,39 @@ window.sbReportMount=function(host,seed){
     save();fillTop();paintRows();paintSum();
     byId("brMsg").textContent=r.hit?("✅ 보장분석에서 전(현재) 보장 "+r.hit+"칸을 채웠어요. 제안(후)을 넣으면 증감이 자동으로 나와요. 실손은 직접 확인하세요."):"보장분석을 읽었지만 채울 금액을 못 찾았어요. 메리츠 ‘보장상세’ 글이 들어 있는지 확인하세요.";}
   // 고객 하나를 리포트에 적용: 저장된 리포트가 있으면 그걸(후 포함) 불러오고, 없으면 그 사람 보장분석 글로 전(현재)을 자동 채움
-  function applySource(o){
+  function applySource(o){if(o.text)seedS={name:o.name,sex:o.sex,age:o.age,text:o.text};applySrc(o);paintCv()}
+  function applySrc(o){
     var saved=g(key(o.name),null);
     if(saved){load(o.name);fillTop();paintRows();paintSum();byId("brMsg").textContent="저장된 "+o.name+" 리포트를 불러왔어요. (전/후 그대로)";return}
     D=blank();D.name=o.name||"";D.birth=o.birth||"";D.phone=o.phone||"";fillTop();
     if(o.text){fillBefore(o.text,{sex:o.sex,age:o.age,name:o.name,birth:o.birth})}
     else{paintRows();paintSum();byId("brMsg").textContent=o.name?(o.name+" 고객 정보를 채웠어요. 보장분석이 없어 전/후는 직접 넣어 주세요."):""}}
+  function pick(c){var cov=g("covers",{})[c.cid]||null;applySource({name:c.name,birth:birthOf(c),phone:c.phone||"",cid:c.cid,text:cov&&cov.text,sex:cov&&cov.sex,age:cov&&cov.age})}
+  // 보장분석 고객 목록: 보장분석표(covers) 또는 저장한 리포트가 있는 고객. 등록일=고객 at, 분석일=보장분석표·리포트 중 늦은 날
+  var sortBy="ana",sortRev=false;
+  function ymd(t){if(!t)return "-";var d=new Date(t);return d.getFullYear()+"."+("0"+(d.getMonth()+1)).slice(-2)+"."+("0"+d.getDate()).slice(-2)}
+  function paintAll(){var CV=g("covers",{}),rows=[];
+    (CUST()||[]).forEach(function(c){var v=CV[c.cid],r=g(key(c.name),null);if(!v&&!r)return;
+      rows.push({c:c,reg:+c.at||0,ana:Math.max(v&&+v.at||0,r&&+r.at||0)})});
+    var f={name:function(a,b){return a.c.name.localeCompare(b.c.name,"ko")},reg:function(a,b){return a.reg-b.reg},ana:function(a,b){return b.ana-a.ana}}[sortBy];
+    rows.sort(f);if(sortRev)rows.reverse();
+    byId("brSort").querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.s===sortBy);b.style.fontWeight=b.dataset.s===sortBy?"800":"";b.textContent=b.textContent.replace(/ [▲▼]$/,"")+(b.dataset.s===sortBy&&sortRev?" ▲":b.dataset.s===sortBy?" ▼":"")});
+    var el=byId("brAll");el.innerHTML=rows.length?'<table class="brT" style="width:100%;min-width:0"><thead><tr><th style="text-align:left">고객</th><th>등록일</th><th>최근 분석</th></tr></thead><tbody>'
+      +rows.map(function(x,i){return '<tr><td><button type="button" class="btn small" data-i="'+i+'">'+esc2(x.c.name)+'</button></td><td style="text-align:center">'+ymd(x.reg)+'</td><td style="text-align:center">'+ymd(x.ana)+'</td></tr>'}).join("")+'</tbody></table>'
+      :'<p class="note" style="padding:10px">아직 보장분석한 고객이 없어요.</p>';
+    el.onclick=function(e){var b=e.target.closest("button[data-i]");if(!b)return;pick(rows[+b.dataset.i].c);paintAll();host.scrollIntoView({behavior:"smooth"})}}
+  byId("brSort").onclick=function(e){var b=e.target.closest("button[data-s]");if(!b)return;if(sortBy===b.dataset.s)sortRev=!sortRev;else{sortBy=b.dataset.s;sortRev=false}paintAll()};
+  paintAll();
   var q=byId("brQ"),list=byId("brList");
   q.oninput=function(){var v=q.value.trim();list.innerHTML="";if(!v)return;
     var cs=CUST().filter(function(c){return (c.name||"").indexOf(v)>=0}).slice(0,8);
     if(!cs.length){list.innerHTML='<small class="note">그런 이름의 고객이 없어요.</small>';return}
     cs.forEach(function(c){var cov=g("covers",{})[c.cid]||null;var b=document.createElement("button");b.type="button";b.className="btn small";
       b.textContent=c.name+(cov?" ✓보장분석":"");
-      b.onclick=function(){applySource({name:c.name,birth:birthOf(c),phone:c.phone||"",cid:c.cid,text:cov&&cov.text,sex:cov&&cov.sex,age:cov&&cov.age})};
+      b.onclick=function(){pick(c)};
       list.appendChild(b)})};
   if(seed&&(seed.name||seed.text)){if(seed.text){var card=byId("brQ").closest("section");if(card)card.style.display="none"}applySource(seed)}
-  else{fillTop();paintRows();paintSum()}
+  else{fillTop();paintRows();paintSum();paintCv()}
 };
 function printReport(D){
   var ROWS2=["암 진단","유사암·소액암","암 치료비·수술","유방암","여성질환 진단·수술","뇌졸중·뇌출혈","급성심근경색","질병 입원(1일)","중환자실(1일)","상해 수술","골절 진단","질병 후유장해(큰 장해)","질병사망","상해사망","실손 입원","실손 통원"];
