@@ -1347,7 +1347,7 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
   <section class="card">
     <div class="row" style="max-width:560px"><label class="f">고객 이름<input type="text" id="cvName" placeholder="예: 홍길동"></label><label class="f">성별<select id="cvSex"><option value="">모름</option><option>여</option><option>남</option></select></label><label class="f">나이<input type="text" inputmode="numeric" id="cvAge" placeholder="붙여넣으면 자동"></label></div>
     <label class="f">메리츠 화면 글 붙여넣기<textarea id="cvPaste" rows="6" placeholder="① 가입현황 화면에서 Ctrl+A → Ctrl+C → 여기에 붙여넣기&#10;② 진단/상세 → 보장상세 화면에서 Ctrl+A → Ctrl+C → 이어서 붙여넣기" spellcheck="false"></textarea></label>
-    <div class="lk"><button type="button" id="cvCollect">📥 메리츠 수집하기</button><button type="button" id="cvPull">📋 수집 결과 가져오기</button><button type="button" id="cvRun">분석하기</button><button type="button" id="cvSave">고객에 저장</button><button type="button" id="cvXlsx">엑셀 받기</button><button type="button" id="cvPdf">PDF 받기</button><button type="button" id="cvPrint">인쇄</button><button type="button" id="cvReset">새로 만들기</button><button type="button" id="mzLoad">메리츠 자료 불러오기</button><button type="button" id="mzWatch" hidden>메리츠 글 폴더 연결</button><button type="button" id="mzShell">메리츠 화면 틀 보기</button><button type="button" id="mzTxt">엑셀 보장분석표용 글 저장</button><input type="file" id="mzFile" accept=".json,application/json" hidden></div>
+    <div class="lk"><button type="button" id="cvCollect">📥 메리츠 수집하기</button><button type="button" id="cvPull">📋 수집 결과 가져오기</button><button type="button" id="cvRun">분석하기</button><button type="button" id="cvSave">고객에 저장</button><button type="button" id="cvXlsx">엑셀 받기</button><button type="button" id="cvPdf">PDF 받기</button><button type="button" id="cvPrint">인쇄</button><button type="button" id="cvHira">🩺 심평원 분석</button><button type="button" id="cvReset">새로 만들기</button><button type="button" id="mzLoad">메리츠 자료 불러오기</button><button type="button" id="mzWatch" hidden>메리츠 글 폴더 연결</button><button type="button" id="mzShell">메리츠 화면 틀 보기</button><button type="button" id="mzTxt">엑셀 보장분석표용 글 저장</button><input type="file" id="mzFile" accept=".json,application/json" hidden></div>
     <p class="note" id="cvMsg" role="status"></p>
     <details class="mzHelp"><summary>📖 F8 한 번으로 메리츠 글 자동 모으기 — 사용법 (눌러서 펼치기)</summary>
       <p><b>이게 뭐예요?</b> 메리츠 보장분석 화면을 띄워 놓고 <b>F8 한 번</b> 누른 뒤 <b>클릭만</b> 하면, 화면 글을 알아서 복사해 모아 줘요. 다 모이면 <b>보장분석표(엑셀·PDF)</b>와 <b>상황별 보험금 안내서(PDF)</b>까지 저절로 만들어져요. (컴퓨터에서만 돼요)</p>
@@ -3517,6 +3517,8 @@ $("cvTab4").onclick=()=>{cvS.tab=4;cvSave();cvMountReport();cvRender()};
  $("cvHdReset").onclick=()=>{document.documentElement.style.removeProperty("--cvh");store.set("cvHd","");$("cvHd").value=acc()}}
 $("cvReset").onclick=()=>{if(confirm("지금 보장분석을 지우고 새로 만들까요?")){cvS={name:"",sex:"",text:"",tab:1};cvSave();renderCover()}};
 // 지금 보고 있는 칸만 흰 바탕으로 인쇄 (표가 넓으면 가로로)
+// 이 고객으로 저장해 둔 심평원 진료내역 분석(전체)을 연다
+$("cvHira").onclick=()=>{const n=(cvS.name||$("cvName").value||"").trim();if(!n)return cvSay("고객 이름을 먼저 넣어 주세요.");sbHiraOpen(n).then(ok=>{if(!ok)cvSay("⚠️ "+n+"님으로 저장된 심평원 분석이 없어요. 심평원 화면에서 「💾 이 분석 전체 저장」을 눌러 두세요.")})};
 $("cvPrint").onclick=()=>{const p=cvS.tab===2?$("cvPane2"):$("cvPane1");if(!p.querySelector(".cvP")){cvSay("먼저 메리츠 글을 붙여넣고 '분석하기'를 눌러 주세요.","err");return}
   const r=document.documentElement,th=r.getAttribute("style"),dt=r.dataset.theme;r.removeAttribute("style");r.dataset.theme="light";
   const wide=cvS.tab!==2&&p.querySelectorAll(".cvx tr.hd th").length>9;
@@ -4366,13 +4368,13 @@ async function jfGate(host,again){
   const go=async()=>{const pw=host.querySelector(".jfPw").value.trim();if(!pw)return;host.querySelector(".jfErr").textContent="확인 중…";
     try{JF.key=await jfKey(pw);localStorage.setItem("jfpPw",pw);store.set("teamPw",pw);again()}catch(e){host.querySelector(".jfErr").textContent=/못 찾/.test(e.message)?"자료 파일(jfp 폴더)이 없어요.":"비밀번호가 맞지 않아요."}};
   host.querySelector(".jfGo").onclick=go;host.querySelector(".jfPw").onkeydown=e=>{if(e.key==="Enter")go()};return false}
-async function jfMount(host,pg,hs){
-  if(!await jfGate(host,()=>jfMount(host,pg,hs)))return;
+async function jfMount(host,pg,hs,fix){
+  if(!await jfGate(host,()=>jfMount(host,pg,hs,fix)))return;
   host.innerHTML=`<div class="jfBox"><div class="jfBar"><span></span><button type="button" class="btn jfFull">⛶ 크게 보기</button></div><p class="note">불러오는 중…</p></div>`;
   const box=host.querySelector(".jfBox");box.querySelector(".jfFull").onclick=e=>{const on=box.classList.toggle("full");e.target.textContent=on?"✕ 작게 보기":"⛶ 크게 보기"};
   try{localStorage.setItem("jfp_token","local");localStorage.setItem("jfp_team","T.O.P 10팀");
     const b=await jfGet(pg.includes("/")?pg:"page/"+pg+".html");if(!b)throw new Error("화면 파일 없음");
-    const f=document.createElement("iframe");f.className="jfFrame";f.dataset.h=hs||"";f.title="업무 도구";f.srcdoc=new TextDecoder().decode(b);box.querySelector("p").replaceWith(f)}
+    const f=document.createElement("iframe");f.className="jfFrame";f.dataset.h=hs||"";f.title="업무 도구";const tx=new TextDecoder().decode(b);f.srcdoc=fix?fix(tx):tx;box.querySelector("p").replaceWith(f)}
   catch(e){box.querySelector("p").textContent="열지 못했어요: "+e.message}}
 /* ── 사례 카드 (원본: JFP One 사례 카드. 글·분류·검색·보는 방법 그대로, 화면만 탑텐) ── */
 const CK={q:"",pay:"",att:false,rows:[],tot:0,more:false,seq:0,meta:null,timer:0,lb:null};
@@ -4974,30 +4976,58 @@ console.assert(cfg.length===ALL.length&&cfg.findIndex(c=>c.k==="jf:sb/tool/prem.
 (function(){
 var CUST=function(){try{return JSON.parse(localStorage.getItem("customers"))||[]}catch(e){return []}};
 var live=function(p){return /정상|납입면제|완납|미승인/.test(p.st||"")};
-function feed(c){
-  var cols=(c.pol||[]).filter(live).map(function(p){var t=String(p.t||""),i=t.indexOf(" - ");
-    return {insurer:i<0?t:t.slice(0,i),product:i<0?"":t.slice(i+3),date:String(p.dt||"").replace(/\D/g,"")}});
-  try{localStorage.setItem("bojang_bunseok_v2",JSON.stringify({beforeCols:cols}))}catch(e){}
-  try{sessionStorage.setItem("sb_ctx_cust",JSON.stringify({id:c.cid,name:c.name,birth:(c.rrn||"").slice(0,6)}))}catch(e){}
-  return cols.length}
+// 계약 출처: 보장분석 리포트에 PDF로 읽어 둔 계약(ttBrpt:이름 .cons) → 없으면 고객관리의 정상 계약
+function consOf(c){var r=null;try{r=JSON.parse(localStorage.getItem("ttBrpt:"+c.name)||"null")}catch(e){}
+  var a=(r&&r.cons||[]).filter(function(x){return x.ins||x.prod});if(a.length)return a;
+  return (c.pol||[]).filter(live).map(function(p){var t=String(p.t||""),i=t.indexOf(" - ");
+    return {ins:i<0?t:t.slice(0,i),prod:i<0?"":t.slice(i+3),date:String(p.dt||"").replace(/\D/g,"")}})}
+function feed(c){var a=consOf(c);
+  try{localStorage.setItem("bojang_bunseok_v2",JSON.stringify({beforeCols:a.map(function(x){return {insurer:x.ins,product:x.prod,date:x.date}})}))}catch(e){}
+  try{sessionStorage.setItem("sb_ctx_cust",JSON.stringify({id:c.cid||c.name,name:c.name,birth:(c.rrn||"").slice(0,6)}))}catch(e){}
+  // 기존 보험 점검 칸이 비어 있으면 바로 채워 둠 (「불러오기」 안 눌러도 보이게)
+  try{var cur=JSON.parse(sessionStorage.getItem("sb_goji_cons")||"[]");if(!cur.length&&a.length)sessionStorage.setItem("sb_goji_cons",JSON.stringify(a))}catch(e){}
+  return a.length}
 window.sbHiraFeed=feed; // 리포트의 '심평원 고지 확인' 버튼에서 이 고객 계약을 심평원 분석으로 넘길 때 재사용
+// 예외질환 버튼: 심평원 화면이 찾는 __sbToolRaw 를 넣어 주고, blob 주소(파일로 열면 막힘) 대신 같은 출처(srcdoc)로 띄움
+function fix(h){var a='$("xqF").src=u;',h2=h.replace(a,'$("xqF").srcdoc=raw;');if(h2===h)console.warn("심평원: 예외질환 연결 위치를 못 찾음(원본 바뀜)");
+  jfGet("sb/tool/exq.html").then(function(b){if(b)window.__sbRaw={exq:new TextDecoder().decode(b)}});
+  return h2.replace("<head>",'<head><script>window.__sbToolRaw=function(k){return (parent.__sbRaw||{})[k]||null}<\/script>')}
+// 전체 저장: 심평원 화면이 탭 안에만 잠시 두는 원자료(올린 PDF에서 읽은 진료 전부·기준일·보던 칸) + 기존 보험 점검 계약을 이 기기(IndexedDB)에 고객 이름으로 보관
+var SS=["sb_hira_keep","sb_goji_cons","sb_ctx_cust"];
+window.sbHiraSave=function(name){var o={name:name,at:new Date().toISOString()};SS.forEach(function(k){o[k]=sessionStorage.getItem(k)});
+  if(!o.sb_hira_keep)return Promise.resolve(false);return idb("readwrite",function(s){return s.put(o,"hira:"+name)}).then(function(){return true})};
+window.sbHiraGet=function(name){return idb("readonly",function(s){return s.get("hira:"+name)}).catch(function(){return null})};
+window.sbHiraOpen=function(name){return sbHiraGet(name).then(function(o){if(!o)return false;
+  SS.forEach(function(k){if(o[k])sessionStorage.setItem(k,o[k]);else sessionStorage.removeItem(k)});
+  document.getElementById("toolBody").innerHTML="";if(window.navTool)navTool("jf:sb/tool/hira.html");return true})};
+function savedList(){return idb("readonly",function(s){return s.getAll()}).then(function(a){return (a||[]).filter(function(o){return o&&o.sb_hira_keep&&o.name})}).catch(function(){return []})}
+var md=function(s){var d=new Date(s);return (d.getMonth()+1)+"/"+d.getDate()};
 window.sbHiraMount=function(host){
   host.innerHTML='<section class="card" style="margin-bottom:12px"><h2>탑텐 고객 불러오기</h2>'
-    +'<p class="note">고객을 고르면 그 사람 보험(가입일)이 아래 심평원 분석의 「저장된 보장분석 불러오기」에 들어가요. 심평원 PDF를 먼저 올리고 눌러주세요.</p>'
-    +'<div class="trow"><input id="sbHq" type="search" placeholder="고객 이름으로 찾기" style="flex:1"></div>'
-    +'<div id="sbHlist" class="tags" style="margin-top:6px"></div><p id="sbHnote" class="note" style="margin-top:6px"></p></section>'
+    +'<p class="note">고객을 고르면 그 사람 보험(가입일)이 아래 「기존 보험 고지 점검」에 바로 들어가요. 보장분석 리포트에 PDF로 넣은 계약이 있으면 그걸 먼저 씁니다.</p>'
+    +'<div class="trow"><input id="sbHq" type="search" placeholder="고객 이름으로 찾기" style="flex:1"><button type="button" class="btn small primary" id="sbHsave">💾 이 분석 전체 저장</button></div>'
+    +'<div id="sbHlist" class="tags" style="margin-top:6px"></div><p id="sbHnote" class="note" style="margin-top:6px"></p>'
+    +'<div id="sbHsaved" class="tags" style="margin-top:6px"></div></section>'
     +'<section class="card" id="sbHtool" style="padding:0"></section>';
   var box=document.getElementById("sbHtool");
-  jfMount(box,"sb/tool/hira.html","");
-  var q=document.getElementById("sbHq"),list=document.getElementById("sbHlist"),note=document.getElementById("sbHnote");
+  jfMount(box,"sb/tool/hira.html","",fix);
+  var q=document.getElementById("sbHq"),list=document.getElementById("sbHlist"),note=document.getElementById("sbHnote"),sv=document.getElementById("sbHsaved");
+  function paintSaved(){savedList().then(function(a){sv.innerHTML=a.length?'<small class="note" style="align-self:center">📂 저장된 분석:</small>':"";
+    a.sort(function(x,y){return x.at<y.at?1:-1}).forEach(function(o){var b=document.createElement("button");b.type="button";b.className="btn small";
+      b.textContent=o.name+" ("+md(o.at)+")";b.onclick=function(){sbHiraOpen(o.name)};sv.appendChild(b)})})}
+  paintSaved();
+  document.getElementById("sbHsave").onclick=function(){var c=null;try{c=JSON.parse(sessionStorage.getItem("sb_ctx_cust")||"null")}catch(e){}
+    var nm=(c&&c.name)||prompt("어느 고객으로 저장할까요? (고객 이름)","");if(!nm||!(nm=nm.trim()))return;
+    sbHiraSave(nm).then(function(ok){note.textContent=ok?("✅ "+nm+"님 심평원 분석을 전체 저장했어요. (진료 원자료·고지 점검 계약 전부, "+md(new Date())+") 보장분석 화면의 「🩺 심평원 분석」 버튼으로 다시 열 수 있어요."):"⚠️ 저장할 분석이 없어요. 심평원 PDF를 먼저 올려 주세요.";paintSaved()},
+      function(e){note.textContent="⚠️ 저장하지 못했어요: "+(e&&e.message||e)})};
   function render(){var v=q.value.trim();list.innerHTML="";if(!v)return;
     var cs=CUST().filter(function(c){return (c.name||"").indexOf(v)>=0}).slice(0,8);
     if(!cs.length){list.innerHTML='<small class="note">그런 이름의 고객이 없어요.</small>';return}
     cs.forEach(function(c){var b=document.createElement("button");b.type="button";b.className="btn small";
       b.textContent=c.name+((c.pol&&c.pol.length)?" ("+c.pol.length+"건)":"");
       b.onclick=function(){var n=feed(c);
-        note.textContent=n?("✅ "+c.name+" 고객 보험 "+n+"건을 넘겼어요. 아래에서 PDF 올리고 「저장된 보장분석 불러오기」를 누르세요."):("⚠️ "+c.name+" 고객에 저장된 보험 계약이 없어요.");
-        jfMount(box,"sb/tool/hira.html","")};
+        note.textContent=n?("✅ "+c.name+" 고객 보험 "+n+"건을 넘겼어요. 아래 「기존 보험 고지 점검」에 들어가 있어요."):("⚠️ "+c.name+" 고객에 저장된 보험 계약이 없어요. 보장분석 리포트에서 PDF를 먼저 넣어 주세요.");
+        jfMount(box,"sb/tool/hira.html","",fix)};
       list.appendChild(b)})}
   q.oninput=render;q.focus()};
 })();
@@ -5061,7 +5091,7 @@ window.sbReportMount=function(host,seed){
    +'<div id="brSum" class="brSum"></div>'
    +'<div style="overflow:auto"><table class="brT"><thead><tr><th>상황 · 보장</th><th>전 (만원)</th><th>후 (만원)</th><th>증감</th></tr></thead><tbody id="brBody"></tbody></table></div>'
    +'<p class="note">금액은 <b>만원</b> 단위예요. 전(현재 보험)·후(제안)를 넣으면 늘어난 보장은 파란색, 줄어든 보장은 빨간색으로 표시돼요. 이 기기에 고객별로 저장돼요.</p>'
-   +'<div class="trow" style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:10px"><b class="note" style="align-self:center">이어서:</b><button type="button" class="btn small" id="brQuote">📑 견적 비교표 (제안서 PDF)</button><button type="button" class="btn small" id="brHira">🩺 심평원으로 고지 확인</button></div>'
+   +'<div class="trow" style="margin-top:10px;border-top:1px solid #e4e8f0;padding-top:10px"><b class="note" style="align-self:center">이어서:</b><button type="button" class="btn small" id="brQuote">📑 견적 비교표 (제안서 PDF)</button><button type="button" class="btn small" id="brHira">🩺 심평원으로 고지 확인</button><button type="button" class="btn small" id="brHiraSaved">📂 저장된 심평원 분석</button></div>'
    +'<p class="note" id="brMsg" role="status"></p></section>';
   var byId=function(i){return host.querySelector("#"+i)}; // host 안에서만 찾음 (리포트가 두 곳에 떠도 서로 안 섞이게)
   function paintSum(){
@@ -5089,7 +5119,9 @@ window.sbReportMount=function(host,seed){
   byId("brSave").onclick=function(){save();byId("brMsg").textContent="✅ "+(D.name||"임시")+" 리포트를 저장했어요."};
   byId("brPrint").onclick=function(){printReport(D)};
   byId("brQuote").onclick=function(){if(window.navTool)navTool("jf:sb/tool/quote.html")};
-  byId("brHira").onclick=function(){var c=(CUST()||[]).filter(function(x){return x.name===D.name})[0];if(window.sbHiraFeed&&c)sbHiraFeed(c);if(window.navTool)navTool("jf:sb/tool/hira.html")};
+  byId("brHira").onclick=function(){var c=(CUST()||[]).filter(function(x){return x.name===D.name})[0];if(window.sbHiraFeed&&(c||D.name))sbHiraFeed(c||{name:D.name});if(window.navTool)navTool("jf:sb/tool/hira.html")};
+  byId("brHiraSaved").onclick=function(){if(!D.name){byId("brMsg").textContent="고객을 먼저 골라 주세요.";return}
+    sbHiraOpen(D.name).then(function(ok){if(!ok)byId("brMsg").textContent="⚠️ "+D.name+"님으로 저장된 심평원 분석이 없어요. 심평원 화면에서 「💾 이 분석 전체 저장」을 눌러 두세요."})};
   // 성별·나이: 탑텐 고객 주민번호 → 없으면 생년월일만
   function who(dob){var c=(CUST()||[]).filter(function(x){return x.name===D.name})[0],r=(c&&c.rrn||"").replace(/\D/g,""),sex=r.length>6?(+r[6]%2?"남":"여"):"";
     var b=String(dob||D.birth||"").replace(/\D/g,""),age=b.length>=8?new Date().getFullYear()-(+b.slice(0,4)):0;return{c:c,sex:sex,age:age}}
@@ -5705,6 +5737,36 @@ document.addEventListener("click",()=>setTimeout(sync,80));
 document.addEventListener("change",()=>setTimeout(sync,80));
 // 시작: 맨 아래 칸(root) 하나 깔고 지금 화면을 기록
 history.replaceState({root:1},"");N.cur=key(state());history.pushState({nav:state()},"");showBtn();
+})();
+</script>
+<!-- 자비스 고객 검색 연결 -->
+<script>
+// 바탕화면 자비스 창의 "탑텐에서 열기" → 주소 끝 #jv=열쇠(이름|주민번호로 만든 짧은 값, 개인정보를 주소에 안 남김)로 들어오면 그 고객을 펼쳐 보여 줌
+(function(){
+const jvKey=c=>{let h=5381;for(const ch of (c.name||"")+"|"+(c.rrn||""))h=(Math.imul(h,33)+ch.charCodeAt(0))>>>0;return h.toString(16)};
+function go(){const m=location.hash.match(/^#jv=([0-9a-f]+)$/);if(!m)return;history.replaceState(history.state,"",location.pathname+location.search);
+  const c=customers.find(x=>jvKey(x)===m[1]);if(!c)return;
+  tab("cust");if($("v-cust").hidden)return;$("custSearch").value=c.name;markOpen(c);custOpen.add(c);renderCust.lim=60;renderCust();
+  setTimeout(()=>{const rows=[...document.querySelectorAll("#custList .crow:not(.head)")],r=rows.find(x=>c.rrn&&x.querySelector(".rr")&&x.querySelector(".rr").textContent.startsWith(c.rrn))||rows[0];
+    if(r){r.scrollIntoView({block:"center"});r.style.boxShadow="0 0 0 2px #6fd8ff";setTimeout(()=>r.style.boxShadow="",1800)}},100)}
+addEventListener("hashchange",go);setTimeout(go,400);
+// 자비스 실시간 맞춤: 고객 목록이 바뀌면 이 컴퓨터 안의 자비스(localhost)로만 보냄(인터넷으로 안 나감). 자비스가 꺼져 있으면 3초마다 다시 시도
+// 보내는 것: 고객 목록 그대로 + 고객마다 보장분석 가입내역(cov), 보장분석에만 있는 사람도 고객으로 덧붙임 (저장소 자체는 안 바꿈)
+let jvA=null,jvB=null,jvBusy=false;
+function jvData(cs,CV){const seen=new Set(),out=[];
+  const cov=k=>{const v=CV[k];if(!v||!v.text)return null;try{return{covAt:v.at,cov:covParse(v.text).map(x=>({ins:x.ins||"",t:covShort(x),st:x.st||"",from:x.from||"",pay:x.pay||"",prem:x.prem||0,on:covLive(x)}))}}catch(e){return null}};
+  for(const c of cs){if(c.cid)seen.add(c.cid);const v=c.cid&&cov(c.cid);out.push(v?{...c,...v}:c)}
+  for(const k in CV){const m=CV[k].mz||{},v=!seen.has(k)&&m.고객&&cov(k);if(v)out.push({name:m.고객,cid:k,birth:m.생년월일||"",memo:"보장분석에만 있는 고객",at:CV[k].at,...v})}
+  return JSON.stringify(out)}
+if(location.protocol==="file:")setInterval(()=>{const a=localStorage.getItem("customers"),b=localStorage.getItem("covers");if(!a||(a===jvA&&b===jvB)||jvBusy)return;jvBusy=true;
+  let body;try{body=jvData(JSON.parse(a),JSON.parse(b||"{}"))}catch(e){jvBusy=false;jvA=a;jvB=b;return}
+  fetch("http://localhost:31717/",{method:"POST",mode:"no-cors",body}).then(()=>{jvA=a;jvB=b}).catch(()=>{}).finally(()=>{jvBusy=false})},3000);
+// 왼쪽 메뉴 맨 아래 "자비스 켜기": 켜져 있으면 앞으로 부르고(localhost), 꺼져 있으면 jarvis:// 로 새로 켬. 바탕화면(file:)에서만
+if(location.protocol==="file:"){const st=document.createElement("style");st.textContent=".jvOn{display:none}@media (min-width:900px){.tabs{padding-bottom:72px}.jvOn{display:flex;align-items:center;gap:8px;position:fixed;left:10px;width:190px;bottom:16px;z-index:5;padding:10px 14px;border:1px solid #2b6f8a;border-radius:10px;background:#0d1b24;color:#9fe6ff;font-weight:700;cursor:pointer}.jvOn:hover{background:#12303f}.jvOn i{width:10px;height:10px;border-radius:50%;background:#6fd8ff;box-shadow:0 0 8px #6fd8ff}}";document.head.append(st);
+  const b=document.createElement("button");b.type="button";b.className="jvOn";b.title="바탕화면 자비스 고객 검색창 켜기";b.innerHTML="<i></i>자비스 켜기";
+  b.onclick=()=>fetch("http://localhost:31717/show",{method:"POST",mode:"no-cors"}).catch(()=>{location.href="jarvis://open"});
+  document.querySelector("nav.tabs").append(b)}
+console.assert(jvKey({name:"김철수",rrn:"800202-2345678"})===window.JV_TEST_KEY||!window.JV_TEST_KEY,"자비스 열쇠");
 })();
 </script>
 </body></html>
