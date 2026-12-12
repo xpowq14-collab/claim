@@ -594,7 +594,12 @@ body:has(#v-home:not([hidden]))::after{content:"";position:fixed;inset:0;z-index
 .chip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:5px 11px;cursor:pointer}.chip small{color:var(--muted);margin-left:4px}
 .chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}.chip.on small{color:rgba(255,255,255,.85)}
 .ctotal{font-size:18px;font-weight:700}.ctotal small{font-size:13px;font-weight:400;color:var(--muted,#6b7280);margin-left:6px}
-@media (max-width:760px){.crow{grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;padding:8px 10px}.crow.head,.crow .rr,.crow .memoT{display:none}.crow b{cursor:pointer}}
+/* 휴대폰: 고객 한 명 = 카드 한 장 (1줄 이름·청구 건수 / 2줄 전화·가입 보험 / 3줄 큰 버튼 3개) */
+@media (max-width:760px){.crow{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"n n h" "t m m" "a a a";gap:6px 10px;padding:12px 12px 10px}
+.crow.head,.crow .rr{display:none}.crow>b{grid-area:n;font-size:16px;cursor:pointer}.crow>.hv{grid-area:h;font-size:14px}.crow>.hv::before{content:"청구 ";color:var(--muted,#6b7280)}
+.crow>span:nth-child(3){grid-area:t;font-size:14px}.crow .tel{color:var(--ink);text-decoration:none;font-weight:600}.crow .memoT{grid-area:m;display:block;font-size:13px}
+.crow .act{grid-area:a;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible;margin-top:2px}.crow .act .btn.small{padding:9px 4px;font-size:14px;min-height:40px;width:100%}
+.cnotew{margin:0;padding:0 12px 10px}}
 .grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
 /* 청구내역 지갑: 고객마다 카드 한 장, 누르면 서랍처럼 열림 */
 .wc{position:relative;border-radius:22px;background:var(--card);border:1px solid var(--line);margin-top:-22px;box-shadow:0 -8px 18px -12px rgba(0,0,0,.4)}
