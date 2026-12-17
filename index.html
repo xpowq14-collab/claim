@@ -534,6 +534,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .ins-tile:active{transform:scale(.98)}
 .ins-tile[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .ins-tile .vfdot{position:absolute;top:6px;right:6px}
+.ckb{position:absolute;bottom:4px;right:5px;font-size:10px;line-height:1.5;padding:0 5px;border-radius:8px;font-weight:700}.ckb.mg{background:#eef0f3;color:#5b6472}.ckb.unv{background:#fff4dc;color:#9a6200}.ckb.diff{background:#fde8e8;color:#b42318}
 .ins-tile .ord{position:absolute;top:6px;left:6px;min-width:18px;height:18px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
 .logo{display:grid;place-items:center;height:24px;width:100%}
 .logo{height:28px}.logo img{max-width:88%;width:auto;object-fit:contain;display:block}
@@ -1048,7 +1049,7 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
     <button type="button" class="ins-cur" id="insCur" aria-expanded="false"></button>
     <div id="insPick" hidden>
       <div class="seg" id="insGroup" role="tablist"><button type="button" role="tab" data-g="손해">손해보험</button><button type="button" role="tab" data-g="생명">생명보험</button><button type="button" role="tab" data-g="배상">배상책임</button><button type="button" role="tab" data-g="펫">🐾 펫</button></div>
-      <p class="legend"><span class="vfdot" aria-hidden="true">i</span>가상팩스 등록이 필요한 보험사 · 여러 곳을 누르면 동시 청구돼요</p>
+      <p class="legend"><span class="vfdot" aria-hidden="true">i</span><span>가상팩스 등록이 필요한 보험사 · 미확인·확인필요·통합됨 표시는 공식 안내 확인 결과 · 여러 곳을 누르면 동시 청구돼요</span></p>
       <div class="ins-grid" id="insGrid"></div>
       <button type="button" class="btn primary" id="insDone" style="width:100%;margin-top:12px">선택 완료</button>
     </div>
@@ -1654,6 +1655,24 @@ const INSURERS=[
 {id:43,n:"하나생명",t:"생명",call:"1577-1112",vf:1,ca:1,idc:1,idi:1,dls:1,dld:1,ddis:1},
 {id:44,n:"흥국생명",t:"생명",call:"1588-2288",vf:1,rs:1,ro:["배우자","부","모","자녀","기타"],ca:1,tr:1}
 ];
+// ── 청구 정보 확인 기록 (2026-12-18, 보험사 공식 안내 기준). INSURERS 값은 그대로 두고 확인 결과만 더함.
+// st: ok 공식 확인 · unv 미확인(기존 값 유지) · diff 공식 안내와 다름 · mg 다른 회사로 통합됨
+// mg 통합된 회사 이름 · call2 공식 고객센터(기존과 다를 때) · afx 설계사 대리접수 팩스[번호,조건] · lim 팩스 접수 한도 · note 공식 안내 요약 · src 출처 · chk 확인일
+const CLAIM_CHECK={
+ 15:{st:"diff",note:"공식 청구서: 팩스는 콜센터 사고접수 후 가상팩스번호 발급 (1688-1688 → 4 → 0)",lim:"100만원 초과는 우편·방문만",src:"https://www.heungkukfire.co.kr/common/downfile/1580804488138930.pdf",chk:"2026-12-18"},
+ 10:{st:"ok",call2:"1544-2580",note:"팩스 02-6712-3121은 청구서 표기와 일치",src:"https://www.shinhanez.co.kr/static/cus/CUS50000M01.html",chk:"2026-12-18"},
+ 17:{st:"unv",call2:"1577-3993",note:"팩스번호는 공식 페이지에서 확인 안 됨",lim:"300만원 이하만 팩스",src:"https://www.ktcu.or.kr/PPW-CSD-300100",chk:"2026-12-18"},
+ 29:{st:"unv",note:"팩스 접수 유지 여부 공식 확인 안 됨 · 보내기 전 콜센터 확인",chk:"2026-12-18"},
+ 37:{st:"ok",afx:["02-6944-1201","보험금 청구서(GA) 양식 · 설계사 코드·휴대폰이 수금설계사 등록정보와 같아야 인정"],src:"https://ga.lina.co.kr/help/gap/GA/plnrDlgtRcInsmClmb.pdf",chk:"2026-12-18"},
+ 22:{st:"unv",note:"고정 팩스번호와 가상팩스 필요 표시가 함께 있음 · 공식 근거 확인 안 됨",chk:"2026-12-18"},
+ 41:{st:"mg",mg:"KB라이프생명",mgId:27,note:"2023년 1월 KB생명과 합쳐 KB라이프생명으로 출범",src:"https://www.kbfg.com/kor/pr/press/view.htm?B=8&CONTENT=3698",chk:"2026-12-18"},
+ 39:{st:"mg",mg:"신한라이프",mgId:25,note:"신한라이프로 통합",chk:"2026-12-18"}
+};
+const ckOf=c=>(c&&CLAIM_CHECK[c.id])||{};
+const ckBadge=c=>{const k=ckOf(c);return k.st==="mg"?`<span class="ckb mg">통합됨</span>`:k.st==="diff"?`<span class="ckb diff">확인필요</span>`:k.st==="unv"?`<span class="ckb unv">미확인</span>`:""};
+const ckTags=c=>{const k=ckOf(c),t=[];if(k.st==="mg")t.push([`통합됨 → ${k.mg}`,1]);if(k.st==="diff")t.push(["⚠ 공식 안내와 다름",1]);if(k.st==="unv")t.push(["미확인 · 보내기 전 콜센터 확인",1]);
+  if(k.call2&&k.call2!==c.call)t.push([`공식 고객센터 ${k.call2}`,0]);if(k.afx)t.push([`설계사 대리접수 팩스 ${k.afx[0]}`,0]);if(k.lim)t.push([`팩스 한도: ${k.lim}`,0]);if(k.note&&k.st!=="mg")t.push([k.note,0]);
+  return t.map(([x,h])=>`<span class="tag${h?" hot":""}" title="${k.src?"출처: "+k.src+" · ":""}확인일 ${k.chk||""}">${x}</span>`).join("")};
 for(const c of INSURERS){if(c.t==="생명")c.lab="수익자";if(c.t==="배상")c.lab="계약자"}
 </script>
 <script>
@@ -1722,7 +1741,7 @@ function specials(c){const s=[];
 const faxText=c=>c.vf&&!c.fx?"가상팩스":Array.isArray(c.fx)?c.fx.map(f=>`${f[0]} ${f[1]}`).join("\n"):(c.fx||"-")+(c.vf?" (가상팩스 필요)":"");
 
 // ── 보험사 고르기
-$("insurer").innerHTML=["손해","공제","생명","배상"].map(t=>`<optgroup label="${({손해:"손해보험",공제:"공제",생명:"생명보험",배상:"배상책임"})[t]}">`+INSURERS.filter(c=>c.t===t).map(c=>`<option value="${c.id}">${c.n}</option>`).join("")+"</optgroup>").join("");
+$("insurer").innerHTML=["손해","공제","생명","배상"].map(t=>`<optgroup label="${({손해:"손해보험",공제:"공제",생명:"생명보험",배상:"배상책임"})[t]}">`+INSURERS.filter(c=>c.t===t).map(c=>`<option value="${c.id}">${c.n}${ckOf(c).mg?" (통합됨)":""}</option>`).join("")+"</optgroup>").join("");
 $("insurer").value=store.get("lastInsurer",3);
 $("insurer").onchange=()=>{store.set("lastInsurer",+$("insurer").value);applyInsurer();
   // 보험사를 바꾸면 그 보험사 계약 기준으로 계약자·수익자 다시 맞춤
@@ -1743,7 +1762,7 @@ function renderPick(){const g=pickGroup||grpOf(C),sel=selIds();
   $("insGroup").querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",b.dataset.g===g));
   if(g==="펫"){$("insGrid").innerHTML=petHtml();return}
   $("insGrid").innerHTML=INSURERS.filter(c=>grpOf(c)===g).sort(byName).map(c=>{const k=sel.indexOf(c.id);
-    return`<button type="button" class="ins-tile" data-id="${c.id}" aria-pressed="${k>=0}">${k>=0&&sel.length>1?`<span class="ord">${k+1}</span>`:""}${c.vf?`<span class="vfdot" title="가상팩스 필요">i</span>`:""}${logoHtml(c)}<span>${c.n}</span></button>`}).join("")}
+    return`<button type="button" class="ins-tile" data-id="${c.id}" aria-pressed="${k>=0}">${k>=0&&sel.length>1?`<span class="ord">${k+1}</span>`:""}${c.vf?`<span class="vfdot" title="가상팩스 필요">i</span>`:""}${logoHtml(c)}<span>${c.n}</span>${ckBadge(c)}</button>`}).join("")}
 function renderCur(){$("insCur").innerHTML=`<span class="chosen"></span><small>${$("insPick").hidden?"바꾸기":"닫기"}</small>`;
   for(const id of selIds()){const c=INSURERS.find(x=>x.id===id),p=document.createElement("span");p.className="pill2";p.innerHTML=logoHtml(c)+"<span></span>";p.lastChild.textContent=c.n;
     if(selIds().length>1){const x=document.createElement("span");x.className="px";x.dataset.id=id;x.textContent="✕";x.title=x.ariaLabel=c.n+" 빼기";p.append(x)}
@@ -1764,7 +1783,7 @@ $("insGrid").addEventListener("click",e=>{const t=e.target.closest(".ins-tile");
 
 function applyInsurer(){
   C=INSURERS.find(c=>c.id==+$("insurer").value)||INSURERS[0];const life=C.t==="생명";
-  $("insTags").innerHTML=`<span class="tag">콜센터 ${C.call}</span>`+specials(C).map(([t,h])=>`<span class="tag${h?" hot":""}">${t}</span>`).join("");
+  $("insTags").innerHTML=`<span class="tag">콜센터 ${C.call}</span>`+ckTags(C)+specials(C).map(([t,h])=>`<span class="tag${h?" hot":""}">${t}</span>`).join("");
   document.querySelectorAll("[data-if]").forEach(el=>el.hidden=!C[el.dataset.if]);
   document.querySelectorAll("[data-ifnot]").forEach(el=>el.hidden=!!C[el.dataset.ifnot]);
   // 팩스
