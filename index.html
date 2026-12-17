@@ -5388,34 +5388,38 @@ var PROP = (function(){
   var H_PREM = /^(월)?보험료|^합계보험료|^영업보험료|^납입보험료/;
   var H_NAME = /^(담보|담보명|보장명|특약명|보장내용|계약명|구분|가입담보)/;
   var STOP = /^(합계|소계|총계|계|총\s*보험료|합계보험료|보험료\s*합계|월\s*납입\s*보험료|적립부분|보장부분|※|\*|주\)|주의|유의|알아두실)/;
-  /* 제안서 표 머리글 찾기 */
+  /* 제안서 표 머리글 찾기 — 「가입금액」과 「보험료」 글자가 높이가 몇 pt 어긋나 있어도(미래에셋 등) 같은 머리글로 본다 */
   function header(R){
     for(var i=0;i<R.length;i++){
-      var a = null, p = null, nm = null;
-      R[i].c.forEach(function(c){ var t = n0(c.s); if(!a && H_AMT.test(t)) a = c; else if(!p && H_PREM.test(t)) p = c; else if(!nm && H_NAME.test(t)) nm = c; });
+      var a = null, p = null, nm = null, j = i;
+      while(j + 1 < R.length && R[j+1].y - R[i].y <= 10) j++;
+      for(var k=i;k<=j;k++) R[k].c.forEach(function(c){ var t = n0(c.s); if(!a && H_AMT.test(t)) a = c; else if(!p && H_PREM.test(t)) p = c; else if(!nm && H_NAME.test(t)) nm = c; });
       if(a && p){
         var unit = /만원/.test(a.s) ? "만원" : /천원/.test(a.s) ? "천원" : /\(원\)/.test(a.s) ? "원" : "";
         /* 단위가 머리글 아래 줄에 따로 있는 경우 */
-        if(!unit && R[i+1]){ R[i+1].c.forEach(function(c){ if(Math.abs(c.xc - a.xc) < 40){ if(/만원/.test(c.s)) unit = "만원"; else if(/\(원\)|^원$/.test(n0(c.s))) unit = "원"; } }); }
-        return {i:i, a:a, p:p, nm:nm, unit:unit};
+        for(var u=i;u<R.length && R[u].y - a.y <= 16 && !unit;u++) R[u].c.forEach(function(c){ if(c !== a && Math.abs(c.xc - a.xc) < 40){ if(/만원/.test(c.s)) unit = "만원"; else if(/\(원\)|^원$/.test(n0(c.s))) unit = "원"; } });
+        while(j + 1 < R.length && R[j+1].y - a.y <= 16 && R[j+1].c.every(function(c){ return /^[(\[].*[)\]]$|^단위/.test(n0(c.s)); })) j++; /* "(만원)" 같은 단위 줄까지 머리글 */
+        return {i:j, a:a, p:p, nm:nm, unit:unit};
       }
     }
     return null;
   }
   function detect(cells){ return !!header(rowsOf(cells)); }
   function cleanName(s){
-    return String(s || "").replace(/\s+/g, " ").replace(/^[\d\s.)\-·•▶▷■□◆◇○●*]+(?=[가-힣A-Za-z(\[])/, "").replace(/^\[?(기본계약|선택계약|선택특약|주계약|의무부가|의무특약|특약|기본)\]?\s+/, "").trim();
+    return String(s || "").replace(/\s+/g, " ").replace(/^(?:\d{1,3}(?:[.)]\s*|\s+)|[.)\-·•▶▷■□◆◇○●*]+\s*)+(?=[가-힣A-Za-z(\[])/, "").replace(/^\[?(기본계약|선택계약|선택특약|주계약|의무부가|의무특약|특약|기본)\]?\s+(?![(\[])/, "").replace(/\s*\[(?:해약환급금이\s*없는\s*유형|W)\]/g, "").trim();
   }
+  /* 담보 이름이 2~3줄로 접힌 표(삼성 등): 이름 줄을 위·아래로 가장 가까운 금액 줄에 붙인다.
+     → 꼬리 줄("…미지급형")이 다음 담보 앞에 붙지 않는다. 돌려주는 ended: 합계 줄을 만나 표가 끝남 */
   function pageRows(cells, H0){
-    var R = rowsOf(cells), H = header(R) || H0; if(!H) return null;
-    var start = header(R) ? H.i + 1 : 0;
+    var R = rowsOf(cells), Hp = header(R), H = Hp || H0; if(!H) return null;
+    var start = Hp ? H.i + 1 : 0;
     var aX = H.a.xc, pX = H.p.xc, firstCol = Math.min(H.a.x0, H.p.x0);
     var colGap = Math.abs(pX - aX);
-    var out = [], pend = "";
+    var data = [], labs = [], ended = false;
     for(var i=start;i<R.length;i++){
       var row = R[i].c, txt = n0(row.map(function(c){ return c.s; }).join(""));
       if(header([R[i]])) continue;
-      if(STOP.test(txt) && out.length){ var tp = null; row.forEach(function(c){ var w = won(c.s); if(w != null && Math.abs(c.xc - pX) < colGap * .6) tp = w; }); if(tp != null) H.total = tp; if(/합계|총계|총보험료|합계보험료|보험료합계/.test(txt)) break; continue; }
+      if(STOP.test(txt) && data.length){ var tp = null; row.forEach(function(c){ var w = won(c.s); if(w != null && Math.abs(c.xc - pX) < colGap * .6) tp = w; }); if(tp != null) H.total = tp; if(/^(합계|총계|총보험료|합계보험료|보험료합계)/.test(txt)){ ended = true; break; } continue; }
       var labCells = row.filter(function(c){ return c.x1 <= firstCol + 4 && /[가-힣A-Za-z]/.test(c.s); });
       var aCell = null, pCell = null, da = 1e9, dp = 1e9;
       row.forEach(function(c){
@@ -5426,16 +5430,25 @@ var PROP = (function(){
       });
       if(aCell && da > colGap * .75) aCell = null;
       if(pCell && dp > colGap * .75) pCell = null;
-      var lab = cleanName(labCells.map(function(c){ return c.s; }).join(" "));
-      if(!aCell){ if(lab && lab.length >= 2 && !/^\d/.test(lab) && lab.length < 60) pend = pend ? pend + " " + lab : lab; else pend = ""; if(pend.length > 80) pend = ""; continue; }
-      var name = lab ? (pend && lab.length < 6 ? pend + " " + lab : lab) : pend;
-      pend = "";
-      if(!name || name.length < 2) continue;
-      if(/보험기간|납입기간|가입나이|피보험자|계약자|상품명/.test(n0(name))) continue;
-      var v = amt(aCell.s, H.unit); if(v == null) continue;
-      out.push({name:name, amt:v, prem:pCell ? won(pCell.s) : 0});
+      var lab = labCells.map(function(c){ return c.s; }).join(" ").trim();
+      if(aCell) data.push({y:R[i].y, a:aCell, p:pCell, labs:lab ? [{y:R[i].y, s:lab}] : []});
+      else if(lab && !/^[※*]/.test(lab)) labs.push({y:R[i].y, s:lab});
     }
-    return {rows:out, H:H};
+    labs.forEach(function(L){
+      var best = null, bd = 15;
+      data.forEach(function(d){ var dy = Math.abs(d.y - L.y); if(dy < bd){ bd = dy; best = d; } });
+      if(best) best.labs.push(L);
+    });
+    var out = [];
+    data.forEach(function(d){
+      d.labs.sort(function(x, y){ return x.y - y.y; });
+      var name = cleanName(d.labs.map(function(L){ return L.s; }).join(""));
+      if(!name || name.replace(/년|개월|세|만기|갱신|[\d\s()~,.]/g, "").length < 2) return; /* 해약환급금 표의 "1년 59세" 같은 줄 */
+      if(/^(보험기간|납입기간|가입나이|피보험자|계약자|상품명)/.test(n0(name))) return; /* "사망시계약자적립액…" 같은 담보 이름은 살림 */
+      var v = amt(d.a.s, H.unit), pv = d.p ? won(d.p.s) : 0; if(v == null || (v <= 0 && !pv)) return; /* 납입면제특약: 가입금액 0, 보험료는 있음 */
+      out.push({name:name, amt:v, prem:d.p ? won(d.p.s) : 0});
+    });
+    return {rows:out, H:H, ended:ended};
   }
   function meta(text){
     var o = {insurer:"", product:"", pay:"", mature:""}, m;
@@ -5444,26 +5457,44 @@ var PROP = (function(){
     if((m = /(\d{2,3})\s*세\s*만기/.exec(text))) o.mature = m[1] + "세"; else if((m = /(\d{1,3})\s*년\s*만기/.exec(text))) o.mature = m[1] + "년"; else if(/종신/.test(text)) o.mature = "종신";
     if((m = /상품\s*명\s*[:：]?\s*(.+?)(?=\s+(?:피보험자|계약자|납입기간|보험기간|가입금액|주피|보험료)|$)/.exec(text))) o.product = m[1].trim().slice(0, 60);
     else if((m = /((?:\(무\)|무배당|\(무배당\))\s*[가-힣A-Za-z0-9·()\[\]\- ]{2,40}?보험(?:\s*\([^)]{1,20}\)|\d{2,4})?)/.exec(text))) o.product = m[1].replace(/\s{2,}/g, " ").trim().slice(0, 60);
+    else if((m = /([가-힣A-Za-z0-9·\-]{2,30}보험)\s*(?:\(\d{3,4}\))?\s*\((?:무배당|갱신형|무\))/.exec(text))) o.product = m[1];
+    o.product = o.product.replace(/^.*?함께하는\s*/, ""); /* "○○파트너스와 함께하는" 같은 대리점 이름 빼기 */
     return o;
   }
-  /* pages: [{cells, text}] → [{insurer, product, premium, pay, mature, rows}] */
+  /* pages: [{cells, text}] → [{insurer, product, premium, pay, mature, rows}]
+     합계 줄로 표가 끝나면, 뒤쪽 해약환급금·갱신보험료 표는 담보로 읽지 않는다 (다른 보험사 머리글이 새로 나오면 새 견적) */
   function parse(pages){
-    var res = [], cur = null, lastH = null;
+    var res = [], cur = null, lastH = null, done = false;
     pages.forEach(function(pg, idx){
       var R = rowsOf(pg.cells), H = header(R);
-      if(!H && !cur) return;
-      var r = pageRows(pg.cells, H ? null : lastH);
-      if(!r || !r.rows.length){ if(H) lastH = H; return; }
-      if(H) lastH = r.H;
+      if(!H && (!cur || done || !lastH)) return;
       var m = meta(pg.text || "");
-      if(!cur || (m.insurer && cur.insurer && m.insurer !== cur.insurer && H)){
-        cur = {insurer:m.insurer, product:m.product, premium:0, pay:m.pay, mature:m.mature, rows:[]}; res.push(cur);
+      if(done && !(H && m.insurer && cur && cur.insurer && m.insurer !== cur.insurer)) return;
+      var r = pageRows(pg.cells, H ? null : lastH);
+      if(!r || !r.rows.length){ lastH = H || null; return; }
+      lastH = r.ended ? null : r.H;
+      if(!cur || done || (m.insurer && cur.insurer && m.insurer !== cur.insurer && H)){
+        cur = {insurer:m.insurer, product:m.product, premium:0, pay:m.pay, mature:m.mature, rows:[]}; res.push(cur); done = false;
       }
       ["insurer", "product", "pay", "mature"].forEach(function(k){ if(!cur[k] && m[k]) cur[k] = m[k]; });
       r.rows.forEach(function(x){ var ex = cur.rows.filter(function(y){ return n0(y.name) === n0(x.name) && y.amt === x.amt; })[0]; if(!ex) cur.rows.push(x); });
       if(r.H.total) cur.premium = r.H.total;
+      if(r.ended) done = true;
     });
-    res.forEach(function(p){ if(!p.premium){ var s = p.rows.reduce(function(a, x){ return a + (x.prem || 0); }, 0); if(s) p.premium = s; } });
+    /* 보험사·상품명이 표 쪽에 없으면 문서 전체에서 찾기 */
+    var allText = pages.map(function(p){ return p.text || ""; }).join(" "), all = meta(allText);
+    /* 보험사는 문서에서 가장 많이 나온 이름 (안내문 속 "우체국" 같은 것에 안 속게) */
+    var cnt = {}, best = "", re = new RegExp(INS_RE.source, "g"), mm;
+    while((mm = re.exec(n0(allText).replace(/KB손해보험|케이비손해보험/g, "KB손해보험")))) cnt[mm[1]] = (cnt[mm[1]] || 0) + 1;
+    if(!cnt["KB손해보험"] && !cnt["KB손보"] && !cnt["KB라이프"] && !cnt["KB생명"]){ var kb = (n0(allText).match(/KB(?!라이프|생명)/g) || []).length; if(kb) cnt["KB손해보험"] = kb; } /* KB 제안서는 "KB금쪽같은…"처럼 회사 이름을 안 씀 */
+    Object.keys(cnt).forEach(function(k){ if(!best || cnt[k] > cnt[best]) best = k; });
+    if(best) all.insurer = best;
+    if(res.length === 1 && best) res[0].insurer = best;
+    res.forEach(function(p){
+      ["insurer", "product", "pay", "mature"].forEach(function(k){ if(!p[k] && all[k]) p[k] = all[k]; });
+      p.sum = p.rows.reduce(function(a, x){ return a + (x.prem || 0); }, 0);
+      if(p.sum && (!p.premium || p.premium < 1000)) p.premium = p.sum; /* "21" 같은 엉뚱한 합계 칸 */
+    });
     return res.filter(function(p){ return p.rows.length; });
   }
   /* pdf.js 글자 조각 → 칸 */
