@@ -534,7 +534,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .ins-tile:active{transform:scale(.98)}
 .ins-tile[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .ins-tile .vfdot{position:absolute;top:6px;right:6px}
-.ckb{position:absolute;bottom:4px;right:5px;font-size:10px;line-height:1.5;padding:0 5px;border-radius:8px;font-weight:700}.ckb.mg{background:#eef0f3;color:#5b6472}.ckb.unv{background:#fff4dc;color:#9a6200}.ckb.diff{background:#fde8e8;color:#b42318}
+.ckb{display:inline-block;margin-top:-4px;font-size:10.5px;line-height:1.5;padding:0 6px;border-radius:8px;font-weight:700;white-space:nowrap}.ckb.mg{background:#eef0f3;color:#5b6472}.ckb.unv{background:#fff4dc;color:#9a6200}.ckb.diff{background:#fde8e8;color:#b42318}
 .ins-tile .ord{position:absolute;top:6px;left:6px;min-width:18px;height:18px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
 .logo{display:grid;place-items:center;height:24px;width:100%}
 .logo{height:28px}.logo img{max-width:88%;width:auto;object-fit:contain;display:block}
@@ -4994,9 +4994,13 @@ console.assert(["(서명)","서명","(인)","(서명또는날인)","홍길동(�
 <style>
 #navBack{position:fixed;left:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:4px;padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:600 15px var(--f-body);box-shadow:0 4px 14px rgba(27,35,51,.18);cursor:pointer}
 #navBack[hidden]{display:none}
-body:has(#bar:not([hidden])) #navBack{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body:has(#bar:not([hidden])) #navBack{bottom:calc(var(--barH,74px) + 10px)}
+@media (max-width:600px){#navBack{padding:7px 12px;font-size:14px;left:10px;opacity:.96}}
 @media (min-width:900px){#navBack{left:226px}}
 @media print{#navBack{display:none}}
+.bar .btn{word-break:keep-all;overflow-wrap:normal;line-height:1.25}
+@media (max-width:480px){.bar .in{gap:6px;grid-template-columns:.92fr .92fr 1.5fr 1.08fr}:root .bar .btn,:root[data-deco] .bar .btn{font-size:13px;padding:11px 3px;letter-spacing:-.03em;white-space:nowrap}}
+@media (max-width:340px){:root .bar .btn,:root[data-deco] .bar .btn{font-size:12px}}
 </style>
 <script>
 // ── 왼쪽 메뉴 꾸미기: 기본 화면 + 영업도구 안의 도구를 메뉴에 꺼내 놓고 순서·보이기를 설정에서 바꿈 (이 기기에 저장)
@@ -5870,6 +5874,8 @@ function state(){const t=curTab(),s={t};
   if(t==="sales")s.jf=jfCur();if(t==="tool")s.tl=document.querySelector('.navx[aria-selected="true"]')?.dataset.nav||"";return s}
 const key=s=>JSON.stringify(s);
 const btn=$("navBack");
+// 아래 버튼 줄 실제 높이를 재서 뒤로 버튼이 버튼 줄과 겹치지 않게
+{const bar=$("bar"),setH=()=>document.documentElement.style.setProperty("--barH",(bar&&!bar.hidden?bar.offsetHeight:0)+"px");setH();if(window.ResizeObserver&&bar)new ResizeObserver(setH).observe(bar);addEventListener("resize",setH)}
 function showBtn(){btn.hidden=key(state())===key({t:"home"})}
 function sync(){if(N.busy)return;const s=state(),k=key(s);showBtn();if(k===N.cur)return;N.cur=k;history.pushState({nav:s},"")}
 // 떠 있는 창(사진 크게 보기·슬라이드·크게 보기·목차·자료 보기)은 뒤로가기로 먼저 닫음
