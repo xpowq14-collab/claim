@@ -5918,30 +5918,50 @@ history.replaceState({root:1},"");N.cur=key(state());history.pushState({nav:stat
 <!-- 자비스 고객 검색 연결 -->
 <script>
 // 바탕화면 자비스 창의 "탑텐에서 열기" → 주소 끝 #jv=열쇠(이름|주민번호로 만든 짧은 값, 개인정보를 주소에 안 남김)로 들어오면 그 고객을 펼쳐 보여 줌
+// 자비스 스위치(왼쪽 메뉴 맨 아래, 2026-12-19): 켜면 ① #jv 열기 ② 이 컴퓨터 자비스로 고객 맞춤 ③ 「자비스 켜기」 버튼이 작동, 끄면 셋 다 멈춤.
+// 이 기기에만 저장(jvSwitch, 기기 맞춤·백업에 안 실음). 바탕화면(file:)은 기본 켜짐(예전 그대로), 웹 주소는 기본 꺼짐
 (function(){
+const JVK="jvSwitch";
+const jvIsOn=()=>{let v=null;try{v=localStorage.getItem(JVK)}catch(e){}return v===null?location.protocol==="file:":v==="1"};
 const jvKey=c=>{let h=5381;for(const ch of (c.name||"")+"|"+(c.rrn||""))h=(Math.imul(h,33)+ch.charCodeAt(0))>>>0;return h.toString(16)};
-function go(){const m=location.hash.match(/^#jv=([0-9a-f]+)$/);if(!m)return;history.replaceState(history.state,"",location.pathname+location.search);
+function go(){if(!jvIsOn())return;const m=location.hash.match(/^#jv=([0-9a-f]+)$/);if(!m)return;history.replaceState(history.state,"",location.pathname+location.search);
   const c=customers.find(x=>jvKey(x)===m[1]);if(!c)return;
   tab("cust");if($("v-cust").hidden)return;$("custSearch").value=c.name;markOpen(c);custOpen.add(c);renderCust.lim=60;renderCust();
   setTimeout(()=>{const rows=[...document.querySelectorAll("#custList .crow:not(.head)")],r=rows.find(x=>c.rrn&&x.querySelector(".rr")&&x.querySelector(".rr").textContent.startsWith(c.rrn))||rows[0];
     if(r){r.scrollIntoView({block:"center"});r.style.boxShadow="0 0 0 2px #6fd8ff";setTimeout(()=>r.style.boxShadow="",1800)}},100)}
 addEventListener("hashchange",go);setTimeout(go,400);
-// 자비스 실시간 맞춤: 고객 목록이 바뀌면 이 컴퓨터 안의 자비스(localhost)로만 보냄(인터넷으로 안 나감). 자비스가 꺼져 있으면 3초마다 다시 시도
+// 자비스 실시간 맞춤: 고객 목록이 바뀌면 이 컴퓨터 안의 자비스(localhost)로만 보냄(인터넷으로 안 나감). 자비스가 꺼져 있으면 3초마다 다시 시도. 스위치가 꺼져 있으면 보내지 않음
 // 보내는 것: 고객 목록 그대로 + 고객마다 보장분석 가입내역(cov), 보장분석에만 있는 사람도 고객으로 덧붙임 (저장소 자체는 안 바꿈)
-let jvA=null,jvB=null,jvBusy=false;
+let jvA=null,jvB=null,jvBusy=false,jvLink=false;
 function jvData(cs,CV){const seen=new Set(),out=[];
   const cov=k=>{const v=CV[k];if(!v||!v.text)return null;try{return{covAt:v.at,cov:covParse(v.text).map(x=>({ins:x.ins||"",t:covShort(x),st:x.st||"",from:x.from||"",pay:x.pay||"",prem:x.prem||0,on:covLive(x)}))}}catch(e){return null}};
   for(const c of cs){if(c.cid)seen.add(c.cid);const v=c.cid&&cov(c.cid);out.push(v?{...c,...v}:c)}
   for(const k in CV){const m=CV[k].mz||{},v=!seen.has(k)&&m.고객&&cov(k);if(v)out.push({name:m.고객,cid:k,birth:m.생년월일||"",memo:"보장분석에만 있는 고객",at:CV[k].at,...v})}
   return JSON.stringify(out)}
-if(location.protocol==="file:")setInterval(()=>{const a=localStorage.getItem("customers"),b=localStorage.getItem("covers");if(!a||(a===jvA&&b===jvB)||jvBusy)return;jvBusy=true;
+setInterval(()=>{if(!jvIsOn())return;const a=localStorage.getItem("customers"),b=localStorage.getItem("covers");if(!a||(a===jvA&&b===jvB)||jvBusy)return;jvBusy=true;
   let body;try{body=jvData(JSON.parse(a),JSON.parse(b||"{}"))}catch(e){jvBusy=false;jvA=a;jvB=b;return}
-  fetch("http://localhost:31717/",{method:"POST",mode:"no-cors",body}).then(()=>{jvA=a;jvB=b}).catch(()=>{}).finally(()=>{jvBusy=false})},3000);
-// 왼쪽 메뉴 맨 아래 "자비스 켜기": 켜져 있으면 앞으로 부르고(localhost), 꺼져 있으면 jarvis:// 로 새로 켬. 바탕화면(file:)에서만
-if(location.protocol==="file:"){const st=document.createElement("style");st.textContent=".jvOn{display:none}@media (min-width:900px){.tabs{padding-bottom:72px}.jvOn{display:flex;align-items:center;gap:8px;position:fixed;left:10px;width:190px;bottom:16px;z-index:5;padding:10px 14px;border:1px solid #2b6f8a;border-radius:10px;background:#0d1b24;color:#9fe6ff;font-weight:700;cursor:pointer}.jvOn:hover{background:#12303f}.jvOn i{width:10px;height:10px;border-radius:50%;background:#6fd8ff;box-shadow:0 0 8px #6fd8ff}}";document.head.append(st);
-  const b=document.createElement("button");b.type="button";b.className="jvOn";b.title="바탕화면 자비스 고객 검색창 켜기";b.innerHTML="<i></i>자비스 켜기";
-  b.onclick=()=>fetch("http://localhost:31717/show",{method:"POST",mode:"no-cors"}).catch(()=>{location.href="jarvis://open"});
-  document.querySelector("nav.tabs").append(b)}
+  fetch("http://localhost:31717/",{method:"POST",mode:"no-cors",body}).then(()=>{jvA=a;jvB=b;jvLink=true;paint()}).catch(()=>{jvLink=false;paint()}).finally(()=>{jvBusy=false})},3000);
+// 왼쪽 메뉴 맨 아래: 「자비스」 스위치 + (켜졌을 때만) 「자비스 켜기」 버튼. 켜기 버튼은 자비스가 켜져 있으면 앞으로 부르고(localhost), 꺼져 있으면 jarvis:// 로 새로 켬
+const st=document.createElement("style");st.textContent="#jvBox{display:none}@media (min-width:900px){nav.tabs{display:flex;flex-direction:column}nav.tabs>.in{flex:1 1 auto;min-height:0;width:100%;margin:0;overflow-y:auto;scrollbar-width:thin}"
+ +"#jvBox{display:flex;flex:none;flex-direction:column;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(127,179,200,.25)}"
+ +"#jvBox #jvSwitch{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:9px 12px;border:1px solid #2b6f8a;border-radius:10px;background:#0d1b24;color:#cfefff;font:inherit;font-weight:700;cursor:pointer;text-align:left;box-shadow:none}#jvBox #jvSwitch:hover{background:#12303f;color:#fff}#jvBox #jvSwitch:focus-visible{outline:2px solid #6fd8ff;outline-offset:2px}"
+ +"#jvSwitch .tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}#jvSwitch small{font-weight:500;font-size:11.5px;color:#7fb3c8;white-space:normal}"
+ +"#jvSwitch .tg{flex:none;position:relative;width:38px;height:22px;border-radius:11px;background:#33414b;transition:background .2s}#jvSwitch .tg::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#9aa7b0;transition:transform .2s,background .2s}"
+ +"#jvSwitch[aria-checked=true] .tg{background:#1f7fa3}#jvSwitch[aria-checked=true] .tg::after{transform:translateX(16px);background:#fff;box-shadow:0 0 8px #6fd8ff}"
+ +"#jvBox .jvOn{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:10px 14px;border:1px solid #2b6f8a;border-radius:10px;background:#0d1b24;color:#9fe6ff;font:inherit;font-weight:700;cursor:pointer;box-shadow:none}#jvBox .jvOn[hidden]{display:none}#jvBox .jvOn:hover{background:#12303f;color:#fff}#jvBox .jvOn i{width:10px;height:10px;border-radius:50%;background:#6fd8ff;box-shadow:0 0 8px #6fd8ff}}"
+ +"@media (prefers-reduced-motion:reduce){#jvSwitch .tg,#jvSwitch .tg::after{transition:none}}";
+document.head.append(st);
+const box=document.createElement("div");box.className="jvBox";box.id="jvBox";
+const sw=document.createElement("button");sw.type="button";sw.className="jvSw";sw.setAttribute("role","switch");sw.id="jvSwitch";
+sw.innerHTML='<span class="tx"><span>자비스</span><small></small></span><span class="tg" aria-hidden="true"></span>';
+const b=document.createElement("button");b.type="button";b.className="jvOn";b.title="바탕화면 자비스 고객 검색창 켜기";b.innerHTML="<i></i>자비스 켜기";
+b.onclick=()=>fetch("http://localhost:31717/show",{method:"POST",mode:"no-cors"}).catch(()=>{location.href="jarvis://open"});
+function paint(){const on=jvIsOn();sw.setAttribute("aria-checked",on);b.hidden=!on;
+  sw.querySelector("small").textContent=!on?"꺼짐 · 고객 검색 멈춤":jvLink?"켜짐 · 자비스 연결됨":"켜짐 · 자비스 대기 중";
+  sw.title=on?"누르면 자비스 PC 고객 검색 연결을 끕니다":"누르면 자비스 PC 고객 검색 연결을 켭니다 (이 컴퓨터 안에서만 주고받음)"}
+sw.onclick=()=>{const on=!jvIsOn();try{localStorage.setItem(JVK,on?"1":"0")}catch(e){}
+  jvA=jvB=null;jvLink=false;paint();if(on)go()}; // 켤 때는 처음부터 다시 맞춤
+box.append(sw,b);document.querySelector("nav.tabs").append(box);paint();
 console.assert(jvKey({name:"김철수",rrn:"800202-2345678"})===window.JV_TEST_KEY||!window.JV_TEST_KEY,"자비스 열쇠");
 })();
 </script>
