@@ -1,0 +1,29 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>복구 코드 열기</title>
+<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:0 auto;padding:20px;line-height:1.6;color:#111;background:#f5f7fb}
+h1{font-size:22px}label{display:block;font-weight:600;margin-top:16px}textarea{width:100%;box-sizing:border-box;font:14px monospace;padding:8px;border:1px solid #bbb;border-radius:8px}
+button{margin-top:16px;padding:12px 18px;font-size:16px;font-weight:700;border:0;border-radius:10px;background:#1e40af;color:#fff}
+#out{margin-top:16px;padding:12px;border-radius:8px;background:#fff;border:1px solid #ddd;white-space:pre-wrap;word-break:break-all}.note{color:#555;font-size:14px}</style></head><body>
+<h1>복구 코드 열기 (대표님용)</h1>
+<p class="note">설정 › 비밀번호를 잊었어요에 나온 복구 코드(TT1.로 시작)와 마스터 열쇠를 넣으면 비밀번호를 보여 줘요. 모든 계산은 이 화면 안에서만 하고, 어디에도 보내거나 저장하지 않아요. 다 보고 나면 창을 닫아 주세요.</p>
+<label>복구 코드<textarea id="code" rows="4" autocomplete="off" spellcheck="false"></textarea></label>
+<label>마스터 열쇠 (개인 열쇠)<textarea id="key" rows="6" autocomplete="off" spellcheck="false"></textarea></label>
+<button id="go" type="button">비밀번호 보기</button>
+<div id="out" hidden></div>
+<script>
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const unb64u=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return unb64(s)};
+async function importKey(t){const alg={name:"RSA-OAEP",hash:"SHA-256"};t=t.trim();
+  if(t.startsWith("{"))return crypto.subtle.importKey("jwk",JSON.parse(t),alg,false,["decrypt"]);
+  const b=t.replace(/-----[^-]+-----/g,"").replace(/\s+/g,"");
+  return crypto.subtle.importKey("pkcs8",b.includes("-")||b.includes("_")?unb64u(b):unb64(b),alg,false,["decrypt"])}
+const out=document.getElementById("out");const say=t=>{out.hidden=false;out.textContent=t};
+document.getElementById("go").onclick=async()=>{
+  const code=document.getElementById("code").value.trim().replace(/\s+/g,""),kt=document.getElementById("key").value;
+  if(!code.startsWith("TT1.")){say("복구 코드는 TT1. 으로 시작해야 해요.");return}
+  let info;try{info=JSON.parse(new TextDecoder().decode(unb64u(code.slice(4))))}catch{say("복구 코드가 잘렸거나 잘못됐어요. 복사 버튼으로 다시 복사해 주세요.");return}
+  let key;try{key=await importKey(kt)}catch{say("마스터 열쇠 모양이 맞지 않아요.");return}
+  try{const p=await crypto.subtle.decrypt({name:"RSA-OAEP"},key,unb64(info.c));const {pw}=JSON.parse(new TextDecoder().decode(p));
+    say("설계사: "+(info.who||"(이름 없음)")+"\n만든 날: "+(info.at||"")+"\n\n비밀번호: "+pw);document.getElementById("key").value=""}
+  catch{say("이 마스터 열쇠로는 열리지 않아요.")}};
+</script></body></html>
