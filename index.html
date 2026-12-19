@@ -1550,7 +1550,7 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
     <p class="note" id="phSt" role="status"></p>
     <div id="ghRepwRow" hidden style="margin-top:10px;display:grid;gap:8px"><label class="f">새 비밀번호 넣기 (다른 기기에서 바꾼 비밀번호)<input id="ghRepw" type="password" autocomplete="off"></label><button class="btn small primary" type="button" id="ghRepwGo">새 비밀번호로 이어서 맞추기</button></div>
     <details id="ghChg" hidden style="margin-top:10px"><summary>비밀번호 바꾸기</summary><div style="display:grid;gap:8px;margin-top:8px"><label class="f">지금 비밀번호<input id="ghPwOld" type="password" autocomplete="off"></label><label class="f">새 비밀번호 (12글자 이상, 글자+숫자)<input id="ghPwNew" type="password" autocomplete="new-password"></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" type="button" id="ghGenChg">강한 비밀번호 만들기</button><button class="btn small primary" type="button" id="ghPwGo">비밀번호 바꾸기</button></div><div id="ghNewKeyBox" hidden><p class="note">이 글자를 클로드에게 주면 다른 기기에서도 새 비밀번호만 넣으면 되게 해 드려요. 새 비밀번호는 꼭 따로 적어 두세요.</p><textarea id="ghNewKey" readonly rows="4" style="width:100%"></textarea><button class="btn small" type="button" data-cp="ghNewKey">복사</button></div></div></details>
-    <details id="ghForgot" hidden style="margin-top:10px"><summary>비밀번호를 잊었어요</summary><div style="display:grid;gap:8px;margin-top:8px"><p class="note" id="ghRecNone" hidden>아직 만들어 둔 복구 코드가 없어요. 이 기기에서 자동 맞춤을 켜거나 비밀번호를 바꾸면 만들어져요.</p><div id="ghRecBox"><p class="note">이 코드를 대표님께 보내 주세요. 대표님이 비밀번호를 찾아 드려요.</p><textarea id="ghRec" readonly rows="4" style="width:100%"></textarea><button class="btn small" type="button" data-cp="ghRec">복사</button></div></div></details>
+    <details id="ghForgot" hidden style="margin-top:10px"><summary>비밀번호를 잊었어요</summary><div style="display:grid;gap:8px;margin-top:8px"><p class="note" id="ghRecNone" hidden>아직 만들어 둔 복구 코드가 없어요. 이 기기에서 자동 맞춤을 켜거나 비밀번호를 바꾸면 만들어져요.</p><div id="ghRecBox"><p class="note">이 코드를 대표님께 보내 주세요. 대표님이 비밀번호를 찾아 드려요.</p><textarea id="ghRec" readonly rows="4" style="width:100%"></textarea><button class="btn small" type="button" data-cp="ghRec">복사</button></div><div id="ghShowRow" hidden><button class="btn small" type="button" id="ghShowPw">이 기기에 저장된 비밀번호 보기</button><p class="note" id="ghShowOut" hidden style="font-size:18px;font-weight:700;word-break:break-all"></p></div></div></details>
   </section>
 </div>
 
@@ -4218,7 +4218,10 @@ function ghUi(){const c=ghCfg();$("ghForm").hidden=!!c;$("ghOff").hidden=!c;$("g
   $("ghChg").hidden=!c;{const nk=localStorage.getItem("ghKeyNew");if(c&&nk&&nk!==GH_KEY){$("ghNewKey").value=nk;$("ghNewKeyBox").hidden=false;$("ghChg").open=true}} // 새 열쇠를 아직 탑텐에 안 넣었으면 계속 보여 줌
   $("ghRepwRow").hidden=!(c&&ghBad);$("ghForgot").hidden=!TT_MASTER_PUB;
   const rc=localStorage.getItem("ttRecover")||"";$("ghRec").value=rc;$("ghRecBox").hidden=!rc;$("ghRecNone").hidden=!!rc;
+  $("ghShowRow").hidden=!(c&&c.pw);
   if(!rc&&c&&c.pw&&TT_MASTER_PUB)ttSave(c.pw).then(()=>{if(localStorage.getItem("ttRecover"))ghUi()})} // 맞춤이 켜져 있는데 복구 코드가 없으면 지금 비밀번호로 만들어 둠 (서버엔 아무것도 안 씀)
+$("ghShowPw").onclick=()=>{const c=ghCfg(),o=$("ghShowOut");if(!c||!c.pw)return;if(!o.hidden){o.hidden=true;o.textContent="";return}
+  if(!confirm("비밀번호를 화면에 보여 줄까요? 옆에 다른 사람이 없을 때만 눌러 주세요."))return;o.textContent="비밀번호: "+c.pw;o.hidden=false}; // 맞춤이 켜진 기기에서만, 이 기기에 이미 저장된 비밀번호를 보여 줌 (서버엔 아무것도 안 씀)
 ghUi();if(ghCfg()){ghSay("맞추는 중…");ghSync()}else ghSay("아직 꺼져 있어요.");
 applyInsurer();
 // 고객 합치기: 주민번호가 같으면 같은 사람, 주민번호가 한쪽에 없으면 이름(+전화)로 맞춤. 빈 칸만 채우고 기존 값은 안 바꿈
