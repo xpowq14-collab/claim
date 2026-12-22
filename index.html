@@ -956,6 +956,97 @@ button.mzJ{display:grid;grid-template-columns:1fr 210px;gap:12px}.mzJN{font-weig
   :root:not([data-deco]) .tabs button:hover{background:rgba(255,255,255,.08);color:#fff}
   :root:not([data-deco]) .tabs button[aria-selected="true"]{background:#fff;color:#0b2d6b;font-weight:800;box-shadow:0 8px 20px -12px rgba(0,0,0,.45)}
 }
+/* ── 시안 디자인 11종 (2026-12-23 고른 시안 7·9·13·15·21·23·25·26·29·31·35). 값만 바꾸면 색·글꼴·모서리가 바뀜. data-sn = 시안 디자인 켜짐 */
+:root[data-deco="s7"]{--bg:#eaeff6;--card:#fbfcfe;--ink:#222b3a;--muted:#4d5a70;--line:#c3cddc;--accent:#33507e;--accent-soft:#e3eaf5;--nv:#5d6f8c;--nt:#fff;--on:#fbfcfe;--ont:#222b3a;--pb:#33507e;--pt:#fff;--rd:4px;--f-head:Hahmlet,serif;--f-body:"Noto Sans KR",sans-serif;color-scheme:light}
+:root[data-deco="s9"]{--bg:#c3cacf;--card:#fdfdfb;--ink:#17191b;--muted:#454d52;--line:#8f9aa3;--accent:#17191b;--accent-soft:#e6eaec;--nv:#2b3238;--nt:#d7dde1;--on:#fdfdfb;--ont:#17191b;--pb:#17191b;--pt:#fff;--rd:0px;--f-head:"Nanum Gothic Coding",monospace;--f-body:"Nanum Gothic Coding",monospace;color-scheme:light}
+:root[data-deco="s13"]{--bg:#f5f7f9;--card:#fff;--ink:#18283a;--muted:#53677b;--line:#9eafbf;--accent:#285681;--accent-soft:#e4ebf1;--nv:#142b45;--nt:#c8d4e1;--on:#285681;--ont:#fff;--pb:#285681;--pt:#fff;--rd:0px;--f-head:"IBM Plex Sans KR",sans-serif;--f-body:"IBM Plex Sans KR",sans-serif;color-scheme:light}
+:root[data-deco="s15"]{--bg:#edf0f4;--card:#fff;--ink:#202738;--muted:#5a6271;--line:#d0d5df;--accent:#344b70;--accent-soft:#dce3ed;--nv:#222b3d;--nt:#d5dbe5;--on:transparent;--ont:#e7bc72;--pb:#344b70;--pt:#fff;--rd:3px;--f-head:"Noto Serif KR",serif;--f-body:"Gothic A1",sans-serif;color-scheme:light}
+:root[data-deco="s21"]{--bg:#f1f5f9;--card:#fff;--ink:#0f2342;--muted:#475569;--line:#cbd5e1;--accent:#1d4ed8;--accent-soft:#eff6ff;--nv:#0f2342;--nt:#cbd5e1;--on:#1e3a66;--ont:#fff;--pb:#1d4ed8;--pt:#fff;--rd:0px;--f-head:"IBM Plex Sans KR",sans-serif;--f-body:"IBM Plex Sans KR",sans-serif;color-scheme:light}
+:root[data-deco="s23"]{--bg:#0e1726;--card:#162235;--ink:#edf2f7;--muted:#a3b3c9;--line:#334663;--accent:#fbbf24;--accent-soft:#2b2a22;--nv:#111c2e;--nt:#a3b3c9;--on:#1e2e47;--ont:#fcd34d;--pb:#fbbf24;--pt:#1d1503;--rd:6px;--f-head:"Gothic A1",sans-serif;--f-body:"Gothic A1",sans-serif;color-scheme:dark}
+:root[data-deco="s25"]{--bg:#eceef1;--card:#fff;--ink:#1c2026;--muted:#525a66;--line:#b8c0cc;--accent:#b42318;--accent-soft:#fbeae8;--nv:#d8dde4;--nt:#3e4652;--on:#fff;--ont:#1c2026;--pb:#fff;--pt:#b42318;--rd:2px;--f-head:Hahmlet,serif;--f-body:"Noto Sans KR",sans-serif;color-scheme:light}
+:root[data-deco="s26"]{--bg:#fff;--card:#fff;--ink:#18181b;--muted:#52525b;--line:#18181b;--accent:#18181b;--accent-soft:#facc15;--nv:#18181b;--nt:#e4e4e7;--on:#facc15;--ont:#18181b;--pb:#18181b;--pt:#fff;--rd:0px;--f-head:"Do Hyeon",sans-serif;--f-body:"Noto Sans KR",sans-serif;color-scheme:light}
+:root[data-deco="s29"]{--bg:#f8fafc;--card:#fff;--ink:#0f172a;--muted:#475569;--line:#d5dde7;--accent:#c2410c;--accent-soft:#fdf0e8;--nv:#fff;--nt:#475569;--on:transparent;--ont:#0f172a;--pb:#0f172a;--pt:#fff;--rd:8px;--f-head:"Black Han Sans",sans-serif;--f-body:"Gothic A1",sans-serif;color-scheme:light}
+:root[data-deco="s31"]{--bg:#f2efe9;--card:#fffdf8;--ink:#22201c;--muted:#5c574d;--line:#a8a194;--accent:#b93524;--accent-soft:#fae7e2;--nv:#22201c;--nt:#ede8dc;--on:transparent;--ont:#ffd166;--pb:#b93524;--pt:#fff;--rd:0px;--f-head:"Noto Sans KR",sans-serif;--f-body:"Noto Sans KR",sans-serif;color-scheme:light}
+:root[data-deco="s35"]{--bg:#e8edf2;--card:#fff;--ink:#10233b;--muted:#4c6176;--line:#b3c3d4;--accent:#1d4a7c;--accent-soft:#eef4fa;--nv:#10233b;--nt:#dceaf7;--on:#ffc53d;--ont:#10233b;--pb:#ffc53d;--pt:#10233b;--rd:0px;--f-head:"Noto Sans KR",sans-serif;--f-body:"Noto Sans KR",sans-serif;color-scheme:light}
+:root[data-deco][data-sn] body{letter-spacing:-.01em}
+:root[data-deco][data-sn] body::before{background:var(--nv)}
+:root[data-deco][data-sn] h1{color:var(--ink);font-weight:700}
+:root[data-deco][data-sn] .card{border:1px solid var(--line);border-radius:var(--rd);box-shadow:none}
+:root[data-deco][data-sn] .stat{border-radius:var(--rd)}
+:root[data-deco][data-sn] .btn{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--rd);box-shadow:none;font-weight:600}
+:root[data-deco][data-sn] .btn:active{transform:none;box-shadow:none;filter:brightness(.94)}
+:root[data-deco][data-sn] .btn.primary{background:var(--pb);color:var(--pt);border-color:var(--pb);font-weight:700}
+:root[data-deco][data-sn] :is(input[type=text],input[type=tel],input[type=date],input[type=search],input[type=number],input[type=email],select,textarea){background:var(--card);border:1px solid var(--line);border-radius:var(--rd);box-shadow:none}
+:root[data-deco][data-sn] :is(.chips label,#homeQuick .hfav){border-radius:var(--rd)}
+:root[data-deco][data-sn] #homeQuick .hfav{background:var(--card);color:var(--ink);border-color:var(--line)}
+:root[data-deco][data-sn] .chips label:has(input:checked){color:var(--ink);border-color:var(--accent);background:var(--accent-soft)}
+:root[data-deco][data-sn] .tabs{background:var(--nv);border-color:var(--line)}
+:root[data-deco][data-sn] .tabs button{color:var(--nt);border-radius:0;border-left:0;font-family:var(--f-body)}
+:root[data-deco][data-sn] .tabs button[aria-selected="true"]{background:var(--on);color:var(--ont);border-bottom-color:transparent;font-weight:700}
+@media (min-width:900px){:root[data-deco][data-sn] .tabs{border-right:0}:root[data-deco][data-sn] .tabs button{padding:11px 14px}}
+/* 휴대폰 아래 메뉴: 시안 13·23·31. 청구서 작성은 아래에 출력 단추 줄이 있어 위에 둠 */
+@media (max-width:899px){:root[data-sn="b"] body:not(:has(#bar:not([hidden]))) .tabs{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:50;border-top:1px solid var(--line);border-bottom:0;padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-sn="b"] body:not(:has(#bar:not([hidden]))) .tabs button{min-height:52px}
+:root[data-sn="b"] body:not(:has(#bar:not([hidden]))) .wrap{padding-bottom:150px}
+:root[data-sn="b"] body:not(:has(#bar:not([hidden]))) #navBack{bottom:calc(66px + env(safe-area-inset-bottom,0px))}}
+/* 7 색인 서류철: 흰 서류 + 색인표 메뉴(PC는 오른쪽) */
+:root[data-deco="s7"][data-sn] body{background:#5d6f8c}
+:root[data-deco="s7"][data-sn] .wrap{background:var(--card);border-radius:0 0 10px 10px}
+:root[data-deco="s7"][data-sn] #v-home #homeQuickCard{border:2px solid var(--ink);outline:1px solid var(--ink);outline-offset:3px;margin:4px}
+:root[data-deco="s7"][data-sn] .tabs{border-bottom:0;padding-top:8px;background:#5d6f8c}
+:root[data-deco="s7"][data-sn] .tabs button{background:#d6deea;color:#222b3a;border-radius:9px 9px 0 0}
+:root[data-deco="s7"][data-sn] .tabs button:nth-child(3n+2){background:#f4cf8e}:root[data-deco="s7"][data-sn] .tabs button:nth-child(3n){background:#b9dcc6}
+:root[data-deco="s7"][data-sn] .tabs button[aria-selected="true"]{background:#fbfcfe}
+@media (max-width:899px){:root[data-deco="s7"][data-sn] .wrap{margin-inline:4px}}
+@media (min-width:900px){:root[data-deco="s7"][data-sn] body{padding:24px 194px 0 24px}:root[data-deco="s7"][data-sn] .wrap{border-radius:10px 0 0 10px;padding:32px 36px 120px;max-width:none;min-height:calc(100vh - 24px)}
+:root[data-deco="s7"][data-sn] .tabs{left:auto;right:0;width:194px;padding:44px 0 18px}:root[data-deco="s7"][data-sn] .tabs button{border-radius:0 9px 9px 0;margin-right:26px;margin-bottom:3px}:root[data-deco="s7"][data-sn] .tabs button[aria-selected="true"]{margin-right:10px}
+:root[data-deco="s7"][data-sn] .bar{left:0;right:194px}:root[data-deco="s7"][data-sn] #navBack{left:34px}}
+/* 9 수납 영수증: 절취선 */
+:root[data-deco="s9"][data-sn] .card{border:0;border-bottom:3px dashed #7d8890}
+:root[data-deco="s9"][data-sn] .card>h2{border-bottom:2px dashed var(--ink);padding-bottom:10px}
+:root[data-deco="s9"][data-sn] .stats{gap:0;background:var(--card);padding:8px 16px;grid-template-columns:1fr}
+:root[data-deco="s9"][data-sn] .stat{display:flex;align-items:baseline;border:0;padding:9px 0;min-height:44px}:root[data-deco="s9"][data-sn] .stat span{order:-1;flex:1;display:flex;font-size:15px;color:var(--ink)}:root[data-deco="s9"][data-sn] .stat span::after{content:"";flex:1;border-bottom:2px dotted #8f9aa3;margin:0 8px 5px}:root[data-deco="s9"][data-sn] .stat b{font-size:20px}
+/* 13 보험 원장: 붙은 숫자 칸, 굵은 윗줄 */
+:root[data-deco="s13"][data-sn] .card{border-width:2px 0 0;border-color:#142b45;padding-inline:14px}
+:root[data-deco="s13"][data-sn] .stats,:root[data-deco="s21"][data-sn] .stats,:root[data-deco="s35"][data-sn] .stats{gap:0;border:1px solid var(--line);background:var(--card)}
+:root[data-deco="s13"][data-sn] .stat,:root[data-deco="s21"][data-sn] .stat,:root[data-deco="s35"][data-sn] .stat{border:0;box-shadow:0 0 0 .5px var(--line)}
+/* 15 진료 기록실: 넓은 여백, 금색 밑줄 */
+:root[data-deco="s15"][data-sn] .card{padding:22px}:root[data-deco="s15"][data-sn] h1{font-size:26px}
+:root[data-deco="s15"][data-sn] .tabs button[aria-selected="true"]{border-bottom-color:#e7bc72}
+@media (min-width:900px){:root[data-deco="s15"][data-sn] .tabs button[aria-selected="true"]{box-shadow:inset 0 -2px #e7bc72}:root[data-deco="s15"][data-sn] .wrap{padding-top:34px}}
+/* 21 청색 원장: 파란 윗줄 숫자 바, 회색 제목 줄 */
+:root[data-deco="s21"][data-sn] .stats{border-top:3px solid #1d4ed8}:root[data-deco="s21"][data-sn] .stat{text-align:right}
+:root[data-deco="s21"][data-sn] .homeHead{border-bottom:2px solid #0f2342;padding-bottom:8px}
+:root[data-deco="s21"][data-sn] .card>h2:first-child{margin:-16px -16px 0;padding:10px 16px;background:#e2e8f0;font-size:15px}
+:root[data-deco="s21"][data-sn] .tabs button[aria-selected="true"]{border-bottom-color:#60a5fa}
+/* 23 야간 관제판: 큰 숫자, 첫 칸만 호박색 */
+:root[data-deco="s23"][data-sn] .stat b{font-size:34px;line-height:1.15;font-weight:800}:root[data-deco="s23"][data-sn] .stat:first-child{border-color:#b45309}:root[data-deco="s23"][data-sn] .stat:first-child b{color:#fbbf24}
+:root[data-deco="s23"][data-sn] :is(.chip.on,.lk a.main){color:#1d1503}
+/* 25 결재 서류철: 서류철 탭 메뉴, 붉은 겹줄 직인 단추 */
+:root[data-deco="s25"][data-sn] .btn.primary{border:3px double #b42318;font-family:var(--f-head);background:var(--card)}
+:root[data-deco="s25"][data-sn] .homeHead{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--ink);padding:14px 16px}
+:root[data-deco="s25"][data-sn] .card>h2:first-child{margin:-16px -16px 0;padding:11px 16px;background:#f4f5f7;border-bottom:1px solid var(--line);font-size:15px}
+:root[data-deco="s25"][data-sn] .tabs{border-bottom:1px solid #9aa3b2;padding-top:8px}
+:root[data-deco="s25"][data-sn] .tabs button{background:#e5e8ed;border:1px solid #aeb6c2;border-bottom:0;border-radius:8px 8px 0 0}:root[data-deco="s25"][data-sn] .tabs button[aria-selected="true"]{background:#fff}
+@media (min-width:900px){:root[data-deco="s25"][data-sn] .tabs{border-bottom:0;border-right:1px solid #9aa3b2;padding:22px 0 18px 12px}:root[data-deco="s25"][data-sn] .tabs button{border:1px solid #aeb6c2;border-right:0;border-radius:8px 0 0 8px;margin-bottom:3px}}
+/* 26 보장 보드: 굵은 검정 선, 노란 칸 하나 */
+:root[data-deco="s26"][data-sn] :is(.card,.stat){border:2px solid #18181b}:root[data-deco="s26"][data-sn] #homeQuickCard{background:#facc15}
+:root[data-deco="s26"][data-sn] .stats{gap:0}:root[data-deco="s26"][data-sn] .stat{margin:0 -2px -2px 0}
+:root[data-deco="s26"][data-sn] h1{font-size:30px;font-weight:400}:root[data-deco="s26"][data-sn] .card h2{font-size:20px;font-weight:400}:root[data-deco="s26"][data-sn] .stat b{font-size:32px;font-weight:400}
+/* 29 실적 전광판: 흰 메뉴, 아주 큰 숫자, 벽돌색 */
+:root[data-deco="s29"][data-sn] :is(h1,.card h2,.stat b){font-weight:400}:root[data-deco="s29"][data-sn] h1{font-size:28px}:root[data-deco="s29"][data-sn] .card h2{font-size:18px}
+:root[data-deco="s29"][data-sn] .stat b{font-size:42px;line-height:1.1}:root[data-deco="s29"][data-sn] .stat:nth-child(2) b{color:#c2410c}:root[data-deco="s29"][data-sn] #homeQuickCard{border-top:4px solid #c2410c}
+:root[data-deco="s29"][data-sn] .tabs button[aria-selected="true"]{border-bottom-color:#c2410c}
+@media (min-width:900px){:root[data-deco="s29"][data-sn] .tabs{border-right:1px solid var(--line)}:root[data-deco="s29"][data-sn] .tabs button[aria-selected="true"]{box-shadow:inset 4px 0 #c2410c;background:#fdf0e8}}
+/* 31 결재 도장: 굵은 검정 테두리, 도장색 그림자 하나 */
+:root[data-deco="s31"][data-sn] :is(.card,.stat){border-color:#22201c}:root[data-deco="s31"][data-sn] #homeQuickCard{border-width:2px;box-shadow:6px 6px 0 #c73e2e;margin-right:6px;margin-bottom:6px}
+:root[data-deco="s31"][data-sn] h1{font-size:28px;font-weight:900;letter-spacing:-.04em}:root[data-deco="s31"][data-sn] .card>h2{border-bottom:3px solid #22201c;padding-bottom:8px;font-weight:900}
+:root[data-deco="s31"][data-sn] .stats{gap:0}:root[data-deco="s31"][data-sn] .stat{margin:0 -1px -1px 0}
+/* 35 장부 표: 남색 제목 줄, 노란 표시 */
+:root[data-deco="s35"][data-sn] .card{border-color:#10233b}:root[data-deco="s35"][data-sn] .card>h2:first-child{margin:-16px -16px 0;padding:11px 16px;background:#10233b;color:#fff;font-size:16px}
+:root[data-deco="s35"][data-sn] .stats{border-color:#10233b}:root[data-deco="s35"][data-sn] .stat b{font-family:"Nanum Gothic Coding",monospace}
+@media print{:root[data-deco][data-sn] body{background:#fff!important;padding:0!important}}
+.decos button{word-break:keep-all;text-align:left}
 </style>
 <script>// 화면 색: {bg:{h,s,l}, card:{h,s,l}|null}. 글자색·줄 색은 밝기에 맞춰 자동
 function applyLook(t){const st=document.documentElement.style; // 글꼴·글자크기 (색 테마/꾸미기와 별개로 얹음)
@@ -975,7 +1066,9 @@ function applyTheme(t){const r=document.documentElement,st=r.style;
   }else r.removeAttribute("data-theme");
   applyLook(t);if(t&&t.ink)st.setProperty("--ink",t.ink)}
 try{applyTheme(JSON.parse(localStorage.getItem("uiTheme")))}catch{}
-function applyDeco(k){const r=document.documentElement;if(!k){delete r.dataset.deco;return}applyTheme(null);r.dataset.deco=k;r.dataset.theme=k==="p"?"light":"dark";let t={};try{t=JSON.parse(localStorage.getItem("uiTheme"))||{}}catch(e){}applyLook(t);if(t.ink)r.style.setProperty("--ink",t.ink)} // 꾸미기 테마에서도 글꼴·글자색 유지
+// 시안 디자인이 쓰는 글꼴(고를 때만 불러옴, 인터넷이 없으면 기본 글꼴)
+const SN_F={s7:["Hahmlet:wght@500;700","Noto+Sans+KR:wght@400;700"],s9:["Nanum+Gothic+Coding:wght@400;700"],s13:["IBM+Plex+Sans+KR:wght@400;600;700"],s15:["Noto+Serif+KR:wght@500;700","Gothic+A1:wght@400;600;700"],s21:["IBM+Plex+Sans+KR:wght@400;600;700"],s23:["Gothic+A1:wght@400;600;800"],s25:["Hahmlet:wght@500;700","Noto+Sans+KR:wght@400;700"],s26:["Do+Hyeon","Noto+Sans+KR:wght@400;700"],s29:["Black+Han+Sans","Gothic+A1:wght@400;600;700"],s31:["Noto+Sans+KR:wght@400;700;900"],s35:["Noto+Sans+KR:wght@400;700","Nanum+Gothic+Coding:wght@400;700"]};
+function applyDeco(k){const r=document.documentElement;if(!k){delete r.dataset.deco;delete r.dataset.sn;return}applyTheme(null);r.dataset.deco=k;const sn=SN_F[k];if(sn){r.dataset.sn=["s13","s23","s31"].includes(k)?"b":"t";if(!document.getElementById("snf-"+k)){const l=document.createElement("link");l.id="snf-"+k;l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?"+sn.map(x=>"family="+x).join("&")+"&display=swap";document.head.append(l)}}else delete r.dataset.sn;r.dataset.theme=k==="p"||sn&&k!=="s23"?"light":"dark";let t={};try{t=JSON.parse(localStorage.getItem("uiTheme"))||{}}catch(e){}applyLook(t);if(t.ink)r.style.setProperty("--ink",t.ink)} // 꾸미기 테마에서도 글꼴·글자색 유지
 try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
 
 <nav class="tabs" aria-label="화면"><div class="in" role="tablist">
@@ -1702,7 +1795,8 @@ $("themePick").oninput=e=>setTheme((document.querySelector("input[name=themeT]:c
 $("themeCardAuto").onclick=()=>setTheme("card",null);
 $("themeReset").onclick=()=>{store.set("uiTheme",{});store.set("uiDeco",null);applyDeco(null);applyTheme(null);renderSwatches();renderDecos()};
 renderSwatches();
-const DECOS=[["","기본","#f3f4f7","#c8312b"],["g","그래파이트","#24272C","#D6D6D0"],["f","숲색 금빛","#1A3129","#B8995A"],["p","도자기 화이트","#F8F9FB","#1E2A3E"]];
+const DECOS=[["","기본","#f3f4f7","#c8312b"],["g","그래파이트","#24272C","#D6D6D0"],["f","숲색 금빛","#1A3129","#B8995A"],["p","도자기 화이트","#F8F9FB","#1E2A3E"],
+ ["s7","7 색인 서류철","#f4cf8e","#5d6f8c"],["s9","9 수납 영수증","#fdfdfb","#2b3238"],["s13","13 보험 원장","#e4ebf1","#142b45"],["s15","15 진료 기록실","#edf0f4","#222b3d"],["s21","21 청색 원장","#eff6ff","#1d4ed8"],["s23","23 야간 관제판","#0e1726","#fbbf24"],["s25","25 결재 서류철","#d8dde4","#b42318"],["s26","26 보장 보드","#facc15","#18181b"],["s29","29 실적 전광판","#f8fafc","#c2410c"],["s31","31 결재 도장","#f2efe9","#c73e2e"],["s35","35 장부 표","#ffc53d","#10233b"]];
 function renderDecos(){const cur=store.get("uiDeco",null)||"";$("decos").innerHTML="";
   for(const[k,n,a,b]of DECOS){const x=document.createElement("button");x.type="button";x.className=k===cur?"on":"";x.innerHTML=`<i style="background:${a};--b:${b}"></i>`;x.append(n);
     x.onclick=()=>{store.set("uiDeco",k||null);if(k)applyDeco(k);else{applyDeco(null);applyTheme(store.get("uiTheme",{}))}renderDecos()};$("decos").append(x)}}
