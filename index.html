@@ -589,7 +589,7 @@ body:has(#v-home:not([hidden]))::after{content:"";position:fixed;inset:0;z-index
 .cfam{display:grid;gap:4px;border-top:1px dashed var(--line);padding-top:8px}.cfam>b{font-size:13px}.cfam input[type=search]{font:inherit;font-size:14px;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .fr{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);padding:4px 2px;cursor:pointer}.fr input[type=checkbox]{width:20px;height:20px;flex:none;margin:0}.fr small{color:var(--muted,#6b7280)}.fr>span{white-space:nowrap;font-weight:600}.fr>small{flex:1;min-width:0}.fr select{width:auto;flex:none;font:inherit;font-size:13px;padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-left:auto}
 .cmemo .famln{order:4;flex-basis:100%;font-size:13px;color:var(--muted,#6b7280)}.famln button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:2px 10px;margin:3px 4px 0 0;cursor:pointer}
-.cadd{display:flex;justify-content:flex-end}
+.cadd{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .cmemo{padding:6px 12px 10px;border-top:1px dashed var(--line,#e3e6ea)}.cmemo textarea{width:100%}
 .cfil{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.cfil>b{font-size:13px;width:34px;flex:none}
 .chip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:5px 11px;cursor:pointer}.chip small{color:var(--muted);margin-left:4px}
@@ -1254,7 +1254,8 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
 <div class="wrap wide" id="v-cust" hidden>
   <div><h1>고객관리</h1><p class="lead">PDF를 저장할 때 "이 고객 정보 저장"이 켜져 있으면 여기에 쌓여요. 청구서에서 이름을 쓰면 주민번호·연락처·주소·직업·신분증·계좌까지 자동으로 채워요. 이 휴대폰에만 저장돼요.</p></div>
   <p class="ctotal" id="custCount"></p>
-  <div class="cadd"><button class="btn small primary" id="custAdd" type="button">+ 새 고객 직접 넣기</button></div>
+  <div class="cadd"><button class="btn small primary" id="custAdd" type="button">+ 새 고객 직접 넣기</button> <button class="btn small" id="custFixBtn" type="button">🧹 겹친 고객 정리</button></div>
+  <section class="card" id="custFix" hidden></section>
   <input type="search" id="custSearch" placeholder="고객 이름으로 찾기" aria-label="고객 찾기">
   <div id="custFilters"></div>
   <div class="clist" id="custList"></div>
@@ -2477,7 +2478,12 @@ $("oFind").addEventListener("input",ownerSuggest);$("oFind").addEventListener("f
 const EDIT_FIELDS=[["name","이름"],["phone","전화번호"],["rrn","주민번호"],["addr","주소"],["job","직업"],["ht","키"],["wt","몸무게"],["oName","계약자 이름"],["oRrn","계약자 주민번호"],["oPhone","계약자 전화번호"]];
 // ── 가족관계: c.fam=[{cid,rel}] (rel = 이 고객이 볼 때 그 사람). 양쪽에 같이 저장
 const REL=["배우자","자녀","부모","형제자매","기타"],REV={배우자:"배우자",자녀:"부모",부모:"자녀",형제자매:"형제자매",기타:"기타"};
-const cidOf=c=>c.cid||(c.cid="k"+Math.random().toString(36).slice(2,11));
+// 고객 번호: 주민번호(없으면 생년월일·전화)로 만들어 어느 기기에서 넣어도 같은 사람은 같은 번호 → 기기 맞춤 때 두 명으로 쌓이지 않음. 이미 쓰는 번호거나 알 수 있는 정보가 없으면 무작위
+const cidMake=c=>{const id=(c.rrn||"").replace(/\D/g,"").length===13?c.rrn.replace(/\D/g,""):c.birth?"b"+c.birth.replace(/\D/g,""):c.phone?"p"+c.phone.replace(/\D/g,""):"";
+  if(id&&c.name){let a=5381,b=52711;for(const ch of c.name+"|"+id){const n=ch.charCodeAt(0);a=(Math.imul(a,33)^n)>>>0;b=(Math.imul(b,31)+n)>>>0}
+    const k="s"+a.toString(36)+b.toString(36);if(!customers.some(x=>x.cid===k)&&!store.get("custGone",{})[k])return k}
+  return"k"+Math.random().toString(36).slice(2,11)};
+const cidOf=c=>c.cid||(c.cid=cidMake(c));
 const byCid=id=>customers.find(x=>x.cid===id);
 // 기기 맞춤(10초마다)이 고객 목록을 새 것으로 바꾸면, 열어 둔 칸이 잡고 있던 고객은 목록 밖 옛 사본이 됨 → 저장할 때 지금 목록의 같은 고객으로 바꿔 씀
 const liveCust=c=>c&&c.cid&&byCid(c.cid)||c;
@@ -4035,7 +4041,7 @@ store.set=(k,v)=>{_localSet(k,v);if(k==="claimHistory")pushList("h",v,"id");else
 
 // ── 컴퓨터·핸드폰 자동 맞춤: 내 GitHub 비공개 저장소에 "내 비밀번호로 잠근" 파일 하나(data.enc)로 저장
 // 3방향 합치기: 지난번 맞춘 내용(base)과 비교해 이 기기에서 바뀐 건 이 기기 것, 안 바뀐 건 서버 것을 씀 (지운 것도 전달됨)
-const GH_KEYS=["claimHistory","customers","covers","agentName","agentPhone","tplMap","slideDeck","teamPw","navCfg","homeCfg","insProd","favIns","talkTexts","cmpTbl","nwTheme","uiTheme","uiDeco","bgFav","hiraIdx"],GH_X=GH_KEYS.slice(8);
+const GH_KEYS=["claimHistory","customers","covers","agentName","agentPhone","tplMap","slideDeck","teamPw","custGone","navCfg","homeCfg","insProd","favIns","talkTexts","cmpTbl","nwTheme","uiTheme","uiDeco","bgFav","hiraIdx"],GH_X=GH_KEYS.slice(9);
 // 설정류는 저장된 글 그대로 읽음 (null도 "지움"으로 맞춰야 해서 store.get 안 씀)
 // 기준 기기: 마우스로 쓰는 큰 화면(PC). 한 번 기준으로 맞추면 그다음부터는 어느 기기든 바꾼 쪽이 퍼짐
 const ghIsPc=()=>matchMedia("(pointer:fine) and (hover:hover)").matches&&innerWidth>=1024;
@@ -4055,9 +4061,22 @@ async function ghOpen(txt,pw){const f=JSON.parse(txt);
 const pick=(L,R,B)=>JSON.stringify(L)===JSON.stringify(B)?R:L;
 function mergeMap(L,R,B){const out={};for(const k of new Set([...Object.keys(L||{}),...Object.keys(R||{})])){const v=pick((L||{})[k],(R||{})[k],(B||{})[k]);if(v!==undefined)out[k]=v}return out}
 const toMap=(list,key)=>Object.fromEntries((list||[]).filter(x=>x&&x[key]).map(x=>[x[key],x]));
+// 합쳐서 없앤 고객 표시(custGone: 없앤 번호 → {to:남긴 번호, at, off:되돌림}). 다른 기기가 옛 목록을 올려도 되살아나지 않게 하고, 청구·보장분석·가족은 남긴 고객으로 옮김
+const goneOn=(g,id)=>g&&g[id]&&!g[id].off?g[id]:null;
+function goneMerge(a,b){const o={...(a||{})};for(const k in b||{})if(!o[k]||(b[k].at||0)>(o[k].at||0))o[k]=b[k];return o}
+function goneApply(m){const g=m.custGone||{};if(!Object.keys(g).some(k=>!g[k].off))return m;
+  const keep=new Set(m.customers.filter(c=>goneOn(g,c.cid)&&(c.edited||0)>g[c.cid].at).map(c=>c.cid)); // 정리한 뒤에 다른 기기에서 직접 고친 고객은 지우지 않음
+  const to=id=>{for(let i=0;i<20;i++){const x=keep.has(id)?null:goneOn(g,id);if(!x)return id;if(!x.to)return"";id=x.to}return id};
+  m.customers=m.customers.filter(c=>!goneOn(g,c.cid)||keep.has(c.cid));
+  for(const h of m.claimHistory||[])if(h.cid){const t=to(h.cid);if(t&&t!==h.cid)h.cid=t}
+  const cv=m.covers||{};for(const k of Object.keys(cv)){const t=to(k);if(t&&t!==k){if(!cv[t]||(cv[k].at||0)>(cv[t].at||0))cv[t]=cv[k];delete cv[k]}}
+  for(const c of m.customers)if(c.fam&&c.fam.some(f=>to(f.cid)!==f.cid)){const seen=new Set([c.cid]);c.fam=c.fam.map(f=>({...f,cid:to(f.cid)})).filter(f=>f.cid&&!seen.has(f.cid)&&seen.add(f.cid))}
+  return m}
 function ghMerge(L,R,B){const m={};
   m.claimHistory=Object.values(mergeMap(toMap(L.claimHistory,"id"),toMap(R.claimHistory,"id"),toMap(B.claimHistory,"id"))).sort((a,b)=>b.at-a.at);
   m.customers=Object.values(mergeMap(toMap(L.customers,"cid"),toMap(R.customers,"cid"),toMap(B.customers,"cid")));
+  {const l=toMap(L.customers,"cid"),q=toMap(R.customers,"cid"),b=toMap(B.customers,"cid"); // 두 기기에 따로 들어온 같은 고객: 한쪽이 덮지 않고 빈 칸을 서로 채움(나중에 직접 고친 쪽 우선)
+   m.customers=m.customers.map(c=>{const x=l[c.cid],y=q[c.cid];return x&&y&&!b[c.cid]&&JSON.stringify(x)!==JSON.stringify(y)?((x.edited||0)>(y.edited||0)?{...y,...x}:{...x,...y}):c})}
   m.covers=mergeMap(L.covers,R.covers,B.covers);m.tplMap=mergeMap(L.tplMap,R.tplMap,B.tplMap);
   for(const k of["agentName","agentPhone","teamPw"]){const v=L[k]===""&&B[k]===undefined?R[k]:pick(L[k],R[k],B[k]);if(v!==undefined)m[k]=v} // 처음 연결한 기기의 빈 값이 서버 값을 지우지 않게
   // 상담 슬라이드: 주제 순서는 바뀐 쪽, 타일(순서·메모)은 주제별로 합침
@@ -4069,7 +4088,7 @@ function ghMerge(L,R,B){const m={};
    if(m.slideDeck&&n(big)>=10&&n(m.slideDeck)<n(big)*0.5)m.slideDeck=big}
   // 설정류: 바뀐 쪽을 받음. 이 기기가 아직 한 번도 맞춘 적 없는 값이면 서버 값을 받음(새로 연 기기가 덮어쓰지 않게). 보험사 기억·심평원 목록은 항목별로 합침
   for(const k of GH_X){const l=L[k],r=R[k],b=B[k],v=["insProd","hiraIdx"].includes(k)?mergeMap(l,r,b):b===undefined&&r!==undefined?r:pick(l,r,b);if(v!==undefined)m[k]=v}
-  return m}
+  m.custGone=goneMerge(L.custGone,R.custGone);return goneApply(m)}
 {const L={customers:[{cid:"a",n:1},{cid:"b",n:1}],covers:{x:1}},B={customers:[{cid:"a",n:1},{cid:"b",n:1}],covers:{x:1}},
   R={customers:[{cid:"a",n:2},{cid:"c",n:1}],covers:{}},m=ghMerge({...L,customers:[...L.customers,{cid:"d"}]},R,B);
   console.assert(JSON.stringify(m.customers)==='[{"cid":"a","n":2},{"cid":"d"},{"cid":"c","n":1}]'&&!m.covers.x,"동기화 합치기")}
@@ -4091,7 +4110,7 @@ $("ghRestore").onclick=async()=>{const c=ghCfg();if(!c){ghSay("먼저 자동 맞
   try{const r=await fetch(`https://api.github.com/repos/${c.repo}/commits?path=data.enc&per_page=30`,{cache:"no-store",headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json"}});
     if(!r.ok)throw 0;const list=await r.json();const C=toMap(customers,"cid"),H=toMap(hist,"id"),c0=customers.length,h0=hist.length;
     for(const v of list){let d;try{d=await ghOpen((await ghRead(c,v.sha)).text,c.pw)}catch{continue}
-      for(const x of d.customers||[])if(x.cid&&!C[x.cid])C[x.cid]=x;for(const x of d.claimHistory||[])if(x.id&&!H[x.id])H[x.id]=x;
+      for(const x of d.customers||[])if(x.cid&&!C[x.cid]&&!goneOn(store.get("custGone",{}),x.cid))C[x.cid]=x;for(const x of d.claimHistory||[])if(x.id&&!H[x.id])H[x.id]=x;
       if(d.covers)store.set("covers",{...d.covers,...store.get("covers",{})})}
     customers=Object.values(C);hist=Object.values(H).sort((a,b)=>b.at-a.at);store.set("customers",customers);store.set("claimHistory",hist);
     try{renderHist();custRedraw()}catch{}
@@ -4105,14 +4124,15 @@ async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
       const f=await ghRead(c);let R={};
       if(f)try{R=await ghOpen(f.text,c.pw)}catch{throw new Error("비번")} // 못 열면 절대 덮어쓰지 않음
       customers.forEach(cidOf);hist.forEach(h=>{if(!h.id)h.id="h"+Math.random().toString(36).slice(2,11)});
-      const L={claimHistory:hist,customers,covers:store.get("covers",{}),tplMap:store.get("tplMap",{}),agentName:store.get("agentName",""),agentPhone:store.get("agentPhone",""),slideDeck:store.get("slideDeck",undefined),teamPw:store.get("teamPw","")};
+      const L={claimHistory:hist,customers,covers:store.get("covers",{}),tplMap:store.get("tplMap",{}),agentName:store.get("agentName",""),agentPhone:store.get("agentPhone",""),slideDeck:store.get("slideDeck",undefined),teamPw:store.get("teamPw",""),custGone:store.get("custGone",{})};
       for(const k of GH_X){const v=ghRaw(k);if(v!==undefined)L[k]=v}
       const m=ghMerge(L,R,store.get("ghBase",{})),lead=ghLead();
       // PC 기준: PC가 새 버전으로 처음 맞출 때(또는 「이 기기 기준으로 맞추기」를 누르면) 설정류는 이 기기 것으로 서버를 덮음 → 태블릿·폰이 따라옴
       if(lead)for(const k of GH_X)if(L[k]!==undefined)m[k]=["insProd","hiraIdx"].includes(k)?{...(R[k]||{}),...L[k]}:L[k];
       // 안전장치: 한 번에 고객 3명·청구 5건 넘게 사라지면 지우지 않고 이 기기 것을 살려 둠 (서버에도 다시 올라감)
       // shortcut: 진짜로 여러 명을 한꺼번에 지우면 다시 살아남. 그럴 일이 생기면 확인창으로 바꾸기
-      for(const[k,key,max]of[["customers","cid",3],["claimHistory","id",5]]){const ids=new Set(m[k].map(x=>x[key])),gone=L[k].filter(x=>!ids.has(x[key]));
+      for(const[k,key,max]of[["customers","cid",3],["claimHistory","id",5]]){const ids=new Set(m[k].map(x=>x[key])),gone=L[k].filter(x=>!ids.has(x[key])&&!(k==="customers"&&goneOn(m.custGone,x.cid))); // 겹친 고객 정리로 합친 건 사고가 아님
+        
         if(gone.length>max){m[k]=m[k].concat(gone);if(k==="claimHistory")m[k].sort((a,b)=>b.at-a.at)}}
       const mSnap=JSON.parse(JSON.stringify(m));ghApply(m); // 올리는 사이 화면에서 고친 내용이 섞이지 않게 사본
       if(JSON.stringify(m)!==JSON.stringify(R)){
@@ -4125,7 +4145,7 @@ async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
   try{await ghBusy}finally{ghBusy=null;if(ghAgain){ghAgain=false;ghSync()}}}
 // 1분마다 하는 가벼운 확인: 서버 파일 sha만 보고, 서버도 이 기기도 지난 맞춤 때와 같으면 큰 파일을 안 받고 끝냄
 const ghSame=()=>{const B=store.get("ghBase",null);if(!B)return false;const j=v=>JSON.stringify(v===""?undefined:v);
-  return GH_KEYS.every(k=>j(GH_X.includes(k)?ghRaw(k):k==="claimHistory"?hist:k==="customers"?customers:store.get(k,k==="covers"||k==="tplMap"?{}:k==="slideDeck"?undefined:""))===j(B[k]))};
+  return GH_KEYS.every(k=>j(GH_X.includes(k)?ghRaw(k):k==="claimHistory"?hist:k==="customers"?customers:store.get(k,k==="covers"||k==="tplMap"||k==="custGone"?{}:k==="slideDeck"?undefined:""))===j(B[k]))};
 async function ghQuick(){const c=ghCfg();if(!c||ghHold||ghBusy)return;if(!ghSha||!ghSame())return ghSync();
   try{const r=await ghApi(c,"data.enc");if(r.ok&&(await r.json()).sha===ghSha)return}catch{return} // 인터넷이 안 되면 조용히 넘김
   return ghSync()}
@@ -4239,8 +4259,97 @@ function mergeCusts(list){let add=0,upd=0;
       // 주소 앞부분이 이름으로 잘못 들어간 경우(예: "경기안성") 같은 주민번호면 바른 이름으로
       if(!c.edited&&c.rrn&&c.rrn===n.rrn&&n.name!==c.name&&/^(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)/.test(c.name)&&!/^(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)/.test(n.name)){c.name=n.name;ch=1}
       if(n.memo&&!(c.memo||"").includes(n.memo)){c.memo=[c.memo,n.memo].filter(Boolean).join(" / ");ch=1}if(ch)upd++}
-    else{const{cid,...v}=n;customers.push({...v,cid:cid||"k"+Math.random().toString(36).slice(2,11),at:n.at||Date.now()});add++}}
+    else{const{cid,...v}=n;const nc={...v,at:n.at||Date.now()};nc.cid=cid&&!goneOn(store.get("custGone",{}),cid)&&!byCid(cid)?cid:cidMake(nc);customers.push(nc);add++}}
   store.set("customers",customers);return[add,upd]}
+// ── 겹친 고객 정리: 같은 사람이 여러 줄이면 묶어서 보여 주고, 고른 묶음만 한 사람으로 합침. 합치기 전 상태는 이 기기(IndexedDB)에 두어 되돌릴 수 있음
+const CF_SETS=[["bank","holder","acctNo","holderRrn"],["idType","idDate","idIssuer","dlNo","dlSerial","dlDate"],["oName","oRrn","oPhone","oAddr","oJob","oRel"],["bName","bRrn","bPhone","bRel","bRelSel","bAddr","bJob","bGuard"],["cName","cRrn","cPhone","cAddr","cJob"]]; // 따로 섞이면 안 되는 칸은 통째로만 채움
+const gxNum=x=>(x||"").replace(/\D/g,""),gxR=c=>gxNum(c.rrn).length===13?gxNum(c.rrn):"";
+const gxB=c=>gxNum(c.rrn).length>=6?gxNum(c.rrn).slice(0,6):gxNum(c.birth).length>=6?gxNum(c.birth).slice(-6):"";
+const gxBare=c=>!gxR(c)&&!gxB(c)&&!gxNum(c.phone);
+function gxFind(list){const by=new Map(),out=[],add=(kind,why,cs)=>cs.length>1&&out.push({kind,why,cs});
+  for(const c of list){const k=(c.name||"").replace(/\s/g,"");if(!k)continue;if(!by.has(k))by.set(k,[]);by.get(k).push(c)}
+  for(const cs of by.values()){if(cs.length<2)continue;
+    const g=[];for(const c of cs.filter(gxR)){const o=g.find(x=>gxR(x[0])===gxR(c));o?o.push(c):g.push([c])}
+    const fits=(x,c)=>{const b=gxB(c),bs=x.map(gxB).filter(Boolean),p=gxNum(c.phone);if(b&&bs.length)return bs.every(y=>y===b);return!!p&&x.some(y=>gxNum(y.phone)===p)};
+    for(const c of cs.filter(c=>!gxR(c)&&!gxBare(c)).sort((a,b)=>(gxB(b)?1:0)-(gxB(a)?1:0))){const m=g.filter(x=>fits(x,c));if(m.length===1)m[0].push(c);else g.push([c])} // 맞는 사람이 둘 이상이면 아무에게나 붙이지 않음
+    const bare=cs.filter(gxBare);
+    for(const x of g)add(x.every(gxR)?"sure":"like",x.every(gxR)?"이름·주민번호 같음":"이름과 생년월일(또는 전화) 같음",x);
+    if(bare.length&&g.length===1)add("ask","이름만 같음 (한쪽에 다른 정보 없음)",[g[0][0],...bare]);
+    else if(!g.length)add("ask","이름만 같음 (둘 다 다른 정보 없음)",bare)}
+  const rr=new Map();for(const c of list){const r=gxR(c);if(r){if(!rr.has(r))rr.set(r,[]);rr.get(r).push(c)}}
+  for(const cs of rr.values())if(new Set(cs.map(c=>(c.name||"").replace(/\s/g,""))).size>1)add("ask","주민번호는 같은데 이름이 다름",cs);
+  return out}
+{const t=gxFind([{name:"가",rrn:"800101-1000001"},{name:"가",rrn:"8001011000001"},{name:"가",rrn:"900101-1000002"},{name:"나",phone:"010-1"},{name:"나",phone:"0101"},{name:"다",birth:"1980-01-01"},{name:"다",birth:"1981-01-01"}]);
+ console.assert(t.length===2&&t[0].kind==="sure"&&t[0].cs.length===2&&t[1].kind==="like","겹친 고객 찾기")}
+// 남길 고객: 주민번호 있음 → 직접 고친 기록 → 청구·보장분석 있음 → 채워진 칸 많음 (어느 기기에서 해도 같은 결과)
+function gxPick(cs,CV){const sc=c=>[gxR(c)?1:0,c.edited||0,histOf(c).filter(h=>h.cid===c.cid).length+(CV[c.cid]?1:0),Object.keys(c).filter(k=>c[k]).length];
+  return[...cs].sort((a,b)=>{const x=sc(a),y=sc(b);for(let i=0;i<x.length;i++)if(x[i]!==y[i])return y[i]-x[i];return a.cid<b.cid?-1:1})}
+function gxJoin(cs){const[a,...rest]=cs,o=JSON.parse(JSON.stringify(a)),skip=new Set(["cid","at","fam","pol","memo","note","edited",...CF_SETS.flat()]),diff=[];
+  for(const b of rest){
+    for(const k in b)if(!skip.has(k)&&(o[k]===undefined||o[k]===""||o[k]===null))o[k]=b[k];
+    for(const S of CF_SETS){const f=S.filter(k=>k!=="idType");if(f.every(k=>!o[k])&&f.some(k=>b[k]))for(const k of S)if(b[k])o[k]=b[k]}
+    for(const[k,n]of[["name","이름"],["phone","전화"],["addr","주소"],["job","직업"]])if(b[k]&&o[k]&&b[k]!==o[k]&&!(k==="phone"&&gxNum(b[k])===gxNum(o[k])))diff.push(n+" "+b[k]);
+    if(b.pol){const key=p=>p.no||p.t,h=new Set((o.pol||[]).map(key));o.pol=(o.pol||[]).concat(b.pol.filter(p=>!h.has(key(p))))}
+    for(const k of["memo","note"])if(b[k]&&!(o[k]||"").includes(b[k]))o[k]=[o[k],b[k]].filter(Boolean).join(" / ");
+    if(b.fam)o.fam=(o.fam||[]).concat(b.fam.filter(f=>!(o.fam||[]).some(g=>g.cid===f.cid)));
+    o.at=Math.max(o.at||0,b.at||0)}
+  if(o.fam)o.fam=o.fam.filter(f=>!cs.some(c=>c.cid===f.cid));
+  const d=[...new Set(diff)].filter(x=>!(o.memo||"").includes(x));if(d.length)o.memo=[o.memo,"합치기 전 다른 정보: "+d.join(", ")].filter(Boolean).join(" / "); // 서로 다른 값은 버리지 않고 메모에 남김
+  return o}
+// 저장이 실제로 됐는지 확인. 공간이 모자라 안 됐으면 false
+const gxPut=(cs,h,cv,g)=>{hist=h;customers=cs;store.set("custGone",g);store.set("covers",cv);store.set("claimHistory",h);store.set("customers",cs);
+  return localStorage.getItem("customers")===JSON.stringify(cs)&&localStorage.getItem("custGone")===JSON.stringify(g)&&localStorage.getItem("claimHistory")===JSON.stringify(h)&&localStorage.getItem("covers")===JSON.stringify(cv)};
+const gxCopy=x=>JSON.parse(JSON.stringify(x));
+async function gxMerge(groups){const CV=store.get("covers",{}),now=Date.now(),g=store.get("custGone",{}),old={c:gxCopy(customers),h:gxCopy(hist),v:gxCopy(CV),g:gxCopy(g)};
+  const undo={at:now,recs:[],keep:[],covers:{},hist:{}},out=new Map(),drop=new Set();let cut=0;
+  for(const ids of groups){const cs=ids.map(byCid);if(cs.some(c=>!c||drop.has(c.cid)||out.has(c.cid)))continue; // 그 사이 바뀐 묶음은 건너뜀
+    const o=gxPick(cs,CV),k=o[0].cid;out.set(k,gxJoin(o));undo.keep.push(k);
+    for(const c of o){undo.recs.push(gxCopy(c));if(CV[c.cid])undo.covers[c.cid]=CV[c.cid];if(c!==o[0]){drop.add(c.cid);g[c.cid]={to:k,at:now};cut++}}}
+  if(!cut)return 0;
+  for(const h of hist)if(h.cid&&drop.has(h.cid))undo.hist[h.id]=h.cid;
+  for(const c of customers)if(!drop.has(c.cid)&&!out.has(c.cid)&&(c.fam||[]).some(f=>drop.has(f.cid)))undo.recs.push(gxCopy(c));
+  await idb("readwrite",s=>s.put(gxCopy(undo),"custFixUndo")); // 되돌리기 자료를 먼저 저장. 실패하면 여기서 멈추고 아무것도 안 바꿈
+  const m=goneApply({customers:gxCopy(customers).map(c=>out.get(c.cid)||c),claimHistory:gxCopy(hist),covers:gxCopy(CV),custGone:g});
+  if(!gxPut(m.customers,m.claimHistory,m.covers,g)){gxPut(old.c,old.h,old.v,old.g);throw new Error("공간")}
+  return cut}
+async function gxUndo(){const u=await idb("readonly",s=>s.get("custFixUndo"));if(!u)return 0;
+  const g=store.get("custGone",{}),cv=store.get("covers",{}),now=Date.now(),ids=new Set(u.recs.map(c=>c.cid));let n=0;
+  for(const c of u.recs)if(goneOn(g,c.cid)){g[c.cid]={off:1,at:now};n++}
+  for(const k of u.keep)delete cv[k];Object.assign(cv,u.covers);
+  const h=gxCopy(hist);for(const x of h)if(u.hist[x.id])x.cid=u.hist[x.id];
+  if(!gxPut(customers.filter(c=>!ids.has(c.cid)).concat(u.recs),h,cv,g))throw new Error("공간");
+  await idb("readwrite",s=>s.delete("custFixUndo"));return n}
+let gxG=[],gxOn=new Set(),gxLim={};
+async function gxOpen(){const box=$("custFix");box.hidden=false;box.innerHTML='<h2>겹친 고객 정리</h2><p class="note">고객 목록을 살펴보는 중…</p>';
+  if(ghCfg())try{await ghSync()}catch{}
+  customers.forEach(cidOf);gxG=gxFind(customers);gxOn=new Set(gxG.map((g,i)=>g.kind==="ask"?-1:i).filter(i=>i>=0));gxLim={};gxDraw()}
+async function gxDraw(){const box=$("custFix"),CV=store.get("covers",{}),undo=await idb("readonly",s=>s.get("custFixUndo")).catch(()=>null);
+  const cutIds=()=>{const s=new Set();for(const i of gxOn){const o=gxPick(gxG[i].cs,CV);o.slice(1).forEach(c=>s.add(c.cid))}return s.size};
+  const lone=customers.filter(c=>!(c.pol||[]).length&&!histOf(c).length&&!CV[c.cid]).length,auto=customers.filter(c=>/메리츠 보장분석에서 자동 추가/.test(c.memo||"")).length;
+  box.innerHTML=`<h2>겹친 고객 정리</h2><p class="note">지금 등록된 고객 <b>${customers.length.toLocaleString()}명</b> · 겹친 묶음 <b>${gxG.length.toLocaleString()}개</b><br>참고: 가입 보험·청구·보장분석이 모두 없는 고객 ${lone.toLocaleString()}명, 보장분석에서 자동으로 추가된 고객 ${auto.toLocaleString()}명 (여기서는 지우지 않아요)</p><div class="gxB"></div><div class="gxL"></div>`;
+  const L=box.querySelector(".gxL"),B=box.querySelector(".gxB");
+  const foot=()=>{const n=cutIds(),b=B.querySelector(".gxGo");if(b){b.disabled=!n;b.textContent=n?`고른 ${gxOn.size.toLocaleString()}묶음 합치기 (${customers.length.toLocaleString()}명 → ${(customers.length-n).toLocaleString()}명)`:"합칠 묶음을 골라 주세요"}};
+  if(!gxG.length)L.innerHTML='<p class="note">겹친 고객이 없어요.</p>';
+  for(const[k,t,d]of[["sure","같은 사람","이름과 주민번호가 모두 같아요."],["like","같은 사람으로 보임","주민번호가 한쪽에 없지만 이름과 생년월일(또는 전화)이 같아요."],["ask","직접 확인 필요","다른 사람일 수 있어 골라 두지 않았어요. 맞는 것만 골라 주세요."]]){
+    const ix=gxG.map((g,i)=>g.kind===k?i:-1).filter(i=>i>=0);if(!ix.length)continue;
+    const s=document.createElement("div");s.className="gxS";s.innerHTML=`<label class="gxH"><input type="checkbox"> <b>${t}</b> ${ix.length.toLocaleString()}묶음</label><p class="note">${d}</p>`;
+    const all=s.querySelector("input"),mark=()=>{const n=ix.filter(i=>gxOn.has(i)).length;all.checked=n===ix.length;all.indeterminate=n>0&&n<ix.length};mark();
+    all.onchange=()=>{ix.forEach(i=>all.checked?gxOn.add(i):gxOn.delete(i));gxDraw()};
+    for(const i of ix.slice(0,gxLim[k]||20)){const l=document.createElement("label");l.className="gxR";l.innerHTML='<input type="checkbox"><span></span>';const c=l.firstChild,sp=l.lastChild;c.checked=gxOn.has(i);
+      c.onchange=()=>{c.checked?gxOn.add(i):gxOn.delete(i);mark();foot()};
+      const o=gxPick(gxG[i].cs,CV);sp.innerHTML=`<b>${esc(o[0].name)}</b> ${o.length}줄 → 1줄 <small>${esc(gxG[i].why)}</small>`+o.map((x,j)=>`<small class="gxD">${j?"합침":"남김"} · ${esc([x.name!==o[0].name?x.name:"",gxB(x)?"생년 "+gxB(x):"생년 없음",gxNum(x.phone)?"전화 끝 "+gxNum(x.phone).slice(-4):"전화 없음","보험 "+(x.pol||[]).length+"건",CV[x.cid]?"보장분석 있음":""].filter(Boolean).join(" · "))}</small>`).join("");s.append(l)}
+    if(ix.length>(gxLim[k]||20)){const m=document.createElement("button");m.type="button";m.className="btn small";m.textContent=`더 보기 (${(ix.length-(gxLim[k]||20)).toLocaleString()}묶음 남음)`;m.onclick=()=>{gxLim[k]=(gxLim[k]||20)+100;gxDraw()};s.append(m)}
+    L.append(s)}
+  B.innerHTML=(gxG.length?'<button class="btn primary gxGo" type="button"></button> ':"")+(undo?'<button class="btn small gxUn" type="button">마지막 정리 되돌리기</button> ':"")+'<button class="btn small gxX" type="button">닫기</button><p class="note">청구내역·보장분석·가입 보험·메모·가족은 남기는 고객에게 옮겨요. 서로 다른 전화·주소는 메모에 남겨요. 되돌리기는 정리한 이 기기에서만 돼요.</p>';foot();
+  B.querySelector(".gxX").onclick=()=>{box.hidden=true};
+  const go=B.querySelector(".gxGo");if(go)go.onclick=async()=>{const n=cutIds();
+    if(!confirm(`고객 ${customers.length.toLocaleString()}명을 ${(customers.length-n).toLocaleString()}명으로 정리할까요?\n\n탑텐을 쓰는 다른 컴퓨터·핸드폰은 먼저 새로고침해 주세요. 예전 화면이 켜져 있으면 합친 고객이 다시 나타날 수 있어요.`))return;
+    go.disabled=true;try{const c=await gxMerge([...gxOn].sort((a,b)=>a-b).map(i=>gxG[i].cs.map(x=>x.cid)));custOpen.clear();renderCust();await gxOpen();say(`겹친 ${c.toLocaleString()}명을 합쳤어요. 지금 고객은 ${customers.length.toLocaleString()}명이에요.`,"ok")}
+    catch(e){console.warn(e);gxDraw();say("정리하지 못했어요. 이 기기의 저장 공간이 모자란 것 같아요. 고객 정보는 바뀌지 않았어요.","err")}};
+  const un=B.querySelector(".gxUn");if(un)un.onclick=async()=>{if(!confirm("마지막 정리를 되돌릴까요?\n합친 고객을 정리한 뒤에 고친 내용은 정리 전으로 돌아가요."))return;
+    un.disabled=true;try{const n=await gxUndo();renderCust();await gxOpen();say(`되돌렸어요. 고객 ${n.toLocaleString()}명이 다시 나왔어요.`,"ok")}catch(e){console.warn(e);gxDraw();say("되돌리지 못했어요. 이 기기의 저장 공간을 확인해 주세요.","err")}}}
+$("custFixBtn").onclick=()=>$("custFix").hidden?gxOpen():($("custFix").hidden=true);
+{const s=document.createElement("style");s.textContent="#custFix{margin:12px 0}#custFix .gxS{margin:14px 0;border-top:1px solid var(--line,#ddd);padding-top:10px}#custFix label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-weight:400}#custFix .gxH{font-size:16px;align-items:center}#custFix input[type=checkbox]{flex:none;width:20px;height:20px;margin:1px 0 0}#custFix .gxR{padding:10px 0;border-bottom:1px solid var(--line,#eee)}#custFix .gxR>span{min-width:0;overflow-wrap:anywhere}#custFix .gxD{display:block;margin-top:3px}#custFix .gxB{margin-top:14px}#custFix .gxB .btn{margin:0 4px 8px 0}#custFix .gxGo{white-space:normal}";document.head.append(s)}
 // 카톡·오픈아레나 고객 묶음(양식/고객등록.js)은 버전마다 한 번만 합침 (지운 고객이 다시 생기지 않게)
 if(window.SEED&&store.get("seedDone","")!==SEED.v){ // 예전에 설계사 번호가 고객 전화로 잘못 들어간 경우 고객 본인 번호로 바로잡음
 // (웹 사본: 개인정보 줄 숨김)
@@ -5888,6 +5997,7 @@ function closeTop(){
   if(!$("slOv").hidden&&typeof slClose==="function"){slClose();return true}
   const full=document.querySelector(".jfBox.full .jfFull");if(full){full.click();return true}
   const toc=document.querySelector(".gdRd.open");if(toc){toc.classList.remove("open");return true}
+  if(!$("custFix").hidden&&!$("v-cust").hidden){$("custFix").hidden=true;return true}
   const sbx=document.querySelector("#csBody .sbV .sbX");if(sbx){sbx.click();return true}
   return false}
 async function go(s){if(slDirty&&slDraft&&(s.t!=="cons"||s.m!=="edit")&&curTab()==="cons"&&!slLeave()){history.pushState({nav:state()},"");return}
