@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>머니 계산기 7종</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Noto+Sans+KR:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#f2f4f6);--sub:light-dark(#5b6670,#9aa5ae);--line:light-dark(#e3e7ea,#27313a);--card:light-dark(#f5f7f8,#182027);--y:#ffd84a;--yink:#101418;--slate:light-dark(#3d4a55,#b8c3cc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(5vw,16px) 0;max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800;letter-spacing:-.02em}
+header p{margin:0;color:var(--sub)}
+nav{display:flex;gap:8px;overflow-x:auto;padding:16px max(5vw,16px) 12px;max-width:1240px;margin:0 auto;scrollbar-width:none}
+nav a{flex:none;text-decoration:none;color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:10px 16px;font-weight:700;font-size:15px;min-height:44px;display:flex;align-items:center}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 48px}
+section[hidden]{display:none}
+.q{font-size:clamp(22px,4.6vw,30px);font-weight:700;line-height:1.5;margin:18px 0 0}
+.q input{font:inherit;font-weight:800;width:4.2ch;text-align:center;border:0;border-bottom:3px solid var(--ink);background:transparent;color:inherit;padding:0 2px;border-radius:0}
+.q select{font:inherit;font-weight:800;border:0;border-bottom:3px solid var(--ink);background:transparent;color:inherit;max-width:100%}.q input.w5{width:5.2ch}.q input.w2{width:2.6ch}
+.q input:focus{outline:none;border-color:#d9a800;background:color-mix(in srgb,var(--y) 25%,transparent)}
+.slab{background:var(--y);color:var(--yink);margin:18px calc(-1*max(5vw,16px)) 0;padding:22px max(5vw,16px)}
+.slab .lab{font-weight:700;font-size:17px}
+.big{font-size:clamp(44px,11vw,84px);font-weight:800;line-height:1;letter-spacing:-.03em;margin:6px 0 4px}
+.big small{font-size:.38em;font-weight:700;letter-spacing:0;margin-left:4px}
+.slab .note{font-size:15px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px 24px;margin-top:22px}
+.opt b{display:block;font-size:14px;color:var(--sub);font-weight:700;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips input{font:inherit;font-size:16px;width:5.5em;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+button:focus-visible,input:focus-visible,nav a:focus-visible{outline:3px solid #d9a800;outline-offset:2px}
+h2{font-size:22px;margin:34px 0 10px;line-height:1.2}
+.rows{display:grid;gap:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:12px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.row .n{font-weight:700}.row .d{font-size:14px;color:var(--sub);grid-column:1}.row .v{font-weight:800;font-variant-numeric:tabular-nums;grid-row:1/3;grid-column:2;align-self:center;font-size:18px}
+.row .bar{grid-column:1/3;height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}.row .bar i{display:block;height:100%;background:var(--slate)}
+.row.hl .bar i{background:#e0b400}
+.fine{font-size:14px;color:var(--sub);margin:14px 0 0}
+.empty{font-size:18px;font-weight:700;margin:6px 0}
+.chart{display:flex;align-items:flex-end;gap:2px;height:150px;margin-top:14px;border-bottom:1.5px solid var(--ink);position:relative}
+.chart i{flex:1;background:var(--slate);border-radius:2px 2px 0 0;min-height:1px}
+.chart i.on{background:#e0b400}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin-top:4px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.trio div{background:var(--card);border-radius:12px;padding:12px}
+.trio b{display:block;font-size:24px;font-weight:800}.trio span{font-size:13px;color:var(--sub)}
+.stage{border-top:1px solid var(--line);padding:16px 0}
+.stage h3{margin:0 0 2px;font-size:19px}.stage p{margin:0 0 10px;color:var(--sub);font-size:14px}
+.chk{display:flex;gap:12px;align-items:center;min-height:44px;padding:6px 0;cursor:pointer;font-size:16px}
+.chk input{width:22px;height:22px;accent-color:#101418;flex:none}
+.lv{display:flex;gap:6px;margin-top:10px}.lv span{flex:1;height:10px;border-radius:5px;background:color-mix(in srgb,var(--yink) 18%,transparent)}.lv span.f{background:var(--yink)}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+footer{max-width:1240px;margin:0 auto;padding:20px max(5vw,16px) 40px;color:var(--sub);font-size:14px;border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>머니 계산기</h1>
+<p>숫자를 눌러 바꾸면 바로 다시 계산돼요.</p>
+</header>
+<nav aria-label="계산기 고르기">
+<a href="#salary">연봉 실수령액</a>
+<a href="#pension">내 연금</a>
+<a href="#housing">내 집 마련 시점</a>
+<a href="#goal">목표 달성 시간</a>
+<a href="#retire">은퇴 나이</a>
+<a href="#isa">ISA vs 직접투자</a>
+<a href="#check">노후 준비 체크</a>
+</nav>
+<main>
+
+<section id="v-salary" aria-labelledby="t-salary">
+<div class="opts" style="margin-bottom:14px"><div class="opt"><b>일하는 방식</b><div class="chips" data-k="job"></div></div></div>
+<p class="q" id="t-salary"><span id="s-qlab">세전 연봉이</span> <input id="s-salary" inputmode="numeric" value="5000" class="w5" aria-label="1년 금액(만원)">만원<span id="s-costw" hidden>, 경비가 <input id="s-cost" inputmode="numeric" value="2000" class="w5" aria-label="1년 경비(만원)">만원</span>이면,</p>
+<div class="slab"><div class="lab" id="s-lab">매달 손에 쥐는 돈은</div><div class="big" id="s-big"></div><div class="note" id="s-year"></div></div>
+<div class="opts">
+<div class="opt"><b>부양 가족</b><div class="chips" data-k="dep"></div></div>
+<div class="opt"><b>만 나이</b><div class="chips"><input id="s-age" inputmode="numeric" value="39" aria-label="만 나이"></div></div>
+<div class="opt s-emp"><b>식대 비과세</b><div class="chips" data-k="meal"></div></div>
+<div class="opt s-emp"><b>직장가입자</b><div class="chips" data-k="work"></div></div>
+<div class="opt s-free" hidden><b>경비 처리</b><div class="chips" data-k="exp"><input id="s-expc" inputmode="decimal" placeholder="직접 %" aria-label="직접 입력 경비율(%)"></div></div>
+<div class="opt s-biz" hidden><b>노란우산공제 (월 납입)</b><div class="chips" data-k="yu"></div></div>
+</div>
+<h2>받은 연봉이 어디로 빠져나갈까요?</h2>
+<div class="rows" id="s-rows"></div>
+<p class="fine" id="s-fine">국민연금 요율은 매년 0.5%p씩 올라 2033년 13%에서 멈춥니다. 기준소득월액 상한 659만원 · 하한 41만원. 소득세는 근로소득 간이세액표 산식, 지방소득세(10%) 포함.</p>
+</section>
+
+<section id="v-pension" aria-labelledby="t-pension" hidden>
+<p class="q" id="t-pension">만 <input id="p-age" inputmode="numeric" value="35" class="w2" aria-label="만 나이">세, 월 소득 <input id="p-inc" inputmode="numeric" value="400" aria-label="월 소득(만원)">만원이면,</p>
+<div class="slab"><div class="lab" id="p-lab"></div><div class="big" id="p-big"></div><div class="note" id="p-note"></div></div>
+<div class="opts">
+<div class="opt"><b>퇴직 나이</b><div class="chips"><input id="p-ret" inputmode="numeric" value="60" aria-label="퇴직 나이 (만)"></div></div>
+<div class="opt"><b>개인연금</b><div class="chips" data-k="priv"></div></div>
+<div class="opt"><b>퇴직·개인연금 수익률</b><div class="chips" data-k="prate"></div></div>
+</div>
+<h2>이 돈은 어디서 나올까요?</h2>
+<div class="rows" id="p-rows"></div>
+<p class="fine">국민연금만 공단 산식으로 계산한 값입니다(지금 소득이 앞으로 평균임금만큼 오른다고 보고, 오늘 돈 가치로 보여 줍니다. A값 319만 3,511원, 27세 가입·60세까지 납부 가정). 퇴직·개인연금은 수익률이 매년 일정하다고 친 간이 추정이라 수익률에 따라 크게 달라집니다.</p>
+</section>
+
+<section id="v-housing" aria-labelledby="t-housing" hidden>
+<p class="q" id="t-housing">지금 <input id="h-sav" inputmode="decimal" value="1" class="w2" aria-label="지금 모은 돈(억원)">억원 있고, 매달 <input id="h-mon" inputmode="numeric" value="100" aria-label="매달 저축(만원)">만원씩 모으면, <input id="h-tgt" inputmode="decimal" value="7" class="w2" aria-label="집값(억원)">억원짜리 집은</p>
+<div class="slab"><div class="big" id="h-big"></div><div class="note" id="h-note"></div></div>
+<div class="opts">
+<div class="opt"><b>대출</b><div class="chips" data-k="ltv"></div></div>
+<div class="opt"><b>집값 상승</b><div class="chips" data-k="hg"></div></div>
+<div class="opt"><b>저축 수익률</b><div class="chips" data-k="hr"></div></div>
+</div>
+<h2>그때 얼마가 필요할까요?</h2>
+<div class="rows" id="h-rows"></div>
+<p class="fine">수익률과 집값 상승률이 매년 일정하다고 친 간이 추정입니다(연 1회 적립·복리). 변동성은 반영하지 않았습니다. 60년 안에 닿지 않으면 표시하지 않아요.</p>
+</section>
+
+<section id="v-goal" aria-labelledby="t-goal" hidden>
+<p class="q" id="t-goal">지금 <input id="g-start" inputmode="decimal" value="1" class="w2" aria-label="지금 모은 돈(억원)">억원 있고, 매달 <input id="g-mon" inputmode="numeric" value="100" aria-label="매달 투자(만원)">만원씩 모으면, <input id="g-tgt" inputmode="decimal" value="10" class="w2" aria-label="목표(억원)">억원까지</p>
+<div class="slab"><div class="big" id="g-big"></div><div class="note" id="g-note"></div></div>
+<div class="opts">
+<div class="opt"><b>투자 수익률</b><div class="chips" data-k="gr"><input id="g-custom" inputmode="decimal" placeholder="직접 %" aria-label="직접 입력 연 수익률(%), 최대 30"></div></div>
+</div>
+<h2>구간마다 얼마나 걸릴까요?</h2>
+<div class="rows" id="g-rows"></div>
+<h2 id="g-ph">시장이 매년 같게 오르진 않아요</h2>
+<p id="g-pnote" class="fine"></p>
+<div class="chart" id="g-chart" aria-label="연도별 목표 도달 확률"></div>
+<div class="axis" id="g-axis"></div>
+<div class="trio" id="g-trio"></div>
+<p class="fine" id="g-sfine"></p>
+</section>
+
+
+<section id="v-retire" aria-labelledby="t-retire" hidden>
+<p class="q" id="t-retire">나는 몇 살에 일을 그만둬도 될까?</p>
+<div class="slab"><div class="lab" id="r-lab">100번 중 80번은 100세까지 돈이 남는 나이</div><div class="big" id="r-big"></div><div class="note" id="r-note"></div></div>
+<div class="opts">
+<div class="opt"><b>지금 나이 (만)</b><div class="chips"><input id="r-age" inputmode="numeric" value="36" aria-label="만 나이 19~59"></div></div>
+<div class="opt"><b>한 달 실수령 월급</b><div class="chips" data-k="rpay"></div></div>
+<div class="opt"><b>한 달에 모으는 돈</b><div class="chips" data-k="rsave"></div></div>
+<div class="opt"><b>지금까지 모은 돈 (집 제외)</b><div class="chips" data-k="rhave"></div></div>
+<div class="opt"><b>모은 돈 굴리는 방식</b><div class="chips" data-k="rmix"></div></div>
+<div class="opt"><b>은퇴 후 생활</b><div class="chips" data-k="rlife"></div></div>
+<div class="opt"><b>가족과 집</b><div class="chips" data-k="rfam"></div></div>
+</div>
+<h2>이 나이는 이렇게 나왔어요</h2>
+<div class="rows" id="r-rows"></div>
+<p class="fine" id="r-fine"></p>
+</section>
+
+<section id="v-isa" aria-labelledby="t-isa" hidden>
+<p class="q" id="t-isa"><select id="i-sym" aria-label="종목"></select>에 처음 <input id="i-init" inputmode="numeric" value="1000" class="w5" aria-label="처음 넣는 돈(만원)">만원, 매달 <input id="i-mon" inputmode="numeric" value="50" aria-label="매달 투자액(만원)">만원씩 <input id="i-yrs" inputmode="numeric" value="5" class="w2" aria-label="투자 기간(년)">년 투자하면,</p>
+<div class="slab"><div class="lab" id="i-lab"></div><div class="big" id="i-big"></div><div class="note" id="i-note"></div></div>
+<div class="opts">
+<div class="opt"><b>수익률 가정</b><div class="chips" data-k="ibasis"></div></div>
+<div class="opt"><b>ISA 유형</b><div class="chips" data-k="itype"></div></div>
+</div>
+<h2>세후 최종 자산 비교</h2>
+<div class="rows" id="i-rows"></div>
+<h2>시장이 오르내리면</h2>
+<div class="trio" id="i-trio"></div>
+<p class="fine" id="i-mc"></p>
+<p class="fine">수익률이 매년 일정하다고 친 간이 추정입니다(월복리, 배당은 매달 재투자). 일반계좌는 배당 15.4%·매매차익 15.4%(국내상장 해외·주식형 ETF 보수적 과세), 개별 주식 매매차익은 비과세. ISA는 3년마다 재가입해 비과세 한도(일반형 200만·서민형 400만)가 갱신, 초과분 9.9% 분리과세, 연 2천만·총 1억 한도 초과분은 일반계좌로 계산. 환율·금융소득종합과세·건보료·수수료 제외. 종목 자료는 2026년 12월 기준으로 고정돼 있어요.</p>
+</section>
+
+<section id="v-check" aria-labelledby="t-check" hidden>
+<p class="q" id="t-check">노후 준비, 나는 몇 레벨?</p>
+<div class="slab"><div class="lab">지금 내 노후 준비는</div><div class="big" id="c-big"></div><div class="note" id="c-note"></div><div class="lv" id="c-lv"></div></div>
+<p class="fine">4단계 20줄 중 해당하는 줄을 모두 눌러 주세요. 한 단계에서 5개 중 4개 이상이면 통과, 앞 단계부터 차례로 올라가요.</p>
+<div id="c-stages"></div>
+<details><summary>태어난 해별 국민연금 받는 나이 보기</summary>
+<table><thead><tr><th>태어난 해</th><th>받기 시작하는 나이</th></tr></thead><tbody id="c-tbl"></tbody></table>
+<p class="fine">2026년 법 기준 · 5년까지 앞당기면 해마다 6% 줄고, 늦추면 7.2% 늘어요.</p>
+</details>
+</section>
+
+</main>
+<footer>세법·보험 요율은 2026년 기준. 모든 결과는 간이 추정이며 실제와 다를 수 있어요.</footer>
+
+<script>
+{
+/* ===== MODEL START ===== */
+const pr=x=>{const f=Math.floor(x);return x-f===.5?(f%2===0?f:f+1):Math.round(x)};
+// --- 연봉 실수령액 ---
+const empDed=g=>g<=5e6?g*.7:g<=15e6?3.5e6+(g-5e6)*.4:g<=45e6?7.5e6+(g-15e6)*.15:g<=1e8?12e6+(g-45e6)*.05:Math.min(14.75e6+(g-1e8)*.02,2e7);
+const BR=[[14e6,.06,0],[5e7,.15,1.26e6],[8.8e7,.24,5.76e6],[1.5e8,.35,15.44e6],[3e8,.38,19.94e6],[5e8,.40,25.94e6],[1e9,.42,35.94e6],[1e30,.45,65.94e6]];
+const incTax=b=>{if(b<=0)return 0;for(const[l,r,d]of BR)if(b<=l)return b*r-d};
+const taxCredit=(t,g)=>{const c=t<=1.3e6?t*.55:715000+(t-1.3e6)*.3;const lim=g<=33e6?740000:g<=7e7?Math.max(660000,740000-(g-33e6)*.008):g<=1.2e8?Math.max(500000,660000-(g-7e7)*.5):Math.max(200000,500000-(g-1.2e8)*.5);return Math.min(c,lim)};
+function takeHome(salary,dep=0,age=39,meal=0,work=true){
+  const m=salary/12,tm=Math.max(m-meal,0);
+  const np=age>=60?0:Math.min(Math.max(tm,410000),6590000)*.0475;
+  const h=work?tm*.03595:0,ltc=h*.1314,e=tm*.009,g=tm*12;
+  const b=g-empDed(g)-1.5e6*(1+dep)-np*12-(h+ltc+e)*12;
+  let t=incTax(b);t=Math.max(t-taxCredit(t,g),0)*1.1;
+  const mo={gross:pr(m),national_pension:pr(np),health:pr(h),long_term_care:pr(ltc),employment:pr(e),income_tax:pr(t/12)};
+  mo.net=mo.gross-mo.national_pension-mo.health-mo.long_term_care-mo.employment-mo.income_tax;
+  return{monthly:mo,annual:{gross:salary,net:mo.net*12,income_tax:pr(t)}};
+}
+// --- 프리랜서(3.3%) · 개인사업자: 종합소득세 추정 ---
+function bizTax(rev,cost,dep=0,age=39,yu=0,free=true){
+  const inc=Math.max(rev-cost,0),np=age>=60||inc<=0?0:Math.min(Math.max(inc/12,410000),6590000)*.095;
+  const h=inc/12*.0719,ltc=h*.1314,yuDed=Math.min(yu*12,inc<=4e7?6e6:inc<=1e8?4e6:2e6);
+  const base=Math.max(inc-(free?0:(h+ltc)*12)-1.5e6*(1+dep)-np*12-yuDed,0);
+  const tax=Math.max(incTax(base)-7e4,0)*1.1,pre=free?rev*.033:0,ins=(np+h+ltc)*12;
+  return{inc,base,yuDed,tax:pr(tax),pre:pr(pre),settle:pr(tax-pre),np:pr(np),h:pr(h),ltc:pr(ltc),ins:pr(ins),net:pr(rev-(free?0:cost)-tax-ins)};
+}
+// --- 내 연금 ---
+const YEAR=2026;
+const alpha=y=>y<=1998?2.4:y<=2007?1.8:y<=2025?1.5-.015*(y-2008):1.29;
+const statAge=b=>b<=1952?60:b<=1956?61:b<=1960?62:b<=1964?63:b<=1968?64:65;
+function pension(age,income,retire,priv,rate){
+  const A=3193511,birth=YEAR-age,sa=statAge(birth),last=Math.min(retire,60)-1,B=Math.min(Math.max(income,410000),6590000);
+  let n=0,tot=0;for(let y=birth+27;y<=birth+last;y++){n++;tot+=y<=1998?alpha(y)*(A+.75*B):alpha(y)*(A+B)}
+  const np=n>=10?tot/n*(1+.05*(n-20))/12:0;
+  const cy=Math.max(retire-age,0),fv=p=>rate===0?p*cy:p*((1+rate)**cy-1)/rate,recv=90-sa;
+  const mo={national_pension:pr(np),retirement_pension:pr(fv(income)/(recv*12)),private_pension:pr(fv(priv*12)/(recv*12))};
+  mo.total=mo.national_pension+mo.retirement_pension+mo.private_pension;
+  return{start_age_statutory:sa,contribution_years:n,years_receiving:recv,monthly:mo};
+}
+// --- 내 집 마련 시점 ---
+function housing(savings,monthly,target,ltv,g,r,nowYear=YEAR){
+  for(let n=0;n<=60;n++){
+    const price=target*(1+g)**n,eq=price*(1-ltv),acc=savings*(1+r)**n+(r===0?12*monthly*n:12*monthly*((1+r)**n-1)/r);
+    if(acc>=eq)return{reachable:true,years:n,calendar_year:nowYear+n,home_price_then:pr(price),equity_needed:pr(eq),accumulated:pr(acc),saved_and_returns:pr(acc-savings)};
+  }
+  return{reachable:false,max_years:60};
+}
+// --- 목표 달성 시간 ---
+function monthsTo(start,monthly,rate,target){if(start>=target)return 0;const n=(1+rate)**(1/12)-1;let v=start;for(let m=1;m<=1200;m++)if((v=v*(1+n)+monthly)>=target)return m;return null}
+function goalProb(start,monthly,target,rate,sigma,years){
+  let s=Math.round(start/1e4)*7919+Math.round(monthly/1e3)*104729+Math.round(target/1e6)*31+Math.round(rate*1e4)*977;
+  const rnd=()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const gauss=()=>{let u=0;while(u===0)u=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*rnd())};
+  const m=1+rate,sl=Math.sqrt(Math.log(1+(sigma/m)**2)),mu=Math.log(m)-sl*sl/2;
+  const hit=new Array(years+1).fill(0),T=1000;
+  for(let k=0;k<T;k++){let v=start,done=v>=target;if(done)hit[0]++;for(let y=1;y<=years;y++){v=v*Math.exp(mu+sl*gauss())+12*monthly;if(!done&&v>=target){done=true;hit[y]++}}}
+  const reached=[];let c=0;for(let y=0;y<=years;y++){c+=hit[y];reached.push(c/T)}
+  const at=p=>{const i=reached.findIndex(x=>x>=p);return i<0?null:i};
+  return{reached_by_year:reached,year_at_20pct:at(.2),year_at_50pct:at(.5),year_at_80pct:at(.8),sigma};
+}
+// --- ISA vs 직접투자 (사이트와 원 단위 일치하는 결정론 계산) ---
+function isaCalc(initial,monthly,years,R,D,isaType='general',stock=false){
+  const gm=(1+R-D)**(1/12)-1,gt=stock?0:.154;
+  let Iv=0,O={v:0,b:0,dv:0},Dr={v:0,b:0,dv:0},tin=0,yin=0,contributed=0;
+  for(let m=0;m<years*12;m++){
+    if(m%12===0)yin=0;
+    const add=(m===0?initial:0)+monthly;contributed+=add;
+    const room=Math.max(0,Math.min(2e7-yin,1e8-tin)),toI=Math.min(add,room),toO=add-toI;
+    yin+=toI;tin+=toI;Iv+=toI;O.v+=toO;O.b+=toO;Dr.v+=add;Dr.b+=add;
+    Iv*=1+gm;Iv+=Iv*D/12;
+    for(const a of[O,Dr]){a.v*=1+gm;const d=a.v*D/12;a.dv+=d;a.v+=d*(1-.154);a.b+=d*(1-.154)}
+  }
+  const after=a=>{const g=Math.max(a.v-a.b,0)*gt;return[a.v-g,a.dv*.154,g]};
+  const[dA,dDt,dG]=after(Dr),[oA,oDt,oG]=after(O);
+  const lim=(isaType==='general'?2e6:4e6)*Math.ceil(years/3),iG=Math.max(Iv-tin-lim,0)*.099,isaAfter=Iv-iG+oA;
+  return{contributed,isa_capped:contributed>tin+.5,isa_overflow_amount:pr(contributed-tin),
+    direct:{after_tax:pr(dA),profit:pr(dA-contributed),dividend_tax:pr(dDt),gains_tax:pr(dG)},
+    isa:{after_tax:pr(isaAfter),profit:pr(isaAfter-contributed),dividend_tax:pr(oDt),gains_tax:pr(iG+oG),tax_free_limit:lim},
+    isa_advantage:pr(isaAfter-dA)};
+}
+function rng(seed){let s=seed|0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gaussOf(r){return()=>{let u=0;while(u===0)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}}
+// 시장 변동 1,000번 (근사): 월 로그정규, 같은 세금 규칙
+function isaMC(initial,monthly,years,R,D,sigma,isaType,stock,T=1000){
+  const g=gaussOf(rng(initial/1e4+monthly/1e3*7+years*131+Math.round(R*1e4)*17+Math.round(sigma*1e4)));
+  const m=(1+R)**(1/12),sm=sigma/Math.sqrt(12),sl=Math.sqrt(Math.log(1+(sm/m)**2)),mu=Math.log(m)-sl*sl/2,d12=D/12,gt=stock?0:.154;
+  const lim=(isaType==='general'?2e6:4e6)*Math.ceil(years/3);const IS=[],DS=[],AD=[];let lossI=0,lossD=0,win=0;
+  for(let k=0;k<T;k++){let Iv=0,Ov=0,Ob=0,Dv=0,Db=0,tin=0,yin=0,c=0;
+    for(let mo=0;mo<years*12;mo++){if(mo%12===0)yin=0;const add=(mo===0?initial:0)+monthly;c+=add;
+      const room=Math.max(0,Math.min(2e7-yin,1e8-tin)),toI=Math.min(add,room),toO=add-toI;yin+=toI;tin+=toI;Iv+=toI;Ov+=toO;Ob+=toO;Dv+=add;Db+=add;
+      const f=Math.exp(mu+sl*g())/(1+d12);Iv*=f;Iv+=Iv*d12;Ov*=f;const od=Ov*d12*(1-.154);Ov+=od;Ob+=od;Dv*=f;const dd=Dv*d12*(1-.154);Dv+=dd;Db+=dd}
+    const dA=Dv-Math.max(Dv-Db,0)*gt,oA=Ov-Math.max(Ov-Ob,0)*gt,iA=Iv-Math.max(Iv-tin-lim,0)*.099+oA;
+    IS.push(iA);DS.push(dA);AD.push(iA-dA);if(iA<c)lossI++;if(dA<c)lossD++;if(iA>dA)win++}
+  const q=(a,p)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(p*s.length))]};
+  return{isa:[q(IS,.1),q(IS,.5),q(IS,.9)],direct:[q(DS,.1),q(DS,.5),q(DS,.9)],adv:[q(AD,.1),q(AD,.5),q(AD,.9)],adv5:q(AD,.05),win:win/T,lossI:lossI/T,lossD:lossD/T};
+}
+// --- 은퇴 나이 (근사: 사이트 결과 123건에 맞춘 시뮬레이션) ---
+const RA={pay:[[170,2290],[250,3430],[350,4990],[450,6560],[600,9110],[800,12770]],save:[10,50,75,150,250,350],have:[500,2000,6500,20000,40000,60000],inv:[0,40/110,1,0],
+  wg:[[20,8.95],[25,7.3],[30,6.0],[35,4.45],[40,3.4],[45,2.64],[50,1.11],[55,-3.31]]};
+function retireSetup(q){
+  const[net0,gross0]=RA.pay[q.pay],save=RA.save[q.save]*1e4,age=q.age,spend=Math.max(net0*1e4-save,.1*net0*1e4);
+  const retm=[140e4,.75*spend,200e4][q.life];const nets={};let g=gross0*1e4;
+  for(let a=age;a<=60;a++){if(a>age){const w=RA.wg.reduce((v,[lo,x])=>a-1>=lo?x:v,RA.wg[0][1])/100;g*=(1+w)/1.02}nets[a]=takeHome(g,0,Math.min(a,59),0,true).annual.net}
+  return{age,spend,retm,nets,have:RA.have[q.have]*1e4,inv:RA.inv[q.mix],gross0:gross0*1e4,sa:statAge(YEAR-age)};
+}
+function npMonthly(age,grossM,R){const A=3193511,birth=YEAR-age,B=Math.min(Math.max(grossM,410000),6590000),last=Math.min(R,60)-1;let n=0,tot=0;for(let y=birth+27;y<=birth+last;y++){n++;tot+=y<=1998?alpha(y)*(A+.75*B):alpha(y)*(A+B)}return n>=10?tot/n*(1+.05*(n-20))/12:0}
+function retireRun(q,R,s,T=1000,extra=0){
+  const fam=q.fam,g=gaussOf(rng(q.age*7+q.pay*101+q.save*1009+q.have*10007+q.mix*3+q.life*31+fam*977+R*13+extra));
+  const pen=npMonthly(s.age,s.gross0/12,R)*12,rs=1.015/1.02-1,ri=1.05/1.02-1,sig=.12,m=1+ri,sl=Math.sqrt(Math.log(1+(sig/m)**2)),mu=Math.log(m)-sl*sl/2;
+  const marry=fam===1?Math.max(s.age+1,33):null,child=fam===1?marry+1:fam===2?s.age-Math.max(0,s.age-34):null,mult=q.life===1||fam===0||fam===3?1:1.5;
+  const price=66e7,eq=price*.3,mort=price*.7*(.047/12)/(1-(1+.047/12)**-360)*12,ex=extra*12;
+  const w=new Float64Array(T).fill(s.have),ok=new Uint8Array(T).fill(1);let bought=false,left=0;const bands=[];
+  for(let a=s.age;a<100;a++){
+    const married=fam===2||(fam===1&&a>=marry),kid=child!=null&&(fam===2||a>=child)?a-child:-1;
+    let sp=s.spend*12;if(fam===1&&married)sp*=1.5;if(kid>=0&&kid<22)sp*=(fam===1?2:1)*1.2;
+    let flow;
+    if(a<R)flow=s.nets[Math.min(a,60)]*(fam===1&&married?1.7:1)-sp+ex;
+    else{flow=-s.retm*12*mult+(a>=s.sa?pen*(mult>1?1.5:1):0);if(fam===1&&kid>=0&&kid<22)flow-=s.spend*6}
+    if(fam===1&&!bought&&married&&a<=55){const sorted=[...w].sort((x,y)=>x-y);if(sorted[T>>1]>=eq){for(let k=0;k<T;k++)w[k]-=eq;bought=true;left=30}}
+    if(bought&&left>0){flow-=mort/1.02**(a-s.age);left--}
+    for(let k=0;k<T;k++){const gi=s.inv>0?Math.exp(mu+sl*g())-1:0,gr=s.inv*gi+(1-s.inv)*rs;if(w[k]>0)w[k]*=1+gr;w[k]+=flow;if(w[k]<0)ok[k]=0}
+    if(a%5===0||a===99){const sorted=[...w].sort((x,y)=>x-y);bands.push([a+1,sorted[Math.floor(T*.1)],sorted[T>>1],sorted[Math.floor(T*.9)]])}
+  }
+  let c=0;for(let k=0;k<T;k++)c+=ok[k];return{count:Math.round(c/T*100),pen,bands};
+}
+function retireAge(q,T=1000){
+  const s=retireSetup(q);let last=null;
+  for(let R=q.age+1;R<=60;R++){const r=retireRun(q,R,s,T);last=r;if(r.count>=80)return{age:R,...r,s}}
+  return{age:null,...last,s};
+}
+/* ===== MODEL END ===== */
+
+const $=id=>document.getElementById(id);
+const won=x=>Math.round(x).toLocaleString('ko-KR')+'원';
+const man=x=>{const v=Math.round(x);const m=Math.floor(v/1e4),r=v%1e4;return(m?m.toLocaleString('ko-KR')+'만 ':'')+(r?r.toLocaleString('ko-KR')+'원':m?'원':'0원')};
+const ym=m=>{const y=Math.floor(m/12),r=m%12;return y===0?r+'개월':r===0?y+'년':y+'년 '+r+'개월'};
+const eok=w=>w>=1e8?(+(w/1e8).toFixed(2)).toLocaleString('ko-KR')+'억':Math.round(w/1e4).toLocaleString('ko-KR')+'만';
+const num=id=>Number(($(id).value||'').replace(/[^0-9.]/g,''))||0;
+const st={job:'emp',exp:'0.641',yu:'0',dep:'0',age:'39',meal:'0',work:'1',ret:'60',priv:'200000',prate:'0.03',ltv:'0.7',hg:'0.02',hr:'0.03',gr:'0.1',rpay:'2',rsave:'2',rhave:'1',rmix:'1',rlife:'1',rfam:'0',ibasis:'expected',itype:'general'};
+const O={job:[['직장인','emp'],['프리랜서 (3.3%)','free'],['개인사업자','biz']],exp:[['단순경비율 64.1%','0.641'],['경비 30%','0.3'],['경비 거의 없음','0']],yu:[['안 넣음','0'],['월 10만원','100000'],['월 25만원','250000'],['월 50만원','500000']],dep:[['본인만','0'],['1명','1'],['2명','2'],['3명','3']],age:[['29세','29'],['39세','39'],['49세','49'],['59세','59'],['60세 이상','60']],meal:[['없음','0'],['10만원','100000'],['20만원','200000']],work:[['예','1'],['아니오','0']],
+ret:[['55세','55'],['60세','60'],['65세','65']],priv:[['안 넣음','0'],['월 10만원','100000'],['월 20만원','200000'],['월 50만원','500000']],prate:[['연 2%','0.02'],['연 3%','0.03'],['연 5%','0.05']],
+ltv:[['안 씀','0'],['50%','0.5'],['60%','0.6'],['70%','0.7']],hg:[['연 0%','0'],['연 2%','0.02'],['연 4%','0.04']],hr:[['연 2%','0.02'],['연 3%','0.03'],['연 5%','0.05']],
+gr:[['VOO · S&P500 연 10%','0.1'],['채권 연 4%','0.04'],['예금 연 3%','0.03']],
+rpay:[['200만 미만','0'],['200~300만','1'],['300~400만','2'],['400~500만','3'],['500~700만','4'],['700만 이상','5']],rsave:[['거의 못 모아요','0'],['50만 안팎','1'],['50~100만','2'],['100~200만','3'],['200~300만','4'],['300만 이상','5']],
+rhave:[['1천만 미만','0'],['1천~3천만','1'],['3천만~1억','2'],['1억~3억','3'],['3억~5억','4'],['5억 이상','5']],rmix:[['예·적금 위주','0'],['균형 · 투자 약 36%','1'],['주식·ETF 위주','2']],
+rlife:[['아껴서 · 월 140만','0'],['지금처럼 · 지금 쓰는 돈의 75%','1'],['여유 있게 · 월 200만','2']],rfam:[['혼자 살 계획','0'],['결혼·아이·집 예정','1'],['이미 결혼, 아이 있음','2']],
+ibasis:[['기대수익률','expected'],['과거 실적','historical']],itype:[['일반형 (200만원)','general'],['서민형 (400만원)','seomin']]};
+const TK=[['TIGER 미국S&P500',1.06,8.0,16.0,14.24,0],['KODEX 미국S&P500',2.25,8.0,14.67,14.24,0],['TIGER 미국나스닥100',0.58,8.0,20.09,19.02,0],['KODEX 미국나스닥100',1.21,8.0,17.06,20.41,0],['ACE 미국S&P500',1.05,8.0,16.06,14.19,0],
+['TIGER 미국배당다우존스',2.99,8.0,13.72,13.76,0],['SOL 미국배당다우존스',3.01,8.0,12.11,13.45,0],['KODEX 200',1.06,8.0,13.61,28.91,0],['TIGER 200',1.89,8.0,13.79,28.86,0],['삼성전자',3.32,8.12,19.21,37.31,1]];
+$('i-sym').innerHTML=TK.map((t,i)=>`<option value="${i}">${t[0]}</option>`).join('');
+const SIG={'0.1':.18,'0.04':.032,'0.03':.02};
+const ASSET={'0.1':'VOO','0.04':'채권','0.03':'예금'};
+const row=(n,d,v,p,hl)=>`<div class="row${hl?' hl':''}"><div class="n">${n}</div><div class="d">${d}</div><div class="v">${v}</div>${p==null?'':`<div class="bar"><i style="width:${Math.max(0,Math.min(100,p)).toFixed(1)}%"></i></div>`}</div>`;
+document.querySelectorAll('.chips[data-k]').forEach(el=>{const k=el.dataset.k;el.insertAdjacentHTML('afterbegin',O[k].map(([l,v])=>`<button type="button" data-v="${v}">${l}</button>`).join(''))});
+const sync=()=>document.querySelectorAll('.chips[data-k]').forEach(el=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===st[el.dataset.k]))));
+document.addEventListener('click',e=>{const b=e.target.closest('.chips button');if(!b)return;const k=b.parentElement.dataset.k;st[k]=b.dataset.v;if(k==='gr')$('g-custom').value='';save();render()});
+
+function rSalary(){
+  const job=st.job,emp=job==='emp';
+  document.querySelectorAll('.s-emp').forEach(e=>e.hidden=!emp);document.querySelectorAll('.s-free').forEach(e=>e.hidden=job!=='free');document.querySelectorAll('.s-biz').forEach(e=>e.hidden=emp);
+  $('s-costw').hidden=job!=='biz';$('s-qlab').textContent=emp?'세전 연봉이':job==='free'?'1년 수입(3.3% 떼기 전)이':'1년 매출(부가세 빼고)이';
+  if(!emp)return rBiz(job);$('s-lab').textContent='매달 손에 쥐는 돈은';
+  $('s-fine').textContent='국민연금 요율은 매년 0.5%p씩 올라 2033년 13%에서 멈춥니다. 기준소득월액 상한 659만원 · 하한 41만원. 소득세는 근로소득 간이세액표 산식, 지방소득세(10%) 포함. 연말정산(카드·의료비·자녀 공제 등)에서 돌려받거나 더 내는 돈은 빠져 있어요.';
+  const sal=num('s-salary')*1e4;if(!sal){$('s-big').textContent='—';$('s-rows').innerHTML='';$('s-year').textContent='연봉을 입력해 주세요';return}
+  const r=takeHome(sal,+st.dep,Math.min(Math.max(num('s-age')||39,15),99),+st.meal,st.work==='1'),m=r.monthly;
+  $('s-big').innerHTML=Math.round(m.net/1e4).toLocaleString('ko-KR')+'<small>만원</small>';
+  $('s-year').textContent=`정확히 월 ${won(m.net)} · 1년 ${won(r.annual.net)}`;
+  const g=m.gross||1;
+  $('s-rows').innerHTML=[['국민연금',num('s-age')>=60?'60세 이상은 납부하지 않아요':'기준 월 소득액의 4.75%',m.national_pension],['건강보험',st.work==='1'?'보수월액의 3.595%':'직장가입자가 아니면 따로 내요',m.health],['장기요양보험','건강보험료의 13.14%',m.long_term_care],['고용보험','보수월액의 0.9%',m.employment],['소득세 · 지방소득세','근로소득 간이세액표',m.income_tax]].map(([n,d,v])=>row(n,d,won(v),v/g*100)).join('')+row('매달 받는 돈','세전 월급 '+won(m.gross)+'에서 빼고 남는 돈',won(m.net),m.net/g*100,1);
+}
+function rBiz(job){
+  const free=job==='free',rev=num('s-salary')*1e4,cost=free?rev*(num('s-expc')>0?Math.min(num('s-expc'),100)/100:+st.exp):Math.min(num('s-cost')*1e4,rev);
+  if(!rev){$('s-big').textContent='—';$('s-rows').innerHTML='';$('s-year').textContent=(free?'1년 수입':'1년 매출')+'을 입력해 주세요';return}
+  const age=Math.min(Math.max(num('s-age')||39,15),99),r=bizTax(rev,cost,+st.dep,age,free?0:+st.yu,free),g=rev;
+  $('s-lab').textContent='세금·보험료 다 내고 한 달에 남는 돈은';
+  $('s-big').innerHTML=Math.round(r.net/12/1e4).toLocaleString('ko-KR')+'<small>만원</small>';
+  $('s-year').textContent=`1년 ${won(r.net)} 남아요`+(free?` · 매달 입금액은 ${won(rev/12*.967)}`:` · 사업소득 ${man(r.inc)}`);
+  const rows=[];
+  if(free)rows.push(row('매달 떼이는 3.3%','소득세 3% + 지방소득세 0.3%, 1년 '+won(r.pre),won(r.pre/12),r.pre/g*100),
+    row(r.settle>=0?'5월 종합소득세 추가 납부':'5월 종합소득세 환급',`실제 세금 ${won(r.tax)} − 이미 낸 ${won(r.pre)}`,(r.settle>=0?'':'+')+won(Math.abs(r.settle)),Math.abs(r.settle)/g*100,r.settle<0));
+  else rows.push(row('경비','재료·임대료·인건비 등 쓴 돈',won(cost),cost/g*100),row('종합소득세 · 지방소득세',`과세표준 ${won(r.base)}`+(r.yuDed?` · 노란우산 공제 ${man(r.yuDed)}`:''),won(r.tax),r.tax/g*100));
+  rows.push(row('국민연금 (지역가입자)',age>=60?'60세 이상은 내지 않아요':'소득의 9.5% 전액 본인 부담, 월 '+won(r.np),won(r.np*12),r.np*12/g*100),
+    row('건강보험 (지역가입자)','소득의 7.19%, 월 '+won(r.h),won(r.h*12),r.h*12/g*100),row('장기요양보험','건강보험료의 13.14%, 월 '+won(r.ltc),won(r.ltc*12),r.ltc*12/g*100),
+    row('1년에 남는 돈',(free?'수입':'매출 − 경비')+'에서 세금·보험료 빼고',won(r.net),r.net/g*100,1));
+  $('s-rows').innerHTML=rows.join('');
+  $('s-fine').textContent=(free?'3.3% 프리랜서(인적용역 사업소득) 기준. 단순경비율 64.1%(기타 자영업 940909)는 직전 연도 수입 3,600만원 미만(신규는 7,500만원 미만)일 때 쓸 수 있고, 넘으면 장부 경비나 기준경비율로 신고해요. 경비율은 세금 계산용 \'인정 경비\'라 실제 쓴 돈은 빼지 않았어요. ':'개인사업자(간편장부·복식부기) 기준, 부가세는 손님에게 받아 내는 돈이라 뺐어요. 지역 건강보험료는 경비로 처리. 노란우산공제는 소득 4천만원 이하 600만원, 1억 이하 400만원, 그 초과 200만원까지 소득공제(납입금은 내 적립금이라 남는 돈에서 빼지 않았어요). ')+'종합소득세 = 소득 − 기본공제(1인 150만원) − 국민연금 − 노란우산 → 2026 세율 6~45% − 표준세액공제 7만원, 지방소득세 10% 포함. 건강보험료는 재산·자동차 점수와 작년 소득 기준 차이, 피부양자 여부, 고용·산재보험, 다른 공제는 빠진 추정이에요.';
+}
+function rPension(){
+  const age=Math.min(Math.max(num('p-age')||35,19),64),inc=num('p-inc')*1e4;
+  const r=pension(age,inc,Math.min(Math.max(num('p-ret')||60,age+1,40),75),+st.priv,+st.prate),m=r.monthly;
+  $('p-lab').textContent=`${r.start_age_statutory}세부터 매달`;
+  $('p-big').innerHTML=Math.round(m.total/1e4).toLocaleString('ko-KR')+'<small>만원</small>';
+  $('p-note').textContent=`정확히 월 ${won(m.total)} · ${r.start_age_statutory}세부터 ${r.years_receiving}년 동안 받는다고 봤어요`;
+  const t=m.total||1;
+  $('p-rows').innerHTML=row('국민연금',`가입 ${r.contribution_years}년 · 공단 산식`,won(m.national_pension),m.national_pension/t*100,1)+row('퇴직연금','수익률 가정 있음',won(m.retirement_pension),m.retirement_pension/t*100)+row('개인연금','수익률 가정 있음',won(m.private_pension),m.private_pension/t*100);
+}
+function rHousing(){
+  const r=housing(num('h-sav')*1e8,num('h-mon')*1e4,num('h-tgt')*1e8,+st.ltv,+st.hg,+st.hr,new Date().getFullYear());
+  if(!r.reachable){$('h-big').innerHTML='60년 안엔<small>어려워요</small>';$('h-note').textContent='60년 안에는 닿지 않습니다. 조건을 바꿔 보세요.';$('h-rows').innerHTML='';return}
+  $('h-big').innerHTML=r.years+'<small>년쯤</small>';
+  $('h-note').textContent=r.years===0?'지금 바로 살 수 있어요':`${r.calendar_year}년이면 살 수 있어요`;
+  const mx=Math.max(r.home_price_then,r.accumulated)||1;
+  $('h-rows').innerHTML=row('그때 집값',`상승률 연 ${(+st.hg*100)}% 반영`,won(r.home_price_then),r.home_price_then/mx*100)+row('필요한 자기자본',+st.ltv?`대출 ${+st.ltv*100}% 제외`:'대출 없이',won(r.equity_needed),r.equity_needed/mx*100)+row('그때까지 모이는 돈','현재 자산 + 저축 + 수익',won(r.accumulated),r.accumulated/mx*100,1);
+}
+function rGoal(){
+  const cust=$('g-custom').value.trim(),custom=cust!=='';
+  const rate=custom?Math.min(Number(cust.replace(/[^0-9.]/g,''))||0,30)/100:+st.gr;
+  if(custom)document.querySelectorAll('[data-k=gr] button').forEach(b=>b.setAttribute('aria-pressed','false'));
+  const start=Math.round(num('g-start')*1e8),mon=num('g-mon')*1e4,tgt=Math.round(num('g-tgt')*1e8);
+  const ok=tgt>=1e7&&(mon>0||start>0);
+  if(!ok){$('g-big').textContent='—';$('g-note').textContent='목표는 1천만원 이상, 모은 돈이나 매달 저축 중 하나는 있어야 해요';['g-rows','g-chart','g-axis','g-trio'].forEach(i=>$(i).innerHTML='');$('g-pnote').textContent='';$('g-sfine').textContent='';return}
+  let prev=0;const seg=[.5,.75,1].map((f,i)=>{const amt=Math.round(tgt*f),mo=monthsTo(start,mon,rate,amt),gap=mo!=null&&prev!=null?mo-prev:null;prev=mo;return{amt,mo,gap,i}});
+  const fin=seg[2].mo;
+  if(fin==null){$('g-big').innerHTML='100년 넘게';$('g-note').textContent='지금 조건으로는 100년 안에 닿지 않습니다. 조건을 바꿔 보세요.'}
+  else{$('g-big').innerHTML=ym(fin).replace(/(\d+)/g,'$1').replace(/년|개월/g,m=>'<small>'+m+'</small>');$('g-note').textContent=fin===0?'이미 목표에 닿았어요':'걸려요 · 월복리, 수익률이 매년 일정하다고 친 계산'}
+  const mxm=Math.max(...seg.map(s=>s.gap||0),1);
+  $('g-rows').innerHTML=seg.map(s=>row(eok(s.amt)+'까지',s.i===0?'지금부터':'앞 구간 이후',s.gap==null?'100년 넘게':ym(s.gap),(s.gap||0)/mxm*100,s.i===2)).join('');
+  const sigma=custom?.18:(SIG[st.gr]??.18),years=fin!=null&&fin/12>30?Math.min(100,Math.ceil(fin/12*1.5)):40;
+  const p=goalProb(start,mon,tgt,rate,sigma,years);
+  let atFixed=null;if(fin!=null){const a=fin/12,l=p.reached_by_year.length-1;if(a>=l)atFixed=p.reached_by_year[l];else{const n=Math.floor(a);atFixed=p.reached_by_year[n]+(p.reached_by_year[n+1]-p.reached_by_year[n])*(a-n)}}
+  $('g-pnote').textContent=(fin!=null?`1,000번 돌려 보면 ${ym(fin)} 안에 닿을 확률은 약 ${Math.round(atFixed*100)}%예요. `:'')+'막대는 해마다 그때까지 목표에 닿은 비율이에요.';
+  const fy=fin!=null?Math.ceil(fin/12):-1;
+  $('g-chart').innerHTML=p.reached_by_year.map((v,y)=>`<i class="${y===fy?'on':''}" style="height:${(v*100).toFixed(1)}%" title="${y}년 ${Math.round(v*100)}%"></i>`).join('');
+  const step=Math.max(1,Math.round(years/5));$('g-axis').innerHTML=Array.from({length:Math.floor(years/step)+1},(_,i)=>`<span>${i*step}년</span>`).join('');
+  const yy=v=>v==null?`${years}년 넘게`:v+'년';
+  $('g-trio').innerHTML=[['운이 좋을 때','5번 중 1번은 이 안에',p.year_at_20pct],['보통','절반은 이 안에',p.year_at_50pct],['운이 나쁠 때','5번 중 4번은 이 안에',p.year_at_80pct]].map(([a,b,v])=>`<div><span>${a}</span><b>${yy(v)}</b><span>${b}</span></div>`).join('');
+  $('g-sfine').textContent=`연 수익률은 평균이 위 가정이고 해마다 ±${Math.round(sigma*100)}% 안팎으로 흔들린다고 봤어요(세금·물가 제외, 매년 말 적립). 시뮬레이션이라 원래 사이트와 1~2년 차이가 날 수 있어요.`;
+}
+
+let raKey='',raRes=null;
+function rRetire(){
+  const q={age:Math.min(Math.max(num('r-age')||36,19),59),pay:+st.rpay,save:+st.rsave,have:+st.rhave,mix:+st.rmix,life:+st.rlife,fam:+st.rfam};
+  const key=JSON.stringify(q);if(key!==raKey){raKey=key;raRes=retireAge(q)}const r=raRes,s=r.s;
+  if(r.age){$('r-big').innerHTML=r.age+'<small>세</small>';$('r-note').textContent=`이 나이에 그만둬도 100번 중 ${r.count}번은 100세까지 돈이 남아요`}
+  else{$('r-big').innerHTML='60세<small>넘어서</small>';$('r-note').textContent=r.count?`60세 정년까지 일해도 100번 중 ${r.count}번만 100세까지 돈이 남아요`:'60세 정년까지 일해도 100번 중 1번도 100세까지 돈이 남지 않아요'}
+  const R=r.age||60,pen=Math.round(r.pen/12),cover=Math.round(pen/(s.retm*(q.life===1||q.fam===0?1:1.5))*100),bridge=Math.max(0,s.sa-R);
+  $('r-rows').innerHTML=row(`${s.sa}세부터 국민연금`,`은퇴 후 생활비의 약 ${cover}%를 채워요`,'월 '+won(pen),Math.min(cover,100),1)+
+    (bridge?row(`${R}~${s.sa-1}세, 연금 받기 전 ${bridge}년`,'모은 돈으로 생활 (지금 돈 가치)',won(s.retm*12*bridge),null):'')+
+    row('은퇴 후 한 달 생활비','한 사람 기준, 지금 돈 가치',won(s.retm),null)+row('지금 한 달 생활비','실수령 월급 − 모으는 돈',won(s.spend),null);
+  $('r-fine').textContent='모은 돈과 매달 모으는 돈의 '+[0,36,100,0][q.mix]+'%는 투자(연 5%, 해마다 ±12% 안팎), 나머지는 예금(연 1.5%)으로 계산했어요. 월급은 나이대별 평균 상승률(20대 후반 연 7.3% → 50대 후반 −3.3%), 생활비는 물가만큼 연 2%씩 올라요. 결혼 예정이면 이듬해(33세 이전이면 33세) 결혼·그다음 해 아이, 배우자는 내 월급의 70%, 생활비는 결혼 뒤 1.5배·아이 22세까지 약 2배, 형편이 되면 수도권 집(오늘 돈 6.6억, 대출 70%·연 4.7%·30년)을 사는 것으로 봤어요. 원래 사이트 결과 246건과 비교해 혼자 기준 82%가 ±1년, 95%가 ±2년 안에 맞아요(가족 포함은 ±1년 67%, ±2년 79%).';
+}
+function rIsa(){
+  const t=TK[+$('i-sym').value||0],init=num('i-init')*1e4,mon=num('i-mon')*1e4,yrs=Math.min(Math.max(Math.round(num('i-yrs')),1),40);
+  if(!(init>0||mon>0)){$('i-big').textContent='—';$('i-note').textContent='처음 넣는 돈이나 매달 투자액을 넣어 주세요';$('i-rows').innerHTML='';$('i-trio').innerHTML='';return}
+  const R=(st.ibasis==='historical'?t[3]:t[2])/100,D=t[1]/100,r=isaCalc(init,mon,yrs,R,D,st.itype,!!t[5]),isaWin=r.isa_advantage>=0;
+  $('i-lab').textContent=`세금 떼고 나면 ${isaWin?'ISA가':'직접투자가'}`;
+  $('i-big').innerHTML=Math.round(Math.abs(r.isa_advantage)/1e4).toLocaleString('ko-KR')+'<small>만원 더 남아요</small>';
+  $('i-note').textContent=`${t[0]} · 연 ${(R*100).toFixed(2).replace(/\.?0+$/,'')}% 가정`+(r.isa_capped?` · ISA 한도를 넘는 ${man(r.isa_overflow_amount)}은 일반계좌로 계산`:'');
+  const mx=Math.max(r.isa.after_tax,r.direct.after_tax,r.contributed)||1;
+  $('i-rows').innerHTML=row('낸 원금','처음 + 매달 합계',won(r.contributed),r.contributed/mx*100)+
+    row('ISA 세후 자산',`세금 ${won(r.isa.gains_tax+r.isa.dividend_tax)} · 비과세 한도 ${man(r.isa.tax_free_limit)} · 초과 9.9%`,won(r.isa.after_tax),r.isa.after_tax/mx*100,isaWin)+
+    row('직접투자 세후 자산',`세금 ${won(r.direct.gains_tax+r.direct.dividend_tax)} · 배당 15.4%`+(t[5]?' · 매매차익 비과세':' · 매도차익 15.4%'),won(r.direct.after_tax),r.direct.after_tax/mx*100,!isaWin);
+  const m=isaMC(init,mon,yrs,R,D,t[4]/100,st.itype,!!t[5]);
+  $('i-trio').innerHTML=[['나쁠 때 (하위 10%)',m.adv[0]],['보통 (중간)',m.adv[1]],['좋을 때 (상위 10%)',m.adv[2]]].map(([a,v])=>`<div><span>${a}</span><b>${v>=0?'+':'−'}${Math.round(Math.abs(v)/1e4).toLocaleString('ko-KR')}만</b><span>ISA가 더 남는 돈</span></div>`).join('');
+  $('i-mc').textContent=`해마다 ±${t[4]}% 안팎으로 오르내리는 1,000가지 경우로 돌려 보면, ISA가 더 남는 경우가 ${Math.round(m.win*100)}%예요. 가장 나쁜 5%${m.adv5>=0?'에서도 ':'에서는 '}${m.adv5>=0?Math.round(m.adv5/1e4).toLocaleString('ko-KR')+'만원 더 남고':Math.round(-m.adv5/1e4).toLocaleString('ko-KR')+'만원 덜 남고'}, 원금보다 적게 남을 확률은 ISA ${Math.round(m.lossI*100)}% · 일반계좌 ${Math.round(m.lossD*100)}%예요.`;
+}
+const ST=[['지금 돈 흐름 알기','매달 들어오고 나가고 남는 돈, 비상금과 빚을 숫자로 말할 수 있어요',['월 실수령액을 만 원 단위까지 안다','한 달 고정지출 합계를 안다','매달 저축하는 금액을 안다','비상금이 생활비 몇 달 치인지 안다','남은 빚의 총액과 금리를 안다']],
+['나중에 받을 돈 알기','국민연금·퇴직연금·개인연금을 언제부터 얼마씩 받는지 알아요',['국민연금 예상 수령액을 조회해 봤다','국민연금을 몇 살부터 받는지 안다','내 퇴직연금이 DB형인지 DC형인지 안다','지금까지 쌓인 퇴직금을 안다','연금저축·IRP 잔액을 안다']],
+['목표를 숫자로 정하기','몇 살에 그만두고 한 달에 얼마 쓸지, 그때까지 얼마가 필요한지 정했어요',['일을 그만둘 나이를 정했다','은퇴 후 한 달 생활비를 정했다','그 나이까지 모을 금액을 계산해 봤다','집·결혼·자녀처럼 큰돈 나갈 해를 적어 뒀다','물가 오르는 만큼을 넣고 계산했다']],
+['확률로 점검하고 고치기','내 계획이 100번 중 몇 번 성공하는지 알고, 그 횟수를 올리는 한 가지를 실천해요',['100번 계산 중 돈이 끝까지 남는 횟수를 안다','그 횟수를 가장 크게 올리는 한 가지를 안다','그 한 가지를 실제로 바꿨다','수입·지출이 바뀌면 다시 계산한다','1년에 한 번 이상 계획을 다시 본다']]];
+$('c-stages').innerHTML=ST.map(([n,c,it],s)=>`<div class="stage"><h3>${s+1}단계 · ${n}</h3><p>${c}</p>${it.map((t,i)=>`<label class="chk"><input type="checkbox" id="c${s}-${i}">${t}</label>`).join('')}</div>`).join('');
+$('c-tbl').innerHTML=[['1952년생 이전',60],['1953~56년생',61],['1957~60년생',62],['1961~64년생',63],['1965~68년생',64],['1969년생 이후',65]].map(([b,a])=>`<tr><td>${b}</td><td>${a}세</td></tr>`).join('');
+function rCheck(){
+  const ck=ST.map((_,s)=>[0,1,2,3,4].map(i=>$(`c${s}-${i}`).checked));
+  let lv=0;for(const a of ck){if(a.filter(Boolean).length<4)break;lv++}
+  const N=ck.flat().filter(Boolean).length;
+  $('c-big').innerHTML='레벨 '+lv;
+  const need=lv<4?4-ck[lv].filter(Boolean).length:0;
+  $('c-note').textContent=`20줄 중 ${N}줄 체크 · `+(lv<4?`레벨 ${lv+1}에 오르려면 ${lv+1}단계 '${ST[lv][0]}'에서 ${need}개 더`:N<20?'레벨 4 달성! 남은 줄도 채워 보세요':'20줄을 모두 갖췄어요');
+  $('c-lv').innerHTML=[0,1,2,3].map(i=>`<span class="${i<lv?'f':''}"></span>`).join('');
+}
+const views=['salary','pension','housing','goal','retire','isa','check'];
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'salary';views.forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));render()}
+function render(){sync();const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'salary';try{rSalary();rPension();rHousing();rGoal();rCheck();if(v==='retire')rRetire();if(v==='isa')rIsa()}catch(err){console.error(err)}}
+function save(){try{localStorage.setItem('moneycalc',JSON.stringify(st))}catch(e){}}
+try{Object.assign(st,JSON.parse(localStorage.getItem('moneycalc')||'{}'))}catch(e){}
+document.addEventListener('change',e=>{if(e.target.id==='i-sym')render()});
+let tm;document.addEventListener('input',e=>{if(e.target.matches('input[type=checkbox]')){rCheck();return}clearTimeout(tm);tm=setTimeout(render,120)});
+addEventListener('hashchange',route);route();
+}
+</script>
+<script>/* 탑텐 안에서 열면 높이를 알려 스크롤이 두 겹이 되지 않게 */
+if(parent!==self){const f=()=>parent.postMessage({moneyH:document.body.scrollHeight},"*");new ResizeObserver(f).observe(document.body);f()}</script>
+</body>
+</html>

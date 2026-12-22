@@ -1279,6 +1279,7 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
 <!-- ───────── 계산기 ───────── -->
 <div class="wrap wide" id="v-calc" hidden>
   <div><h1>계산기 모음</h1><p class="lead">숫자를 바꾸면 바로 다시 계산해요. 결과는 참고용 어림값이에요. 실제 금액은 상품 설계서로 확인하세요.</p></div>
+  <details class="card" id="moneyBox"><summary style="cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:flex;align-items:center">💰 머니 계산기 7종 열기</summary><p class="note">연봉 실수령액 · 내 연금 · 내 집 마련 · 목표 달성 · 은퇴 나이 · ISA 비교 · 노후 준비 체크. 2026년 기준 어림값이에요.</p><iframe class="moneyF" src="calc/money.html" loading="lazy" title="머니 계산기 7종"></iframe></details>
   <div class="cols">
     <section class="card"><h2>보험나이 · 상령일</h2>
       <label class="f">생년월일<input type="date" id="cBirth"></label>
@@ -3177,6 +3178,8 @@ function calcAll(){
     $("rUsdT").innerHTML=fx&&u?`<tr><th>환율 변화</th><th>환율</th><th>원화</th></tr>`+[-20,-10,0,10,20].map(p=>`<tr><td>${p>0?"+":""}${p}%</td><td>${(fx*(1+p/100)).toFixed(0)}</td><td>${won(u*fx*(1+p/100))}</td></tr>`).join(""):""}
 }
 document.querySelectorAll("#v-calc input").forEach(e=>e.addEventListener("input",calcAll));
+// 머니 계산기(calc/money.html): 안쪽 화면이 알려 준 높이로 맞춤
+addEventListener("message",e=>{const f=document.querySelector(".moneyF");if(f&&e.source===f.contentWindow&&e.data&&e.data.moneyH>0)f.style.height=Math.min(e.data.moneyH+4,9000)+"px"});{const s=document.createElement("style");s.textContent=".moneyF{display:block;width:100%;height:80vh;border:0;border-radius:12px;background:#fff}";document.head.append(s)}
 // 오늘 환율 가져오기 (안 되면 직접 입력)
 async function loadFx(){try{const r=await(await fetch("https://open.er-api.com/v6/latest/USD")).json();if(r.rates?.KRW){$("uRate").value=r.rates.KRW.toFixed(1);$("uRateNote").textContent=`오늘 환율 (${new Date(r.time_last_update_unix*1e3).toLocaleDateString("ko-KR")} 기준). 직접 고쳐도 돼요.`;calcAll()}}
   catch{$("uRateNote").textContent="환율을 못 가져왔어요. 직접 넣어 주세요."}}
@@ -4047,7 +4050,7 @@ store.set=(k,v)=>{_localSet(k,v);if(k==="claimHistory")pushList("h",v,"id");else
 
 // ── 컴퓨터·핸드폰 자동 맞춤: 내 GitHub 비공개 저장소에 "내 비밀번호로 잠근" 파일 하나(data.enc)로 저장
 // 3방향 합치기: 지난번 맞춘 내용(base)과 비교해 이 기기에서 바뀐 건 이 기기 것, 안 바뀐 건 서버 것을 씀 (지운 것도 전달됨)
-const GH_KEYS=["claimHistory","customers","covers","agentName","agentPhone","tplMap","slideDeck","teamPw","custGone","navCfg","homeCfg","insProd","favIns","talkTexts","cmpTbl","nwTheme","uiTheme","uiDeco","bgFav","hiraIdx"],GH_X=GH_KEYS.slice(9);
+const GH_KEYS=["claimHistory","customers","covers","agentName","agentPhone","tplMap","slideDeck","teamPw","custGone","navCfg","homeCfg","insProd","favIns","talkTexts","cmpTbl","nwTheme","uiTheme","uiDeco","bgFav","hiraIdx","toolPart","calcCat"],GH_X=GH_KEYS.slice(9);
 // 설정류는 저장된 글 그대로 읽음 (null도 "지움"으로 맞춰야 해서 store.get 안 씀)
 // 기준 기기: 마우스로 쓰는 큰 화면(PC). 한 번 기준으로 맞추면 그다음부터는 어느 기기든 바꾼 쪽이 퍼짐
 const ghIsPc=()=>matchMedia("(pointer:fine) and (hover:hover)").matches&&innerWidth>=1024;
