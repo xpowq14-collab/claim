@@ -1385,7 +1385,7 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
         <li>작은 창의 <b>'폴더 열기'</b>를 누르면 그 폴더가 열려요.</li></ul>
       <h4>4. 청구기에 넣기 — 저절로 돼요</h4>
       <ul><li><b>아무것도 안 눌러도 돼요.</b> 표·안내서가 다 만들어지면, 컴퓨터에 켜 둔 청구기(바탕화면 <code>보험금 청구서 작성기</code> 폴더의 <code>청구서작성기.html</code>)가 5초 안에 그 고객의 <b>메리츠 화면·보장분석표·상황별 보험금</b>을 고객관리에 넣어요. 청구기가 꺼져 있었으면 다음에 켤 때 들어가요. (최근 5명까지)</li>
-        <li><b>예전 방식(폴더 연결)</b>: 이 화면의 <b>'메리츠 글 폴더 연결'</b>을 눌러 <code>다운로드\보장분석표</code> 폴더를 한 번 골라 두면, 5초마다 새 글을 찾아 고객관리의 그 고객에게 저절로 넣어요. (Edge·크롬 각각 한 번씩 연결. 컴퓨터를 다시 켠 뒤엔 '연결 켜기'를 한 번 눌러 줘요)</li>
+        <li><b>웹 주소(github.io)로 열었을 때는 폴더 연결이 꼭 필요해요</b>: 이 화면의 <b>'메리츠 글 폴더 연결'</b>을 눌러 <code>다운로드\보장분석표</code> 폴더를 한 번 골라 두면, 5초마다 새 글을 찾아 고객관리의 그 고객에게 저절로 넣어요. (Edge·크롬 각각 한 번씩 연결. 컴퓨터를 다시 켠 뒤엔 '연결 켜기'를 한 번 눌러 줘요)</li>
         <li><b>손으로</b>: 작은 창의 <b>'모은 글 복사'</b> → 위 '메리츠 화면 글 붙여넣기' 칸에 붙여넣기 → <b>분석하기</b> → <b>고객에 저장</b>.</li>
         <li>넣은 뒤 고객관리에서 이름을 누르면 메리츠 화면 그대로 볼 수 있어요. 폰에서도 자동 맞춤 뒤에 보여요.</li></ul>
       <h4>5. 다음 고객</h4>
@@ -3876,20 +3876,26 @@ $("mzShell").onclick=mzShell;
 //    '…_메리츠글.txt'가 새로 생기거나 바뀌면 이름·생년월일로 고객을 찾아 보장분석을 저장함 → GitHub 맞춤으로 휴대폰에도 감
 let mzDir=null,mzBusy=false;
 // 메리츠 글 하나를 이름·생년월일로 고객에게 찾아 넣음 (폴더 연결·자동 받기 공용)
-function mzPut(t,p){const mz=mzFromText(t);if(!mz){cvSay(p+": 가입현황·보장상세가 아직 다 모이지 않았어요.");return false}
+function mzPut(t,p,ts){const mz=mzFromText(t);if(!mz){cvSay(p+": 가입현황·보장상세가 아직 다 모이지 않았어요.");return false}
   const nm=mz.고객,b6=(mz.생년월일||"").replace(/\D/g,"").slice(2,8);let cs=customers.filter(c=>c.name===nm);
-  if(cs.length>1&&b6){const m=cs.filter(c=>(c.rrn||"").replace(/\D/g,"").startsWith(b6));if(m.length)cs=m}
+  if(cs.length>1&&b6){const m=cs.filter(c=>(c.rrn||"").replace(/\D/g,"").startsWith(b6));if(m.length)cs=m;else{const q=cs.filter(c=>gxB(c)===b6);if(q.length)cs=q}}
+  // 같은 사람이 여러 줄로 겹쳐 있으면(이름·생년월일 같고 주민번호가 서로 다르지 않음) 못 넣는 대신 그중 대표 한 줄에 넣음
+  if(cs.length>1&&b6&&cs.every(c=>gxB(c)===b6)&&new Set(cs.map(gxR).filter(Boolean)).size<=1)cs=[gxPick(cs,store.get("covers",{}))[0]];
   // 메리츠에는 있는데 고객관리에 없는 사람 → 이름·생년월일만으로 새 고객을 만들어 넣음
   let added=false;if(!cs.length&&nm){const c={name:nm,...(mz.생년월일?{birth:mz.생년월일}:{}),memo:"메리츠 보장분석에서 자동 추가",at:Date.now()};cidOf(c);customers.unshift(c);cs=[c];added=true}
   if(cs.length!==1){cvSay(`'${nm}'님이 ${cs.length}명이라 자동으로 못 넣었어요. 글을 붙여넣고 '고객에 저장'으로 넣어 주세요.`);return false}
   const all=store.get("covers",{}),k=cidOf(cs[0]),old=all[k]||{};
+  if(ts&&old.text&&(old.at||0)>=ts)return true; // 이미 이 글이나 더 나중 글이 들어 있음
   all[k]={sex:mz.성별,age:mz.나이,text:t,at:Date.now(),mz,...(old.edit?{edit:old.edit}:{})};store.set("covers",all);store.set("customers",customers);
+  if(localStorage.getItem("covers")!==JSON.stringify(all)){cvSay(`'${nm}'님 보장분석을 저장하지 못했어요. 이 기기의 저장 공간이 꽉 찼어요.`);return false}
   try{if(window.sbReportSaveFromText)sbReportSaveFromText(t,{name:nm,sex:mz.성별,age:mz.나이,phone:cs[0].phone,birth:(mz.생년월일||"").replace(/\./g,"-")})}catch(e){} // 수집과 동시에 보장분석 리포트도 자동 작성·저장
   if(typeof renderCust==="function")renderCust();cvSay(`${nm}님${added?"을 고객관리에 새로 추가하고":""} 메리츠 보장분석을 자동으로 넣었어요 (정상계약 ${mz.계약.length}건). 고객관리에서 이름을 누르면 보여요.`);return true}
+// 못 넣은 글은 '넣음'으로 적지 않음(예전엔 실패해도 적어 두어 다시는 안 들어갔음) → 고객 목록이 바뀌거나 앱을 다시 열면 또 시도
+const mzFail={},mzWait=(k,at)=>mzFail[k]&&mzFail[k][0]===at&&mzFail[k][1]===customers.length;
 // 자동 받기 (컴퓨터에서 파일로 열 때만): 글 모으기가 표·안내서를 다 만들면 양식/메리츠자동.js에 글을 적어 둠 → 5초마다 읽어서 넣음. 버튼·폴더 연결 필요 없음
 if(location.protocol==="file:")setInterval(()=>{if(mzBusy)return;const s=document.createElement("script");s.src="양식/메리츠자동.js?"+Date.now();
   s.onload=()=>{s.remove();const seen=store.get("mzSeen",{});let ch=false;
-    for(const x of window.MZ_AUTO||[]){const key="auto:"+x.f;if(seen[key]===x.at)continue;seen[key]=x.at;ch=true;mzPut(x.t,x.f)}
+    for(const x of window.MZ_AUTO||[]){const key="auto2:"+x.f;if(seen[key]===x.at||mzWait(key,x.at))continue;if(mzPut(x.t,x.f,x.at)){seen[key]=x.at;ch=true}else mzFail[key]=[x.at,customers.length]}
     window.MZ_AUTO=null;if(ch)store.set("mzSeen",seen)};
   s.onerror=()=>s.remove();document.head.appendChild(s)},5000);
 const mzWSay=(t,on)=>{const b=$("mzWatch");b.textContent=t;b.classList.toggle("on",!!on)};
@@ -3899,8 +3905,8 @@ async function mzWatchTick(){if(!mzDir||mzBusy)return;mzBusy=true;
     await walk(mzDir,"",0);
     for(const [p,e] of got){const fl=await e.getFile();if(seen[p]===fl.lastModified)continue;
       // 수집기가 아직 쓰는 중일 수 있어 10초 동안 안 바뀐 파일만 넣음
-      if(Date.now()-fl.lastModified<10000)continue;seen[p]=fl.lastModified;
-      mzPut(await fl.text(),p)}
+      if(Date.now()-fl.lastModified<10000||mzWait(p,fl.lastModified))continue;
+      if(mzPut(await fl.text(),p,fl.lastModified))seen[p]=fl.lastModified;else mzFail[p]=[fl.lastModified,customers.length]}
     store.set("mzSeen",seen)}
   catch(e){mzDir=null;mzWSay("메리츠 글 폴더 다시 연결")}
   mzBusy=false}
@@ -4077,7 +4083,9 @@ function ghMerge(L,R,B){const m={};
   m.customers=Object.values(mergeMap(toMap(L.customers,"cid"),toMap(R.customers,"cid"),toMap(B.customers,"cid")));
   {const l=toMap(L.customers,"cid"),q=toMap(R.customers,"cid"),b=toMap(B.customers,"cid"); // 두 기기에 따로 들어온 같은 고객: 한쪽이 덮지 않고 빈 칸을 서로 채움(나중에 직접 고친 쪽 우선)
    m.customers=m.customers.map(c=>{const x=l[c.cid],y=q[c.cid];return x&&y&&!b[c.cid]&&JSON.stringify(x)!==JSON.stringify(y)?((x.edited||0)>(y.edited||0)?{...y,...x}:{...x,...y}):c})}
-  m.covers=mergeMap(L.covers,R.covers,B.covers);m.tplMap=mergeMap(L.tplMap,R.tplMap,B.tplMap);
+  m.covers=mergeMap(L.covers,R.covers,B.covers);
+  for(const k in m.covers){const x=(L.covers||{})[k],y=(R.covers||{})[k];if(x&&y&&!(B.covers||{})[k]&&(y.at||0)>(x.at||0))m.covers[k]=y} // 기준 사본이 없을 때는 더 나중에 저장한 보장분석을 씀
+  m.tplMap=mergeMap(L.tplMap,R.tplMap,B.tplMap);
   for(const k of["agentName","agentPhone","teamPw"]){const v=L[k]===""&&B[k]===undefined?R[k]:pick(L[k],R[k],B[k]);if(v!==undefined)m[k]=v} // 처음 연결한 기기의 빈 값이 서버 값을 지우지 않게
   // 상담 슬라이드: 주제 순서는 바뀐 쪽, 타일(순서·메모)은 주제별로 합침
   const slBare=d=>!d||!d.tiles||Object.values(d.tiles).every(ts=>(ts||[]).filter(x=>x.k).length<=1); // 처음 깐 기기의 기본 목록(주제마다 글 1장)
@@ -4095,9 +4103,12 @@ function ghMerge(L,R,B){const m={};
   console.assert(JSON.stringify(ghMerge({navCfg:[1]},{navCfg:[2]},{}).navCfg)==="[2]"&&JSON.stringify(ghMerge({navCfg:[3]},{navCfg:[2]},{navCfg:[2]}).navCfg)==="[3]","메뉴 맞춤 합치기")
 const ghCfg=()=>store.get("ghSync",null);
 const ghApi=(c,path,opt={})=>fetch(`https://api.github.com/repos/${c.repo}/contents/${path}`,{cache:"no-store",...opt,headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json",...(opt.headers||{})}});
-// data.enc 한 버전 읽기 (ref 없으면 최신). 1MB 넘으면 내용이 비어 와서 blob으로 다시 받음
-async function ghRead(c,ref,path="data.enc"){const r=await ghApi(c,path+(ref?"?ref="+ref:""));
-  if(r.status===404){const t=await fetch(`https://api.github.com/repos/${c.repo}`,{cache:"no-store",headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json"}});if(t.status===401)throw new Error("열쇠");if(!t.ok){ghWhy=`${c.repo} → ${t.status}`;throw new Error("저장소")}return null}
+// 맞춤 파일 이름: 2026-12-22에 data.enc → data2.enc. 예전 버전 탑텐은 합친 고객 표시(custGone)를 몰라 옛 목록을 되올렸음(1,020명 → 1,929명) → 예전 버전은 data.enc만 쓰게 갈라놓음
+// data2.enc가 아직 없으면 data.enc를 한 번 읽어 옮겨 옴. 기준 사본도 ghBase2로 새로 시작(처음 한 번은 양쪽을 모두 합침 → 빠지는 고객 없음)
+const GH_FILE="data2.enc",GH_OLD="data.enc";try{localStorage.removeItem("ghBase")}catch{}
+// 맞춤 파일 한 버전 읽기 (ref 없으면 최신). 1MB 넘으면 내용이 비어 와서 blob으로 다시 받음
+async function ghRead(c,ref,path=GH_FILE){const r=await ghApi(c,path+(ref?"?ref="+ref:""));
+  if(r.status===404){const t=await fetch(`https://api.github.com/repos/${c.repo}`,{cache:"no-store",headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json"}});if(t.status===401)throw new Error("열쇠");if(!t.ok){ghWhy=`${c.repo} → ${t.status}`;throw new Error("저장소")}if(path===GH_FILE){const o=await ghRead(c,ref,GH_OLD);return o&&{text:o.text}}return null}
   if(r.status===401)throw new Error("열쇠");if(!r.ok)throw new Error("연결");const j=await r.json();let b=j.content;
   if(!b){const g=await fetch(`https://api.github.com/repos/${c.repo}/git/blobs/${j.sha}`,{cache:"no-store",headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json"}});if(!g.ok)throw new Error("연결");b=(await g.json()).content}
   return{sha:j.sha,text:new TextDecoder().decode(unb64(b.replace(/\s/g,"")))}}
@@ -4107,9 +4118,10 @@ $("ghLeadGo").onclick=async()=>{if(!ghCfg()){ghSay("먼저 자동 맞춤을 켜 
   localStorage.removeItem("ghLead1");localStorage.setItem("ghLeadForce","1");ghSay("이 기기 기준으로 맞추는 중…");await ghSync()};
 $("ghRestore").onclick=async()=>{const c=ghCfg();if(!c){ghSay("먼저 자동 맞춤을 켜 주세요.");return}
   ghSay("예전 버전에서 찾는 중…");
-  try{const r=await fetch(`https://api.github.com/repos/${c.repo}/commits?path=data.enc&per_page=30`,{cache:"no-store",headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json"}});
-    if(!r.ok)throw 0;const list=await r.json();const C=toMap(customers,"cid"),H=toMap(hist,"id"),c0=customers.length,h0=hist.length;
-    for(const v of list){let d;try{d=await ghOpen((await ghRead(c,v.sha)).text,c.pw)}catch{continue}
+  try{const list=[];for(const pf of[GH_FILE,GH_OLD]){const r=await fetch(`https://api.github.com/repos/${c.repo}/commits?path=${pf}&per_page=30`,{cache:"no-store",headers:{Authorization:"Bearer "+c.tok,Accept:"application/vnd.github+json"}});
+    if(!r.ok)throw 0;for(const v of await r.json())list.push({sha:v.sha,pf})}
+    list.splice(30);const C=toMap(customers,"cid"),H=toMap(hist,"id"),c0=customers.length,h0=hist.length;
+    for(const v of list){let d;try{d=await ghOpen((await ghRead(c,v.sha,v.pf)).text,c.pw)}catch{continue}
       for(const x of d.customers||[])if(x.cid&&!C[x.cid]&&!goneOn(store.get("custGone",{}),x.cid))C[x.cid]=x;for(const x of d.claimHistory||[])if(x.id&&!H[x.id])H[x.id]=x;
       if(d.covers)store.set("covers",{...d.covers,...store.get("covers",{})})}
     customers=Object.values(C);hist=Object.values(H).sort((a,b)=>b.at-a.at);store.set("customers",customers);store.set("claimHistory",hist);
@@ -4126,7 +4138,7 @@ async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
       customers.forEach(cidOf);hist.forEach(h=>{if(!h.id)h.id="h"+Math.random().toString(36).slice(2,11)});
       const L={claimHistory:hist,customers,covers:store.get("covers",{}),tplMap:store.get("tplMap",{}),agentName:store.get("agentName",""),agentPhone:store.get("agentPhone",""),slideDeck:store.get("slideDeck",undefined),teamPw:store.get("teamPw",""),custGone:store.get("custGone",{})};
       for(const k of GH_X){const v=ghRaw(k);if(v!==undefined)L[k]=v}
-      const m=ghMerge(L,R,store.get("ghBase",{})),lead=ghLead();
+      const m=ghMerge(L,R,store.get("ghBase2",{})),lead=ghLead();
       // PC 기준: PC가 새 버전으로 처음 맞출 때(또는 「이 기기 기준으로 맞추기」를 누르면) 설정류는 이 기기 것으로 서버를 덮음 → 태블릿·폰이 따라옴
       if(lead)for(const k of GH_X)if(L[k]!==undefined)m[k]=["insProd","hiraIdx"].includes(k)?{...(R[k]||{}),...L[k]}:L[k];
       // 안전장치: 한 번에 고객 3명·청구 5건 넘게 사라지면 지우지 않고 이 기기 것을 살려 둠 (서버에도 다시 올라감)
@@ -4136,18 +4148,18 @@ async function ghSync(){if(ghBusy){ghAgain=true;return ghBusy}
         if(gone.length>max){m[k]=m[k].concat(gone);if(k==="claimHistory")m[k].sort((a,b)=>b.at-a.at)}}
       const mSnap=JSON.parse(JSON.stringify(m));ghApply(m); // 올리는 사이 화면에서 고친 내용이 섞이지 않게 사본
       if(JSON.stringify(m)!==JSON.stringify(R)){
-        const put=await ghApi(c,"data.enc",{method:"PUT",body:JSON.stringify({message:"sync",content:btoa(await ghLock(mSnap,c.pw)),...(f?{sha:f.sha}:{})})});
+        const put=await ghApi(c,GH_FILE,{method:"PUT",body:JSON.stringify({message:"sync",content:btoa(await ghLock(mSnap,c.pw)),...(f?{sha:f.sha}:{})})});
         if(put.status===409||put.status===422)continue; // 그 사이 다른 기기가 먼저 씀 → 다시 받아서 합침
         if(!put.ok)throw new Error("연결");try{ghSha=(await put.json()).content.sha}catch{ghSha=""}}else ghSha=f?f.sha:""
-      ghLast="ok";if(lead){localStorage.setItem("ghLead1","1");localStorage.removeItem("ghLeadForce")}if(ghBad){ghBad=false;ghUi()}_localSet("ghBase",mSnap);setTimeout(docRetry,1000);setTimeout(phRun,1500);setTimeout(()=>window.hiraRun&&hiraRun(),2000);ghSay(`자동 맞춤 켜짐 · ${new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 맞춤 (고객 ${customers.length}명, 청구 ${hist.length}건)`);return}
+      ghLast="ok";if(lead){localStorage.setItem("ghLead1","1");localStorage.removeItem("ghLeadForce")}if(ghBad){ghBad=false;ghUi()}_localSet("ghBase2",mSnap);setTimeout(docRetry,1000);setTimeout(phRun,1500);setTimeout(()=>window.hiraRun&&hiraRun(),2000);ghSay(`자동 맞춤 켜짐 · ${new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 맞춤 (고객 ${customers.length}명, 청구 ${hist.length}건)`);return}
       throw new Error("연결")}
     catch(e){ghLast=e.message;if(e.message==="비번"){ghBad=true;ghUi()}ghSay({열쇠:"GitHub 토큰이 틀렸거나 기간이 끝났어요. 새 토큰을 넣어 주세요.",저장소:`저장소를 못 찾았어요 (${ghWhy}). 저장소 이름과 토큰 권한을 확인해 주세요.`,비번:"비밀번호가 달라요. 다른 기기에서 비밀번호를 바꾼 것 같아요. 아래 '새 비밀번호 넣기'에 새 비밀번호를 넣어 주세요. (서버 내용은 건드리지 않았어요)"}[e.message]||"지금은 연결이 안 돼요. 이 기기에는 그대로 저장돼 있고, 연결되면 다시 맞춰요.")}})();
   try{await ghBusy}finally{ghBusy=null;if(ghAgain){ghAgain=false;ghSync()}}}
 // 1분마다 하는 가벼운 확인: 서버 파일 sha만 보고, 서버도 이 기기도 지난 맞춤 때와 같으면 큰 파일을 안 받고 끝냄
-const ghSame=()=>{const B=store.get("ghBase",null);if(!B)return false;const j=v=>JSON.stringify(v===""?undefined:v);
+const ghSame=()=>{const B=store.get("ghBase2",null);if(!B)return false;const j=v=>JSON.stringify(v===""?undefined:v);
   return GH_KEYS.every(k=>j(GH_X.includes(k)?ghRaw(k):k==="claimHistory"?hist:k==="customers"?customers:store.get(k,k==="covers"||k==="tplMap"||k==="custGone"?{}:k==="slideDeck"?undefined:""))===j(B[k]))};
 async function ghQuick(){const c=ghCfg();if(!c||ghHold||ghBusy)return;if(!ghSha||!ghSame())return ghSync();
-  try{const r=await ghApi(c,"data.enc");if(r.ok&&(await r.json()).sha===ghSha)return}catch{return} // 인터넷이 안 되면 조용히 넘김
+  try{const r=await ghApi(c,GH_FILE);if(r.ok&&(await r.json()).sha===ghSha)return}catch{return} // 인터넷이 안 되면 조용히 넘김
   return ghSync()}
 // 다른 기기에서 바뀐 설정을 새로고침 없이 바로 화면에 (고치는 중인 화면은 건드리지 않음)
 function ghUiSync(chg){const t=f=>{try{f()}catch(e){console.warn("맞춤 화면 반영",e)}};
@@ -4209,7 +4221,7 @@ $("ghPwGo").onclick=async()=>{const c=ghCfg();if(!c)return;const old=$("ghPwOld"
     const gk=await ghLock(c.tok,nw),nd=await ghLock(R,nw);
     if(await ghOpen(gk,nw)!==c.tok||JSON.stringify(await ghOpen(nd,nw))!==JSON.stringify(R))throw new Error("x");
     for(const d of docs){const r=await put(d.p,d.nw,d.sha);if(!r.ok)throw new Error("x");done.push({p:d.p,old:d.old,sha:(await r.json()).content.sha})}
-    const r=await put("data.enc",nd,f.sha);if(!r.ok)throw new Error("x"); // 맨 마지막에 올림
+    const r=await put(GH_FILE,nd,f.sha);if(!r.ok)throw new Error("x"); // 맨 마지막에 올림
     _localSet("ghSync",{...c,pw:nw});localStorage.setItem("ghKeyNew",gk);await ttSave(nw);
     $("ghNewKey").value=gk;$("ghNewKeyBox").hidden=false;$("ghPwOld").value="";$("ghPwNew").value="";$("ghPwNew").type="password";ghUi();
     msg=("비밀번호를 바꿨어요. 새 비밀번호를 꼭 따로 적어 두세요. 다른 기기는 새 비밀번호를 한 번 넣어야 해요.")}
