@@ -1401,9 +1401,9 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
 #qsOv .qsT{display:flex;gap:8px;padding:12px;border-bottom:1px solid var(--line)}#qsOv .qsT input{flex:1;min-width:0;margin:0;font-size:16px}#qsOv .qsT button{flex:none}
 #qsR{overflow:auto;padding:6px 12px 14px;-webkit-overflow-scrolling:touch}#qsR h3{font-size:13px;color:var(--muted);margin:12px 0 4px}
 #qsR .qi{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-radius:10px;padding:9px 10px;cursor:pointer;min-height:44px}#qsR .qi:hover,#qsR .qi:focus-visible{background:var(--bg);outline:2px solid var(--accent);outline-offset:-2px}
-#qsR .qi b{display:block;font-weight:600}#qsR .qi small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}#qsR .qm{font-size:13px;margin:2px 0 0 10px}
+#qsR .qi b{display:block;font-weight:600}#qsR .qi small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}#qsR .qc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}#qsR .chip{min-height:36px}#qsR .qm{font-size:13px;margin:2px 0 0 10px}
 </style>
-<div id="qsOv" role="dialog" aria-modal="true" aria-label="목록 검색" hidden><div class="qsB"><div class="qsT"><input type="search" id="qsQ" placeholder="메뉴·병원·수술·팩스·고객 찾기 (예: 상급종합, 해운대, 백내장)" aria-label="목록 검색" autocomplete="off"><button type="button" class="btn small" id="qsX">닫기</button></div><div id="qsR"></div></div></div>
+<div id="qsOv" role="dialog" aria-modal="true" aria-label="목록 검색" hidden><div class="qsB"><div class="qsT"><input type="search" id="qsQ" placeholder="낱말 하나만 적어 보세요 (예: 계산기, 지도, 상급)" aria-label="목록 검색" autocomplete="off"><button type="button" class="btn small" id="qsX">닫기</button></div><div id="qsR"></div></div></div>
 
 <!-- ───────── 영업도구 ───────── -->
 <div class="wrap wide" id="v-sales" hidden>
@@ -6369,7 +6369,7 @@ const st=document.createElement("style");st.textContent="#jvBox{display:none}@me
  +"#jvSwitch .tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}#jvSwitch small{font-weight:500;font-size:11.5px;color:#7fb3c8;white-space:normal}"
  +"#jvSwitch .tg{flex:none;position:relative;width:38px;height:22px;border-radius:11px;background:#33414b;transition:background .2s}#jvSwitch .tg::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#9aa7b0;transition:transform .2s,background .2s}"
  +"#jvSwitch[aria-checked=true] .tg{background:#1f7fa3}#jvSwitch[aria-checked=true] .tg::after{transform:translateX(16px);background:#fff;box-shadow:0 0 8px #6fd8ff}"
- +"#jvBox .jvOn{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:10px 14px;border:1px solid #2b6f8a;border-radius:10px;background:#0d1b24;color:#9fe6ff;font:inherit;font-weight:700;cursor:pointer;box-shadow:none}#jvBox .jvOn[hidden]{display:none}#jvBox .jvOn:hover{background:#12303f;color:#fff}#jvBox .jvOn i{width:10px;height:10px;border-radius:50%;background:#6fd8ff;box-shadow:0 0 8px #6fd8ff}}"
+ +"#jvBox .jvOn{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:10px 14px;border:1px solid #2b6f8a;border-radius:10px;background:#0d1b24;color:#9fe6ff;font:inherit;font-weight:700;cursor:pointer;box-shadow:none}#jvBox .jvOn[hidden]{display:none}#jvBox .jvOn:hover{background:#12303f;color:#fff}#jvBox .jvOn i{flex:none;width:10px;height:10px;border-radius:50%;background:#6fd8ff;box-shadow:0 0 8px #6fd8ff}}"
  +"@media (prefers-reduced-motion:reduce){#jvSwitch .tg,#jvSwitch .tg::after{transition:none}}";
 document.head.append(st);
 const box=document.createElement("div");box.className="jvBox";box.id="jvBox";
@@ -6383,47 +6383,92 @@ function paint(){const on=jvIsOn();sw.setAttribute("aria-checked",on);b.hidden=!
 sw.onclick=()=>{const on=!jvIsOn();try{localStorage.setItem(JVK,on?"1":"0")}catch(e){}
   jvA=jvB=null;jvLink=false;paint();if(on)go()}; // 켤 때는 처음부터 다시 맞춤
 box.append(sw,b);document.querySelector("nav.tabs").append(box);paint();
+// 「메리츠 계약정보 수집기」 버튼(윈도우 컴퓨터만, 자비스 스위치와 상관없이 보임): ttmeritz: 주소로 이 컴퓨터의 수집기(meritz_collect.ps1)를 켬.
+// 연결은 보장분석표_도구\메리츠_글모으기\메리츠_버튼연결_설치.reg 를 컴퓨터마다 한 번 실행해야 됨
+if(/Windows/.test(navigator.userAgent)){const z=document.createElement("button");z.type="button";z.className="jvOn";z.id="mzRun";z.title="이 컴퓨터의 메리츠 수집기 창을 켭니다";z.style.fontSize="13.5px";z.style.paddingInline="12px";z.innerHTML="<i></i><span>메리츠 계약정보 수집기</span>";
+  let zt=0;window.mzOpen=()=>{if(Date.now()-zt<4000)return;zt=Date.now(); // 두 번 눌러 창이 두 개 뜨는 것 막기
+    try{location.href="ttmeritz:go"}catch(e){}
+    say("메리츠 수집기를 켜는 중이에요. 여는 것을 묻는 창이 나오면 '열기'를 누르세요. 작은 수집기 창이 뜨면 메리츠 보장분석 화면에서 F8을 누르면 돼요. 아무 창도 안 뜨면 바탕화면 '보험금 청구서 작성기 › 보장분석표_도구 › 메리츠_글모으기' 폴더의 '메리츠_버튼연결_설치'를 한 번 더블클릭한 뒤 다시 눌러 주세요.","ok")};
+  z.onclick=mzOpen;box.append(z)}document.body.append($("msg")); /* 알림 글을 청구서 화면 밖으로 꺼내 모든 화면에서 보이게 */
 console.assert(jvKey({name:"김철수",rrn:"800202-2345678"})===window.JV_TEST_KEY||!window.JV_TEST_KEY,"자비스 열쇠");
 })();
 </script>
 <script>
-// ── 목록 검색: 메뉴·도구·계산기·상급종합병원·간호간병 병원·수술분류·팩스·고객을 한 칸에서 찾아 바로 열기 (Ctrl+K). 이 기기 안에서만 찾음
+// ── 목록 검색: 짧은 낱말 하나로 관련 기능·자료를 모두 모아 보여 주고 바로 열기 (Ctrl+K). 이 기기 안에서만 찾음
+// 새 기능을 넣으면: GR(묶음)에 자동으로 안 잡히는 것만 한 줄 추가. 다른 말로도 찾게 하려면 KW에 낱말 추가
 (()=>{
-const ov=$("qsOv"),Q=$("qsQ"),R=$("qsR"),LIM=6;let more=new Set(),back=null;
-const go=(k,id,v)=>()=>{navTool("sx:"+k);const e=$(id);if(e){e.value=v;SXR[k]()}};
-const strip=t=>t.replace(/\s+/g," ").trim();
+const ov=$("qsOv"),Q=$("qsQ"),R=$("qsR"),LIM=8;let more=new Set(),back=null,only="";
+const strip=t=>String(t||"").replace(/\s+/g," ").trim(),bare=t=>sxK(strip(t).replace(/[^\p{L}\p{N}]/gu,""));
+const later=(f,ms=80)=>setTimeout(()=>{try{f()}catch(e){}},ms),see=(e,b="center")=>e&&e.scrollIntoView({block:b});
+const sx=(k,id,v)=>()=>{navTool("sx:"+k);const e=id&&$(id);if(e){e.value=v;SXR[k]()}};
+// 제목에 왼쪽 낱말이 있으면 오른쪽 말로도 찾아짐
+const KW=[[/고객지도/,"지도 지역 동네 방문 동선 위치 주소"],[/상급종합/,"병원 대학병원 3차 지도 권역 큰병원"],[/간호간병/,"병원 간병 간병인 통합서비스"],[/실손/,"실비 의료비 병원비 세대"],[/종수술|수술분류/,"수술비 1종 5종 등급"],[/팩스/,"fax 번호 접수 보내기 청구"],
+ [/심평원/,"진료내역 병력 건강보험심사평가원 병원 기록"],[/고지|예외질환|심사/,"알릴의무 병력 간편심사 유병자 인수 심사"],[/보장분석/,"증권 분석 담보 가입내역 리모델링"],[/담보/,"보장 특약 증권"],[/견적|보험료 비교|비교표/,"비교 제안서 설계 보험료"],[/업계합산/,"가입한도 누적 한도"],
+ [/청구서|청구내역/,"보험금 접수 신청 서류 양식"],[/치과/,"치아 임플란트 청구서"],[/누수|배상/,"일배책 일상생활배상 책임 물"],[/보험나이|상령일/,"생일 만나이 생년월일 계산기"],[/연금|노후|은퇴/,"연금 노후 은퇴 생활비"],[/퇴직연금/,"irp db dc"],[/적금|저축|만기/,"예금 목돈 이자"],[/대출|상환|DSR/,"이자 주택담보 한도 dti"],
+ [/증여|상속/,"세금 절세"],[/달러|환율/,"외화 usd 환전"],[/상담|반론|대본|롤플레이/,"화법 멘트 스크립트 말하기 거절"],[/사업장/,"소상공인 화재 자영업"],[/디자인|화면 색|글꼴|꾸미기/,"디자인 테마 꾸미기 색 폰트 글씨"],[/백업/,"저장 복원 옮기기 휴대폰"],[/맞춤|비밀번호/,"동기화 연동 로그인"],[/문서|사진/,"이미지 pdf 변환 줄이기 합치기"],[/카드뉴스/,"이미지 홍보 sns"],[/자동차/,"차 교통사고 할증"],[/겹친 고객/,"중복 합치기 정리"]];
+// 팀 비밀번호로 여는 계산기 모음 안의 칸 (바탕화면 판은 CALCS에 이미 있음)
+const SUB=[["settle","🚗 자동차 합의금","자손·자상 청구 가능 금액"],["dental","🦷 치아보험 손익","낸 돈 vs 받을 돈"],["ltc","🛏️ 간병 · 치매 비용","필요한 간병비"],["kids","👶 어린이보험 시기","언제, 몇 세 만기로"],["whole","🕊️ 종신 해지 vs 유지","해지할까 유지할까"],["pension","🏦 연금 계산기","월 납입·수령 계산"],["santech","🌳 연금 현금흐름","종신·확정, 나이별 누적"],["mmove","💸 머니 무브","예·적금 → 연금·저축"],["npen","🧓 노후 생활비 부족분","얼마나 모자라나"],["loan","🏦 대출이자","월 상환액·총이자"],["prepay","↩️ 중도상환수수료","미리 갚을 때 수수료"],["dsr","📊 DTI · DSR","대출 한도 비율"],["gift","🎁 증여세","증여 공제·세금"],["inhins","🏛️ 상속세 보험 준비","상속세를 보험으로"]];
+const MONEY=[["salary","연봉 실수령액","세금 떼고 받는 월급"],["pension","내 연금","국민·퇴직·개인연금 합계"],["housing","내 집 마련 시점","모으는 데 걸리는 시간"],["goal","목표 달성 시간","목표 금액까지"],["retire","은퇴 나이","몇 살에 쉴 수 있나"],["isa","ISA vs 직접투자","세후 자산 비교"],["check","노후 준비 체크","준비 상태 점검"]];
+const money=h=>()=>{if(typeof calcPick==="function")calcPick("money");else{tab("calc");$("moneyBox").open=true}const f=document.querySelector("#v-calc .moneyF");f.src="calc/money.html#"+h;later(()=>see(f,"start"),120)};
+const calcs=()=>{const C=typeof CALCS!=="undefined"?CALCS:null,o=C?C.map(x=>({t:x[1],s:x[2],x:x[3],f:()=>calcPick(x[0])})):
+  [...$("v-calc").querySelectorAll("section h2")].map(h=>({t:strip(h.textContent),s:"계산기 화면",f:()=>{tab("calc");later(()=>see(h))}})).concat(SX_TILES.filter(t=>["med","conv"].includes(t[0])).map(t=>({t:t[1],s:t[2],f:sx(t[0])})),
+   SUB.map(([k,t,s])=>({t,s:s+" · 팀 비밀번호",f:()=>{try{sessionStorage.setItem("sba_calc_tab",k)}catch(e){}$("toolTitle").textContent=t;jfMount($("toolBody"),"sb/tool/calchub.html","");tab("tool")}})));
+  return o.concat(MONEY.map(([h,t,s])=>({t:"💰 "+t,s:s+" · 머니 계산기",f:money(h)}))).map(x=>({...x,x:(x.x||"")+" 계산기 계산"}))};
+// 화면 속 칸 제목을 그대로 모음 (칸이 늘어나면 저절로 잡힘)
+const heads=()=>[["form","청구서 작성"],["cover","보장분석"],["doc","문서·이미지"],["news","카드뉴스"],["set","설정"]].flatMap(([k,n])=>{const V=$("v-"+k);return[...V.querySelectorAll("h2,summary")].filter(h=>{for(let e=h;e&&e!==V;e=e.parentElement)if(e.hidden)return false;return strip(h.textContent)}).map(h=>({t:strip(h.textContent).replace(/\s*\((버전|눌러서).*$/,""),s:n+" 화면",f:()=>{tab(k);later(()=>{const d=h.closest("details");if(d)d.open=true;see(h)})}}))});
+const extra=()=>[
+ {t:"🗺️ 상급종합병원 지도 (사진)",s:"제6기 47곳을 14개 권역별로 한 장에",x:"권역",f:()=>{sx("tert","ttQ","")();const m=$("ttMap"),i=m.querySelector("img");i.loading="eager";for(const d of [400,900,1500])later(()=>see(m,"start"),d)}},
+ {t:"📍 내 위치 근처 고객",s:"고객지도에서 지금 있는 시·군·구 고객 보기",x:"지도 방문",f:()=>{tab("map");later(()=>$("mpMe").click())}},
+ {t:"🗺️ 주소 없는 고객",s:"고객지도에서 주소를 채울 고객 보기",x:"지도",f:()=>{tab("map");later(()=>{const b=[...document.querySelectorAll("#mpEx .chip")].find(b=>b.textContent.startsWith("주소 없는"));if(b&&b.getAttribute("aria-pressed")!=="true")b.click()})}},
+ {t:"🚩 방문 명단",s:"고객지도에서 담은 고객을 가까운 순으로 정렬",x:"지도 동선",f:()=>{tab("map");later(()=>{const c=$("mpRouteC");c.hidden?say("아직 담은 고객이 없어요. 지역을 누르고 '방문 담기'를 눌러 주세요.","ok"):see(c)})}},
+ ...(window.mzOpen?[{t:"📥 메리츠 계약정보 수집기",s:"이 컴퓨터에서 수집기 창 켜기",x:"F8 글모으기 보장분석 가입내역 계약 메리츠화재",f:()=>mzOpen()}]:[]),
+ {t:"➕ 새 고객 직접 넣기",s:"고객관리",x:"등록 추가",f:()=>{tab("cust");later(()=>$("custAdd").click())}},
+ {t:"🧹 겹친 고객 정리",s:"고객관리",f:()=>{tab("cust");later(()=>$("custFixBtn").click())}}];
+const menus=()=>[...document.querySelectorAll(".tabs .in [role=tab]")].filter(b=>b.id!=="t-tool").map(b=>{const k=b.dataset.nav||"",a=k.startsWith("sx:")?SX_TILES.find(t=>"sx:"+t[0]===k):k.startsWith("jf:")?JF_TOOLS.find(t=>"jf:"+t[0]+(t[1]?"#"+t[1]:"")===k):null;return{t:strip(b.textContent),s:a?a[2]&&a.length>3?a[3]:a[2]:"열기",f:()=>b.click()}})
+ .concat(typeof AUDIT!=="undefined"?AUDIT.map(a=>({t:a[2],s:a[3]+" · 보험 심사 자료",f:()=>{$("toolTitle").textContent=a[2];navTool("jf:@audit")}})):[]);
+const talks=()=>[["s","상담 스크립트","scriptList"],["r","반론 연습","rpList"]].flatMap(([k,n,id])=>(talk[k]||[]).map((x,i)=>({t:x[0],s:n+" · "+strip(x[1]).slice(0,60),x:x[1]+" 상담 대본",f:()=>{tab("talk");later(()=>see($(id).children[i]))}})));
 const GR=[
- ["메뉴·도구",()=>[...document.querySelectorAll(".tabs .in [role=tab]")].filter(b=>b.id!=="t-tool").map(b=>{const s=(b.dataset.nav||"").startsWith("sx:")&&SX_TILES.find(t=>"sx:"+t[0]===b.dataset.nav);return{t:strip(b.textContent),s:s?s[2]:"",f:()=>b.click()}})],
- ["계산기·설정",()=>[["calc","계산기"],["set","설정"]].flatMap(([k,n])=>[...$("v-"+k).querySelectorAll("h2,#moneyBox>summary")].map(h=>({t:strip(h.textContent),s:n,f:()=>{tab(k);const c=h.closest("details");if(c)c.open=true;setTimeout(()=>h.scrollIntoView({block:"center"}),60)}})))],
- ["상급종합병원 (제6기, 2027.1.1부터)",()=>SX.tert.map(h=>({t:h[0]+(h[7]?" (신규)":""),s:h[4]+" · "+h[1],x:"상급종합병원",f:go("tert","ttQ",h[0])}))],
- ["제6기에서 빠진 병원 (2026.12.31까지 상급종합병원)",()=>SX.tertOld.map(h=>({t:h[0],s:h[4]+" · "+h[1],x:"상급종합병원",f:()=>{go("tert","ttQ","")();$("ttOld").open=true;setTimeout(()=>$("ttOld").scrollIntoView({block:"center"}),400)}}))],
- ["보험사 팩스번호",()=>SX.fax.slice(0,2).flatMap(g=>g.slice(1)).map(r=>({t:r[0][0],s:r[1][0]+" · 고객센터 "+r[3][0],x:"팩스",f:go("fax","sxFaxQ",r[0][0])}))],
+ ["메뉴·도구",menus,1],["계산기",calcs,1],["바로 가기",extra,1],["화면 속 기능·설정",heads,1],
+ ["상담 대본·반론",talks,1],
+ ["상급종합병원 (제6기, 2027.1.1부터)",()=>SX.tert.map(h=>({t:h[0]+(h[7]?" (신규)":""),s:h[4]+" · "+h[1],x:"상급종합병원 대학병원 3차",f:sx("tert","ttQ",h[0])})),1],
+ ["제6기에서 빠진 병원 (2026.12.31까지 상급종합병원)",()=>SX.tertOld.map(h=>({t:h[0],s:h[4]+" · "+h[1],x:"상급종합병원 대학병원 3차",f:()=>{sx("tert","ttQ","")();$("ttOld").open=true;for(const d of [400,900,1500])later(()=>see($("ttOld")),d)}})),1],
  ["고객",()=>customers.map(c=>({t:c.name||"",s:[c.phone,c.addr].filter(Boolean).join(" · "),c:1,f:()=>window.openCustCard(c)}))],
- ["간호간병 병원",()=>SX.care.map(h=>({t:h[0],s:h[1]+" · "+h[3],x:"간호간병",f:go("care","crQ",h[0])}))],
- ["수술분류 (종수술)",()=>OPS.map(o=>({t:o.n,s:[o.a&&"1~3종 중 "+o.a+"종",o.b&&"1~5종 중 "+o.b+"종"].filter(Boolean).join(" · "),x:"수술",f:go("op","opQ",o.n)}))]];
+ ["보험사별 청구서 쓰기",()=>INSURERS.map(c=>({t:c.n,s:"이 보험사 청구서 쓰기"+(c.call?" · 고객센터 "+c.call:""),x:"청구서 양식 보험사 보험금",f:()=>newClaim(c.id)}))],
+ ["보험사 팩스번호",()=>SX.fax.slice(0,2).flatMap(g=>g.slice(1)).map(r=>({t:r[0][0],s:r[1][0]+" · 고객센터 "+r[3][0],x:"팩스 fax 보험사 청구 접수",f:sx("fax","sxFaxQ",r[0][0])}))],
+ ["간호간병 병원",()=>SX.care.map(h=>({t:h[0],s:h[1]+" · "+h[3],x:"간호간병 병원"+(h[1]==="상급종합"?" 상급종합병원":""),f:sx("care","crQ",h[0])}))],
+ ["수술분류 (종수술)",()=>OPS.map(o=>({t:o.n,s:[o.a&&"1~3종 중 "+o.a+"종",o.b&&"1~5종 중 "+o.b+"종"].filter(Boolean).join(" · "),x:"수술 종수술",f:sx("op","opQ",o.n)}))]];
+const QUICK=["계산기","지도","상급","청구","팩스","실손","연금","비교","심사","상담","병원","설정"];
 let data=null;
-function draw(){const w=Q.value.trim().split(/\s+/).filter(Boolean).map(sxK);R.innerHTML="";
-  if(!w.length){R.innerHTML='<p class="note">찾는 말을 적으면 메뉴, 상급종합병원, 간호간병 병원, 수술분류, 보험사 팩스번호, 고객을 한꺼번에 찾아요. 두 단어를 띄어 쓰면 둘 다 들어간 것만 나와요.</p>';}
-  let n=0;const cho=w.length===1&&/^[ㄱ-ㅎ]{2,}$/.test(w[0])&&window.choOf;
-  for(const[g,L]of data){if(!w.length&&g!=="메뉴·도구")continue;
-    const hit=L.filter(o=>w.every(q=>o.k.includes(q))||cho&&o.c&&choOf(o.t).includes(w[0]));if(!hit.length)continue;n+=hit.length;
-    hit.sort((a,b)=>w.length?(sxK(b.t).includes(w[0])-sxK(a.t).includes(w[0])):0);
-    const h=document.createElement("h3");h.textContent=g+" "+hit.length;R.append(h);
-    for(const o of !w.length||more.has(g)?hit.slice(0,200):hit.slice(0,LIM)){const b=document.createElement("button");b.type="button";b.className="qi";b.innerHTML="<b></b><small></small>";b.firstChild.textContent=o.t;b.lastChild.textContent=o.s||"";b.onclick=()=>{shut();o.f()};R.append(b)}
-    if(w.length&&!more.has(g)&&hit.length>LIM){const b=document.createElement("button");b.type="button";b.className="btn small qm";b.textContent=(hit.length-LIM)+"개 더 보기";b.onclick=()=>{more.add(g);draw()};R.append(b)}}
-  if(w.length&&!n)R.innerHTML='<p class="note">찾는 것이 없어요. 띄어쓰기나 다른 말로 바꿔 보세요.</p>'}
-function open(){data=GR.map(([g,f])=>[g,f().map(o=>({...o,k:sxK(o.t+" "+(o.s||"")+" "+(o.x||""))}))]);more=new Set();back=document.activeElement;ov.hidden=false;Q.value="";draw();Q.focus()}
+function draw(){const raw=Q.value.trim(),w=raw.split(/\s+/).filter(Boolean).map(sxK),cho=w.length===1&&/^[ㄱ-ㅎ]{2,}$/.test(w[0])&&window.choOf;R.innerHTML="";
+  const qk=document.createElement("div");qk.className="qc";
+  if(!w.length){R.innerHTML='<p class="note">낱말 하나만 적어도 관련된 것이 모두 나와요. 두 낱말을 띄어 쓰면 둘 다 맞는 것만, ㄱㅅㄱ처럼 초성으로도 찾아요.</p>';
+    for(const t of QUICK){const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=t;b.onclick=()=>{Q.value=t;only="";more=new Set();draw();Q.focus()};qk.append(b)}R.append(qk)}
+  const G=[];for(const[g,L,all]of data){if(!w.length&&g!=="메뉴·도구")continue;
+    const hit=L.filter(o=>w.every(q=>o.k.includes(q))||cho&&(all||o.c)&&choOf(o.b).includes(w[0]));if(!hit.length)continue;
+    if(w.length)hit.sort((a,b)=>b.b.includes(w[0])-a.b.includes(w[0]));G.push([g,hit,all])}
+  if(only&&!G.some(x=>x[0]===only))only="";
+  if(w.length&&G.length>1){const add=(k,t,n)=>{const b=document.createElement("button");b.type="button";b.className="chip"+(only===k?" on":"");b.setAttribute("aria-pressed",only===k);b.innerHTML=esc(t)+"<small>"+n+"</small>";b.onclick=()=>{only=k;draw();R.scrollTop=0};qk.append(b)};
+    add("","전체",G.reduce((a,x)=>a+x[1].length,0));for(const[g,h]of G)add(g,g.replace(/ \(.*$/,""),h.length);R.append(qk)}
+  for(const[g,hit,all]of G){if(only&&g!==only)continue;const h=document.createElement("h3");h.textContent=g+" "+hit.length;R.append(h);
+    const open=all||more.has(g)||only===g||!w.length,cap=open?300:LIM;
+    for(const o of hit.slice(0,cap)){const b=document.createElement("button");b.type="button";b.className="qi";b.innerHTML="<b></b><small></small>";b.firstChild.textContent=o.t;b.lastChild.textContent=o.s||"";b.onclick=()=>{shut();o.f()};R.append(b)}
+    if(hit.length>cap){const e=document.createElement(open?"p":"button");if(open){e.className="note";e.textContent="앞 300개만 보여요. 낱말을 하나 더 적으면 좁혀져요."}else{e.type="button";e.className="btn small qm";e.textContent=(hit.length-cap)+"개 더 보기";e.onclick=()=>{more.add(g);draw()}}R.append(e)}}
+  if(w.length&&!G.length)R.innerHTML='<p class="note">찾는 것이 없어요. 더 짧은 낱말로 바꿔 보세요.</p>'}
+function build(){const seen=new Set();return GR.map(([g,f,all],i)=>{let L=[];try{L=f()}catch(e){console.warn("목록 검색",g,e)}
+  L=L.map(o=>({...o,b:bare(o.t)}));if(i<4)L=L.filter(o=>o.b&&!seen.has(o.b)&&seen.add(o.b));
+  return[g,L.map(o=>{const kw=i<4?KW.filter(([re])=>re.test(o.t)).map(x=>x[1]).join(" "):"";return{...o,k:sxK([o.t,o.s,o.x,kw].filter(Boolean).join("|"))+"|"+o.b}}),all]})}
+function open(){back=document.activeElement;data=build();more=new Set();only="";ov.hidden=false;Q.value="";draw();Q.focus()}
 function shut(){if(ov.hidden)return;ov.hidden=true;data=null;R.innerHTML="";if(back&&back.focus)back.focus({preventScroll:true})}
 window.qsOpen=open;window.qsShut=shut;let t;
-Q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{if(!data)return;more=new Set();draw();R.scrollTop=0},100)};
+Q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{if(!data)return;more=new Set();only="";draw();R.scrollTop=0},100)};
 $("qsX").onclick=shut;ov.addEventListener("click",e=>{if(e.target===ov)shut()});
 ov.addEventListener("keydown",e=>{if(e.isComposing)return;if(e.key==="Escape"){e.stopPropagation();return shut()}
   const L=[...R.querySelectorAll(".qi")],i=L.indexOf(document.activeElement);
   if(e.key==="ArrowDown"){e.preventDefault();(L[i+1]||L[0])?.focus()}else if(e.key==="ArrowUp"){e.preventDefault();(i>0?L[i-1]:Q).focus()}
-  else if(e.key==="Enter"&&e.target===Q&&Q.value.trim()){e.preventDefault();clearTimeout(t);draw();R.querySelector(".qi")?.click()}
+  else if(e.key==="Enter"&&e.target===Q&&Q.value.trim()){e.preventDefault();clearTimeout(t);draw();const q=R.querySelectorAll(".qi");if(q.length===1)q[0].click();else q[0]?.focus()}
   else if(e.key==="Tab"){const F=[...ov.querySelectorAll("input,button")],a=F[0],z=F[F.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
 addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&(e.key==="k"||e.key==="K"||e.code==="KeyK")){e.preventDefault();ov.hidden?open():shut()}});
-const nb=document.createElement("button");nb.type="button";nb.id="navQs";nb.textContent="🔍 목록 검색";nb.title="메뉴·병원·수술·팩스·고객 찾기 (Ctrl+K)";nb.onclick=open;document.querySelector(".tabs .in").prepend(nb);
+const nb=document.createElement("button");nb.type="button";nb.id="navQs";nb.textContent="🔍 목록 검색";nb.title="낱말 하나로 기능·병원·고객 찾기 (Ctrl+K)";nb.onclick=open;document.querySelector(".tabs .in").prepend(nb);
 })();
 </script>
 </body></html>
