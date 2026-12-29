@@ -4612,20 +4612,33 @@ document.addEventListener("pointerdown",e=>{if(e.target.closest?.(".sig"))dirty=
   $("draftBox").hidden=false;if(!$("v-home").hidden)renderHome()})();
 // ── 공유로 받기: 카톡에서 '공유 → 탑텐' → sw.js가 ttShare 칸에 담아 둔 사진을 꺼내 새 청구서에 붙이고 임시저장. 고객은 나중에 골라도 됨
 let shareOn=null; // 공유로 만든 청구서 번호. 이것만 화면을 벗어날 때 저절로 임시저장(사진을 더 공유하러 카톡에 다녀와도 쓰던 내용이 남게)
-async function shareTake(){if(!window.caches||!await caches.has("ttShare"))return;const box=await caches.open("ttShare"),ks=await box.keys();if(!ks.length)return;
+// 이어 붙일지 묻는 창. confirm()은 화면을 통째로 세워서 폰 첫 그림에 멈춰 보일 수 있어 안 씀
+const shareAsk=d=>new Promise(r=>{const g=document.createElement("dialog");g.id="shareDlg";g.style.cssText="width:min(360px,90vw);border:0;border-radius:16px;padding:20px";
+  g.innerHTML=`<p style="margin:0 0 14px;font-size:16px;line-height:1.5"></p><div style="display:grid;gap:8px"><button type="button" class="btn primary">여기에 더하기</button><button type="button" class="btn">새 청구서로 만들기</button></div>`;
+  g.querySelector("p").textContent=`조금 전 만든 청구서(${d.v?.name||"이름 없음"}, 사진 ${(d.files||[]).length}장)에 더할까요?`;
+  let v=false;g.querySelector("button").onclick=()=>{v=true;g.close()};g.querySelectorAll("button")[1].onclick=()=>g.close();g.onclose=()=>{g.remove();r(v)};document.body.append(g);g.showModal()});
+async function shareTake(all){if(!window.caches||!await caches.has("ttShare"))return;const box=await caches.open("ttShare"),key=k=>k.url.split("/shared/")[1]||"",every=await box.keys();
+  const done=new Set(every.map(key).filter(k=>k.startsWith("done_")).map(k=>k.slice(5))),mine=every.filter(k=>all||done.has(key(k).replace("done_","").split("_")[0])),ks=mine.filter(k=>!key(k).startsWith("done_")); // 다 받은 묶음만 꺼냄
+  const wipe=()=>Promise.all(mine.map(k=>box.delete(k)));if(!ks.length){await wipe();return}
   const got=[];for(const k of ks){const r=await box.match(k),b=await r.blob();got.push(new File([b],decodeURIComponent(r.headers.get("X-Name")||"")||"카톡사진.jpg",{type:r.headers.get("Content-Type")}))}
   const d=await idb("readonly",s=>s.get(DRAFT)).catch(()=>null),old=store.get("shareDid",null);tab("form");
   // 방금 공유로 만든 청구서가 있으면 이어 붙일지 물음
-  if(d&&d.did&&d.did===old&&Date.now()-d.at<36e5&&hist.some(h=>h.grp==="draft"&&h.did===old)&&confirm(`조금 전 만든 청구서(${d.v?.name||"이름 없음"}, 사진 ${(d.files||[]).length}장)에 더할까요?\n[취소]를 누르면 새 청구서로 만들어요.`))draftLoad(d);else freshForm();
+  if(d&&d.did&&d.did===old&&Date.now()-d.at<36e5&&hist.some(h=>h.grp==="draft"&&h.did===old)&&await shareAsk(d))draftLoad(d);else freshForm();
   $("draftBox").hidden=true;const n0=files.length;await addFiles(got);const n=files.length-n0;
-  if(!n){say("받은 파일을 열지 못했어요. 카톡에서 사진을 저장한 뒤 [사진 고르기]로 넣어 주세요.","err");await Promise.all(ks.map(k=>box.delete(k)));return}
+  if(!n){say("받은 파일을 열지 못했어요. 카톡에서 사진을 저장한 뒤 [사진 고르기]로 넣어 주세요.","err");await wipe();return}
   await draftSave(true);if(dirty){say("사진은 붙였지만 임시저장을 못 했어요. 휴대폰 저장 공간을 확인해 주세요.","err");return} // 저장 못 했으면 받은 사진을 남겨 둠
-  shareOn=curDraft;store.set("shareDid",curDraft);await Promise.all(ks.map(k=>box.delete(k)));
+  shareOn=curDraft;store.set("shareDid",curDraft);await wipe();
   scrollTo(0,0);say(`사진 ${n}장을 받아 임시저장했어요. 보험사를 고르세요. 고객은 나중에 청구내역 › 임시저장에서 넣어도 돼요.`,"ok")}
+// 사진이 다 넘어올 때까지 화면은 열어 둔 채 기다림(최대 40초)
+async function shareWait(t){tab("form");say("카톡 사진을 받는 중이에요…","ok");const box=await caches.open("ttShare");
+  for(let i=0;i<133;i++){const r=await box.match("./shared/done_"+t);
+    if(r){const o=await r.json();if(!o.n){await box.delete("./shared/done_"+t);say("공유한 사진을 받지 못했어요. 사진을 저장한 뒤 갤러리에서 공유해 주세요."+(o.err?" ("+o.err+")":""),"err");return}return shareTake()}
+    await new Promise(r=>setTimeout(r,300))}
+  say("카톡이 사진을 넘겨주지 않아요. 사진을 저장한 뒤 갤러리에서 공유해 주세요. (40초 넘음)","err")}
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&dirty&&shareOn&&shareOn===curDraft&&hist.some(h=>h.grp==="draft"&&h.did===curDraft))draftSave(true)});
 if("serviceWorker"in navigator&&location.protocol==="https:"||location.hostname==="localhost")navigator.serviceWorker?.register("sw.js").catch(()=>{});
-addEventListener("load",()=>{const m=location.search.match(/[?&]share=(\d)/);if(m)history.replaceState(history.state,"",location.pathname+location.hash);
-  if(m&&m[1]==="0")say("공유한 사진을 받지 못했어요. 카톡에서 다시 공유해 주세요.","err");else shareTake()});
+addEventListener("load",()=>{const m=location.search.match(/[?&]share=(\d+)/);if(m)history.replaceState(history.state,"",location.pathname+location.hash);
+  if(m&&m[1].length>5)shareWait(m[1]);else if(m&&m[1]==="0")say("공유한 사진을 받지 못했어요. 카톡에서 다시 공유해 주세요.","err");else shareTake(!!m)}); // share=1은 예전 sw.js가 보낸 것
 </script>
 
 
