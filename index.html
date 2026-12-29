@@ -412,6 +412,8 @@ body.split #v-cover>section.card:has(#cvPaste),body.split #v-cover>div:has(>h1){
 </head><body>
 
 <title>탑텐 TOP 10</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="img/icon-192.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
@@ -2437,8 +2439,10 @@ async function packFile(f){const bm=await createImageBitmap(f),k=Math.min(1,2000
   return new File([b],(f.name||"서류").replace(/\.\w+$/,"")+".jpg",{type:"image/jpeg"})}
 const toUrl=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});
 const fromUrl=(u,n)=>{const[h,d]=u.split(","),bin=atob(d),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new File([a],n,{type:h.slice(5).split(";")[0]})};
-async function docPut(id,snap){const fl=[];for(const f of snap.files||[]){let p=packMemo.get(f);if(!p){try{p=await packFile(f)}catch{continue}packMemo.set(f,p);packMemo.set(p,p)}fl.push(p)}
-  const rec={...snap,files:fl,did:id};await idb("readwrite",s=>s.put(rec,"doc_"+id)).catch(()=>{});
+const docSeq={}; // 사진을 줄이는 사이 다시 저장하면 마지막 것만 남김
+async function docPut(id,snap){const my=docSeq[id]=(docSeq[id]||0)+1;await idb("readwrite",s=>s.put({...snap,did:id},"doc_"+id)).catch(()=>{}); // 줄이기 전 원본부터 보관(바로 열어도 사진이 다 있게)
+  const fl=[];for(const f of snap.files||[]){let p=packMemo.get(f);if(!p){try{p=await packFile(f)}catch{continue}packMemo.set(f,p);packMemo.set(p,p)}fl.push(p)}
+  if(docSeq[id]!==my)return;const rec={...snap,files:fl,did:id};await idb("readwrite",s=>s.put(rec,"doc_"+id)).catch(()=>{});
   const pend=new Set(store.get("docPend",[]));pend.add(id);store.set("docPend",[...pend]);await docUp(id,rec)}
 async function docUp(id,rec){const c=ghCfg();if(!c||!rec||ghBad)return;
   try{const body={...rec,files:await Promise.all(rec.files.map(toUrl)),names:rec.files.map(f=>f.name)},path="docs/"+id+".enc";
@@ -2451,7 +2455,7 @@ async function docGet(id){if(!id)return null;const r=await idb("readonly",s=>s.g
   try{const f=await ghRead(c,null,"docs/"+id+".enc");if(!f)return null;const o=await ghOpen(f.text,c.pw);
     o.files=(o.files||[]).map((u,i)=>fromUrl(u,(o.names||[])[i]||`서류${i+1}.jpg`));o.files.forEach(p=>packMemo.set(p,p));delete o.names;
     await idb("readwrite",s=>s.put(o,"doc_"+id)).catch(()=>{});return o}catch{return null}}
-async function docDel(id){if(!id)return;await idb("readwrite",s=>s.delete("doc_"+id)).catch(()=>{});store.set("docPend",store.get("docPend",[]).filter(x=>x!==id));const c=ghCfg();if(!c)return;
+async function docDel(id){if(!id)return;docSeq[id]=(docSeq[id]||0)+1;await idb("readwrite",s=>s.delete("doc_"+id)).catch(()=>{});store.set("docPend",store.get("docPend",[]).filter(x=>x!==id));const c=ghCfg();if(!c)return;
   try{const p="docs/"+id+".enc",g=await ghApi(c,p);if(!g.ok)return;const{sha}=await g.json();await ghApi(c,p,{method:"DELETE",body:JSON.stringify({message:"del",sha})})}catch{}}
 function docPurge(){const lim=Date.now()-DOC_DAYS*864e5,old=new Set(),keep=new Set();
   for(const h of hist)if(h.doc)(h.grp!=="draft"&&(h.docAt||h.at)<lim?old:keep).add(h.doc);
@@ -3271,7 +3275,7 @@ function renderHome(){const now=new Date(),ym=now.toISOString().slice(0,7),wait=
     b.onclick=()=>{if(k==="hist")$("histSearch").value="";if(k==="cust")$("custSearch").value="";tab(k)};$("homeStats").append(b)}
   $("homeWait").innerHTML=wait.length?"":`<p class="note">임시저장한 청구서가 없어요.</p>`;
   for(const h of wait.slice(0,8)){const r=document.createElement("div");r.innerHTML=`<button type="button"><b></b> · <span></span></button><small></small>`;
-    r.querySelector("b").textContent=h.name;r.querySelector("span").textContent=h.items.map(x=>x.insurer).join(", ");r.querySelector("small").textContent=new Date(h.at).toLocaleDateString("ko-KR");
+    r.querySelector("b").textContent=h.name||"이름 없음";r.querySelector("span").textContent=h.items.map(x=>x.insurer).join(", ");r.querySelector("small").textContent=new Date(h.at).toLocaleDateString("ko-KR");
     r.querySelector("button").onclick=()=>{$("histSearch").value=h.name;tab("hist")};$("homeWait").append(r)}
   renderHomeCust();
   // 즐겨찾는 보험사: 보험사 탭에서 ★ 누른 곳만 (로고만 깔끔하게, 누르면 상세보기)
@@ -4572,7 +4576,7 @@ function draftSnap(){const v={},ck={},rd={};
   const sig={};for(const[k,p]of Object.entries(pads))if(p.signed)sig[k]=p.pending||p.cv.toDataURL();
   return{at:Date.now(),ins:+$("insurer").value,extra,v,ck,rd,sig,files:[...files]}}
 function draftHist(){const nm=$("name").value.trim();hist=hist.filter(x=>!(x.grp==="draft"&&(!x.did||x.did===curDraft)));
-  if(nm){targets().forEach((c,i)=>{if(c)hist.unshift({id:"draft_"+curDraft+"_"+i,grp:"draft",did:curDraft,doc:curDraft,docAt:Date.now(),nf:files.length,st:"draft",sent:false,name:nm,insurer:c.n,insurerId:c.id,kind:radio("kind")||"",date:$("date").value||"",pages:"",fax:"",at:Date.now()})})}
+  if(nm||files.length){targets().forEach((c,i)=>{if(c)hist.unshift({id:"draft_"+curDraft+"_"+i,grp:"draft",did:curDraft,doc:curDraft,docAt:Date.now(),nf:files.length,st:"draft",sent:false,name:nm,insurer:c.n,insurerId:c.id,kind:radio("kind")||"",date:$("date").value||"",pages:"",fax:"",at:Date.now()})})}
   store.set("claimHistory",hist)}
 async function draftSave(quiet){
   if(!curDraft)curDraft=newId();
@@ -4605,6 +4609,22 @@ document.addEventListener("pointerdown",e=>{if(e.target.closest?.(".sig"))dirty=
   const c=INSURERS.find(c=>c.id===d.ins);
   $("draftText").textContent=`임시저장한 청구서가 있어요: ${d.v?.name||"이름 없음"} · ${c?c.n:""} · ${new Date(d.at).toLocaleString("ko-KR",{month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"})}`;
   $("draftBox").hidden=false;if(!$("v-home").hidden)renderHome()})();
+// ── 공유로 받기: 카톡에서 '공유 → 탑텐' → sw.js가 ttShare 칸에 담아 둔 사진을 꺼내 새 청구서에 붙이고 임시저장. 고객은 나중에 골라도 됨
+let shareOn=null; // 공유로 만든 청구서 번호. 이것만 화면을 벗어날 때 저절로 임시저장(사진을 더 공유하러 카톡에 다녀와도 쓰던 내용이 남게)
+async function shareTake(){if(!window.caches||!await caches.has("ttShare"))return;const box=await caches.open("ttShare"),ks=await box.keys();if(!ks.length)return;
+  const got=[];for(const k of ks){const r=await box.match(k),b=await r.blob();got.push(new File([b],decodeURIComponent(r.headers.get("X-Name")||"")||"카톡사진.jpg",{type:r.headers.get("Content-Type")}))}
+  const d=await idb("readonly",s=>s.get(DRAFT)).catch(()=>null),old=store.get("shareDid",null);tab("form");
+  // 방금 공유로 만든 청구서가 있으면 이어 붙일지 물음
+  if(d&&d.did&&d.did===old&&Date.now()-d.at<36e5&&hist.some(h=>h.grp==="draft"&&h.did===old)&&confirm(`조금 전 만든 청구서(${d.v?.name||"이름 없음"}, 사진 ${(d.files||[]).length}장)에 더할까요?\n[취소]를 누르면 새 청구서로 만들어요.`))draftLoad(d);else freshForm();
+  $("draftBox").hidden=true;const n0=files.length;await addFiles(got);const n=files.length-n0;
+  if(!n){say("받은 파일을 열지 못했어요. 카톡에서 사진을 저장한 뒤 [사진 고르기]로 넣어 주세요.","err");await Promise.all(ks.map(k=>box.delete(k)));return}
+  await draftSave(true);if(dirty){say("사진은 붙였지만 임시저장을 못 했어요. 휴대폰 저장 공간을 확인해 주세요.","err");return} // 저장 못 했으면 받은 사진을 남겨 둠
+  shareOn=curDraft;store.set("shareDid",curDraft);await Promise.all(ks.map(k=>box.delete(k)));
+  scrollTo(0,0);say(`사진 ${n}장을 받아 임시저장했어요. 보험사를 고르세요. 고객은 나중에 청구내역 › 임시저장에서 넣어도 돼요.`,"ok")}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&dirty&&shareOn&&shareOn===curDraft&&hist.some(h=>h.grp==="draft"&&h.did===curDraft))draftSave(true)});
+if("serviceWorker"in navigator&&location.protocol==="https:"||location.hostname==="localhost")navigator.serviceWorker?.register("sw.js").catch(()=>{});
+addEventListener("load",()=>{const m=location.search.match(/[?&]share=(\d)/);if(m)history.replaceState(history.state,"",location.pathname+location.hash);
+  if(m&&m[1]==="0")say("공유한 사진을 받지 못했어요. 카톡에서 다시 공유해 주세요.","err");else shareTake()});
 </script>
 
 
