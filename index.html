@@ -583,7 +583,7 @@ body:has(#v-home:not([hidden]))::after{content:"";position:fixed;inset:0;z-index
 .cmemo .pol{display:grid;gap:4px;margin-bottom:8px}.cmemo .pi{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:5px 8px;border-radius:8px;background:rgba(127,127,127,.07)}
 .cmemo .pi b{font-weight:600}.cmemo .pi small{color:var(--muted,#6b7280)}.cmemo .pi.off{opacity:.5}.cmemo .pi.off b{text-decoration:line-through}
 .crow .kk{font-size:11px;font-weight:600;padding:1px 6px;border-radius:9px;vertical-align:1px}.kk.hi{background:rgba(34,197,94,.18);color:#22a559}.kk.mid{background:rgba(234,179,8,.2);color:#b88a00}.kk.lo{background:rgba(127,127,127,.15);color:var(--muted,#6b7280)}
-.cmemo .ccard{display:flex;gap:10px;align-items:flex-start;margin:4px 0 8px;padding:8px 10px;border-radius:8px;background:rgba(127,127,127,.07)}.cmemo .cbtns{display:flex;gap:6px;flex:none}.cmemo .ccard.editing{flex-direction:column;align-items:stretch}
+.cmemo .ccard{display:flex;gap:10px;align-items:flex-start;margin:4px 0 8px;padding:8px 10px;border-radius:8px;background:rgba(127,127,127,.07)}.cmemo .cbtns{display:flex;flex-wrap:wrap;gap:6px;flex:0 1 auto;justify-content:flex-end}.cmemo .ccard.editing{flex-direction:column;align-items:stretch}
 .cedit{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.cedit label{display:grid;gap:3px;font-size:12px;color:var(--muted)}.cedit input{font:inherit;font-size:14px;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .crow .age{font-weight:400;color:var(--muted,#6b7280)}.crow .sang{display:block;font-size:12px;color:var(--muted,#6b7280)}.crow .sang.soon{color:#c2410c;font-weight:600}
 .cmemo .sangln{order:3;flex-basis:100%;margin-top:-4px;font-size:13px;color:var(--muted,#6b7280)}.cmemo .sangln.soon{color:#c2410c;font-weight:600}.cmemo .ccard:not(.editing){flex-wrap:wrap}
@@ -1383,7 +1383,7 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
 @media(max-width:820px){#v-map .mpGrid{grid-template-columns:minmax(0,1fr)}#mpSvg{height:min(62vh,480px)}#mpList{max-height:none}#mpRouteC{order:-1}#mpRouteC #mpRoute{max-height:40vh;overflow:auto}}
 </style>
 <div class="wrap wide" id="v-map" hidden>
-  <div><h1>고객지도</h1><p class="lead">고객관리에 저장된 주소를 시·군·구별로 모아 봐요. 주소는 이 기기 밖으로 나가지 않아요.</p></div>
+  <div><h1>고객지도</h1><p class="lead">고객관리에 저장된 주소를 시·군·구별로 모아 봐요. 주소는 「길찾기」를 누른 고객 것만, 고른 지도 앱으로 넘어가요. 이름·전화는 넘기지 않아요.</p></div>
   <div class="mpTop"><input type="search" id="mpQ" placeholder="고객 이름이나 동네 찾기 (예: ㄱㅊㅅ, 수원시, 고잔동)" aria-label="고객 이름이나 동네 찾기"><button type="button" class="btn small" id="mpMe">📍 내 위치</button></div>
   <div class="mpC" id="mpFil"></div>
   <div class="mpTop"><span id="mpSum" role="status"></span><span class="mpC" id="mpEx"></span></div>
@@ -1394,10 +1394,24 @@ try{applyDeco(JSON.parse(localStorage.getItem("uiDeco")))}catch{}</script>
         <label id="mpNear" hidden>가까운 지역까지<select id="mpNearS"><option value="0">이 지역만</option><option value="10">10km 안</option><option value="20">20km 안</option><option value="40">40km 안</option></select></label>
         <div class="mpC" id="mpRg"></div><div id="mpList"></div></section>
       <section class="card" id="mpRouteC" hidden><h2 style="margin:0">방문 명단 <small class="note" id="mpRouteN"></small></h2><ol id="mpRoute"></ol>
-        <div class="mpC"><button type="button" class="btn small" id="mpSort">가까운 순 정렬</button><button type="button" class="btn small" id="mpCopy">명단 복사</button><button type="button" class="btn small" id="mpClr">모두 빼기</button></div></section>
+        <div class="mpC"><button type="button" class="btn small" id="mpSort">가까운 순 정렬</button><button type="button" class="btn small" id="mpCopy">명단 복사</button><button type="button" class="btn small" id="mpClr">모두 빼기</button></div><button type="button" class="nvChg" hidden></button></section>
     </div>
   </div>
 </div>
+
+<!-- ───────── 길찾기 ───────── -->
+<style>
+#nvOv{position:fixed;inset:0;z-index:8990;background:rgba(10,16,30,.5);display:flex;justify-content:center;align-items:flex-end;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))}#nvOv[hidden]{display:none}@media(min-width:700px){#nvOv{align-items:center}}
+#nvOv .nvB{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(440px,100%);max-height:90vh;overflow:auto;padding:16px;display:grid;gap:10px}
+#nvOv h2{margin:0;font-size:18px}#nvOv p{margin:0;overflow-wrap:anywhere}#nvW{color:var(--muted);font-size:14px}#nvW[hidden]{display:none}
+.nvAd{font:inherit;color:var(--accent);background:none;border:0;padding:4px 0;margin:0;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.nvChg{font:inherit;font-size:13px;color:var(--muted);background:none;border:0;padding:8px 0;text-align:left;text-decoration:underline;cursor:pointer}.nvChg[hidden]{display:none}
+#nvA{display:grid;gap:8px}#nvA .btn{min-height:52px;font-size:17px;width:100%}#nvA small{font-weight:400;font-size:13px;margin-left:6px}#nvOv .nvF{display:grid;grid-template-columns:1fr 1fr;gap:8px}#nvOv .nvF .btn{min-height:44px}
+#v-map .nv{flex:none}@media(max-width:480px){#v-map .mpR{flex-wrap:wrap}#v-map .mpR .go{flex:1 0 100%}#v-map .mpR .btn{flex:1;min-height:42px}}
+@media(max-width:620px){.cmemo .ccard:not(.editing){flex-wrap:wrap}.cmemo .ccard:not(.editing) pre{flex:1 0 100%;min-width:0}.cmemo .cbtns{flex:1 0 100%;order:-1;justify-content:flex-start}.cmemo .cbtns .btn{min-height:42px;flex:1}}
+#mpRoute li .btn.nv{display:block;width:calc(100% - 4px);min-height:42px;margin:4px 0 2px}
+</style>
+<div id="nvOv" role="dialog" aria-modal="true" aria-labelledby="nvT" hidden><div class="nvB"><h2 id="nvT"></h2><p id="nvD"></p><p id="nvW" hidden></p><div id="nvA"></div><div class="nvF"><button type="button" class="btn small" id="nvC">주소 복사</button><button type="button" class="btn small" id="nvX">닫기</button></div></div></div>
 
 <!-- ───────── 목록 검색 ───────── -->
 <style>
@@ -2790,17 +2804,20 @@ function renderCust(){if(window.mapDraw)mapDraw();const q=$("custSearch").value.
     if(c.note){const w=document.createElement("div");w.className="cnotew";w.innerHTML='<button type="button" class="cnoteb" aria-expanded="false">📝 메모 보기</button><div class="cnoteln" hidden></div>';
       const nb=w.firstChild,n=w.lastChild;n.textContent=c.note;nb.onclick=()=>{n.hidden=!n.hidden;nb.setAttribute("aria-expanded",!n.hidden);nb.textContent=n.hidden?"📝 메모 보기":"📝 메모 접기"};box.append(w)}
     if(custOpen.has(c)){const m=document.createElement("div");m.className="cmemo";
-      const ps=c.pol||[];m.innerHTML=`<div class="ccard"><pre></pre><span class="cbtns"><button class="btn small cp" type="button">복사</button><button class="btn small ed" type="button">수정</button></span></div><div class="pol"></div><p class="note cinfo"></p><textarea rows="2" placeholder="상담 메모 (가입 보험, 다음 연락할 일 등)" aria-label="상담 메모"></textarea>`;
+      const ps=c.pol||[];m.innerHTML=`<div class="ccard"><pre></pre><span class="cbtns"><button class="btn small cp" type="button">복사</button><button class="btn small ed" type="button">수정</button><button class="btn small nv" type="button">🚗 길찾기</button></span></div><div class="pol"></div><p class="note cinfo"></p><textarea rows="2" placeholder="상담 메모 (가입 보험, 다음 연락할 일 등)" aria-label="상담 메모"></textarea>`;
       m.querySelector(".cinfo").textContent=[c.kakao?`카톡 저장 이름 "${c.kakao.nm}" · 맞을 확률 ${c.kakao.p}% (${c.kakao.why})`:"카톡 친구에서 못 찾음",c.rrn?"":c.birth?"생년 "+c.birth:"",c.oName&&c.oName!==c.name?"계약자 "+c.oName:"",c.job?"직업 "+c.job:""].filter(Boolean).join(" · ");
       // 비서님께 보내는 모양 그대로 (빈 칸은 빈 채로)
       const info=[["이름",c.name],["전화번호",c.phone],["주민번호",c.rrn||(c.birth?"생년 "+c.birth:"")],["주소",c.addr],["키",c.ht],["몸무게",c.wt]].map(([k,v])=>k+" : "+(v||"")).join("\n");
       m.querySelector(".ccard pre").textContent=info;
+      // 주소를 누르면 바로 지도 앱으로 (길찾기)
+      if((c.addr||"").trim()){const pre=m.querySelector(".ccard pre"),i=info.indexOf("\n주소 : ")+6,b=document.createElement("button");b.type="button";b.className="nvAd";b.textContent=c.addr;b.title="누르면 지도 앱이 열려요";b.onclick=()=>naviOpen(c);
+        pre.textContent=info.slice(0,i);pre.append(b,info.slice(i+c.addr.length));pre.after(naviChg())}
       {const a=manAge(c),sg=sangOf(c);if(a!==null){const d=document.createElement("div");d.className="sangln";d.textContent="만 "+a+"세"+(sg?" · 상령일 "+ymd(sg.d)+(sg.left?" (D-"+sg.left+")":" (오늘)"):"");if(sg&&sg.left<=30)d.classList.add("soon");m.querySelector(".ccard pre").after(d)}}
       {const fm=famOf(c);if(fm.length){const d=document.createElement("div");d.className="famln";d.textContent="가족 ";
         for(const f of fm){const b=document.createElement("button");b.type="button";b.textContent=f.c.name+(f.rel?" ("+f.rel+")":"");b.title=f.c.name+" 고객 보기";b.onclick=()=>{$("custSearch").value=f.c.name;custOpen.add(f.c);renderCust.lim=60;renderCust()};d.append(b)}
         m.querySelector(".ccard").append(d)}}
       const cp=m.querySelector(".cp");cp.onclick=()=>navigator.clipboard.writeText(info).then(()=>{cp.textContent="복사됨"},()=>say("복사가 안 됐어요. 글자를 길게 눌러 복사해 주세요.","warn"));
-      m.querySelector(".ed").onclick=()=>editCust(c,m.querySelector(".ccard"));
+      m.querySelector(".ed").onclick=()=>editCust(c,m.querySelector(".ccard"));{const n=m.querySelector(".nv");if((c.addr||"").trim())n.onclick=()=>naviOpen(c);else n.remove()}
       // 저장해 둔 심평원 진료내역 분석(전체)이 있으면 날짜와 함께 바로 열기
       {const hb=document.createElement("button");hb.type="button";hb.className="btn small";hb.style.marginTop="6px";hb.textContent="🩺 심평원 정보 보기";hb.disabled=true;hb.title="저장한 심평원 분석이 없어요";
         m.querySelector(".ccard").append(hb);
@@ -5477,15 +5494,16 @@ function drawList(){
   const inR=new Set(route);let last=null;
   for(const h of L.slice(0,M.lim)){const c=h.c,k=keyC(c);
     if(o&&M.near&&h.r.u!==last){last=h.r.u;const d=document.createElement("p");d.className="mpG";d.textContent=h.r.u.n+(h.r.u===o?"":" · 중심끼리 약 "+Math.max(1,Math.round(h.km))+"km");box.append(d)}
-    const d=document.createElement("div");d.className="mpR";d.innerHTML=`<button type="button" class="go">${sexB(c)}<span class="t"><b></b><small></small></span></button><button type="button" class="btn small rt" aria-pressed="${inR.has(k)}">${inR.has(k)?"담음 ✓":"방문 담기"}</button>`;
+    const d=document.createElement("div");d.className="mpR";d.innerHTML=`<button type="button" class="go">${sexB(c)}<span class="t"><b></b><small></small></span></button><button type="button" class="btn small rt" aria-pressed="${inR.has(k)}">${inR.has(k)?"담음 ✓":"방문 담기"}</button>${(c.addr||"").trim()?'<button type="button" class="btn small nv">🚗 길찾기</button>':""}`;
     d.querySelector("b").textContent=c.name||"이름 없음";d.querySelector("small").textContent=[manAge(c)!==null?"만 "+manAge(c)+"세":"",(c.addr||"").trim()||"주소 없음"].filter(Boolean).join(" · ");
     d.querySelector(".go").title=(c.name||"")+" 고객 정보 열기";d.querySelector(".go").onclick=()=>openC(c);
+    {const n=d.querySelector(".nv");if(n)n.onclick=()=>naviOpen(c)}
     d.querySelector(".rt").onclick=()=>{route=inR.has(k)?route.filter(x=>x!==k):[...route,k];saveR();drawList();drawRoute()};box.append(d)}
   if(L.length>M.lim){const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=`더 보기 (${L.length-M.lim}명 더 있음)`;b.onclick=()=>{M.lim+=200;drawList()};box.append(b)}}
 function drawRoute(){
   const by=new Map(customers.map(c=>[keyC(c),c])),R=route.map(k=>by.get(k)).filter(Boolean),box=$("mpRoute");$("mpRouteC").hidden=!R.length;if(!R.length)return;
   $("mpRouteN").textContent=R.length+"명";box.innerHTML="";
-  R.forEach((c,i)=>{const d=document.createElement("li");d.innerHTML=`<button type="button" class="go"><b></b><small></small></button><button type="button" class="btn small" data-m="-1" aria-label="위로"${i?"":" disabled"}>↑</button><button type="button" class="btn small" data-m="1" aria-label="아래로"${i<R.length-1?"":" disabled"}>↓</button><button type="button" class="btn small" data-m="0" aria-label="빼기">✕</button>`;
+  R.forEach((c,i)=>{const d=document.createElement("li");d.innerHTML=`<button type="button" class="go"><b></b><small></small></button><button type="button" class="btn small" data-m="-1" aria-label="위로"${i?"":" disabled"}>↑</button><button type="button" class="btn small" data-m="1" aria-label="아래로"${i<R.length-1?"":" disabled"}>↓</button><button type="button" class="btn small" data-m="0" aria-label="빼기">✕</button>${(c.addr||"").trim()?'<button type="button" class="btn small nv">🚗 길찾기</button>':""}`;{const n=d.querySelector(".nv");if(n)n.onclick=()=>naviOpen(c)}
     d.querySelector("b").textContent=c.name;d.querySelector("small").textContent=(c.addr||"").trim()||"주소 없음";d.querySelector(".go").onclick=()=>openC(c);
     d.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const K=R.map(keyC),m=+b.dataset.m;if(m)[K[i],K[i+m]]=[K[i+m],K[i]];else K.splice(i,1);route=K;saveR();drawList();drawRoute()});box.append(d)});
   $("mpSort").onclick=()=>{ // 첫 고객부터 가장 가까운 시·군·구 순. 지역을 모르는 고객은 맨 뒤
@@ -6389,6 +6407,7 @@ function showBtn(){btn.hidden=key(state())===key({t:"home"})}
 function sync(){if(N.busy)return;const s=state(),k=key(s);showBtn();if(k===N.cur)return;N.cur=k;history.pushState({nav:s},"")}
 // 떠 있는 창(사진 크게 보기·슬라이드·크게 보기·목차·자료 보기)은 뒤로가기로 먼저 닫음
 function closeTop(){
+  if(!$("nvOv").hidden){naviShut();return true}
   if(!$("qsOv").hidden){qsShut();return true}
   const lb=[...document.querySelectorAll(".ckLb")].find(e=>!e.hidden);if(lb){lb.hidden=true;document.body.style.overflow="";return true}
   if(!$("slOv").hidden&&typeof slClose==="function"){slClose();return true}
@@ -6421,6 +6440,57 @@ document.addEventListener("click",()=>setTimeout(sync,80));
 document.addEventListener("change",()=>setTimeout(sync,80));
 // 시작: 맨 아래 칸(root) 하나 깔고 지금 화면을 기록
 history.replaceState({root:1},"");N.cur=key(state());history.pushState({nav:state()},"");showBtn();
+})();
+</script>
+<script>
+// ── 길찾기: 고객 주소를 티맵·네이버지도·카카오맵에 검색어로 넘김 (2026-12-30)
+// 넘기는 것은 주소(번지까지)뿐. 이름·전화·동호수는 안 넘김. 좌표가 없어 앱에서 「도착」을 한 번 눌러야 함. 최근 쓴 앱은 naviApp(이 기기만)
+(()=>{
+// 돌려주는 값: {a:지도에 넣을 주소, ok:번지까지 있는지}
+function naviAddr(t){
+  let a=(t||"").replace(/\s+/g," ").trim();
+  const h=a.search(/[●•*○]/);if(h>=0)a=a.slice(0,h).replace(/[\d-]+$/,""); // 가려진 번지는 틀린 번지가 되므로 버림
+  a=a.replace(/^[\s(\[]*\d{5}[\s)\]]*/,"").replace(/^대한민국\s*/,"").replace(/[(\[][^)\]]*[)\]]?/g," ").replace(/\s*,\s*/g," ").replace(/\s+/g," ").trim();
+  const E="(?!\\d|-\\d|\\s*(?:번?길|동|호|층|가(?![가-힣])))",
+    m=a.match(new RegExp("^.*?[가-힣\\d](?:로|길)\\s?(?:지하\\s?)?\\d+(?:-\\d+)?"+E))||a.match(new RegExp("^.*?[가-힣\\d](?:동|읍|면|리|가)\\s?(?:산\\s?)?\\d+(?:-\\d+)?"+E));
+  return m?{a:m[0],ok:true}:{a,ok:false}}
+{const T=(t,e,ok=true)=>{const r=naviAddr(t);console.assert(r.a===e&&r.ok===ok,"길찾기 주소 다듬기",t,r,e)};
+T("(12345) 경기도 화성시 동탄대로10길 5-3, 101동 202호 (반송동)","경기도 화성시 동탄대로10길 5-3");T("서울특별시 동대문구 한천로28길9","서울특별시 동대문구 한천로28길9");T("서울동대문구 장안동393-6 금성연립 201호","서울동대문구 장안동393-6");
+T("경북 포항시 북구 새천년대로 1073 3층","경북 포항시 북구 새천년대로 1073");T("인천 남동구 예술로152번길 9 1201호","인천 남동구 예술로152번길 9");T("서울 종로구 종로1가 24","서울 종로구 종로1가 24");T("전남 순천시 해룡면 상삼리 산 12-1","전남 순천시 해룡면 상삼리 산 12-1");
+T("서울 강남구 테헤란로 12●","서울 강남구 테헤란로",false);T("서울 노원구 상계주공아파트 101동 202호","서울 노원구 상계주공아파트 101동 202호",false);T("경기 수원시","경기 수원시",false);T("","",false)}
+const UA=navigator.userAgent,AND=/Android/i.test(UA),IOS=/iPhone|iPad|iPod/.test(UA)||/Macintosh/.test(UA)&&navigator.maxTouchPoints>1;
+const APPS=[
+ {k:"tmap",n:"티맵",sc:"tmap",q:a=>"search?name="+a,pk:"com.skt.tmap.ku"},
+ {k:"naver",n:"네이버지도",sc:"nmap",q:a=>"search?query="+a+"&appname="+encodeURIComponent(location.origin),pk:"com.nhn.android.nmap",w:a=>"https://map.naver.com/p/search/"+a},
+ {k:"kakao",n:"카카오맵",sc:"kakaomap",q:a=>"search?q="+a,pk:"net.daum.android.map",w:a=>"https://map.kakao.com/link/search/"+a}];
+// 안드로이드: 앱이 없으면 설치 화면으로 감 / 아이폰: 앱 주소 / 컴퓨터: 웹 지도 새 창
+function naviUrl(p,addr,os){const a=encodeURIComponent(addr);
+  if(os==="and")return`intent://${p.q(a)}#Intent;scheme=${p.sc};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=${p.pk};end`;
+  return os==="ios"?p.sc+"://"+p.q(a):p.w?p.w(a):""}
+const OS=AND?"and":IOS?"ios":"pc",ov=$("nvOv");let back=null;
+const shut=()=>{ov.hidden=true;if(back&&back.isConnected)back.focus();back=null};
+const avail=()=>APPS.filter(p=>OS!=="pc"||p.w),mine=()=>avail().find(p=>p.k===store.get("naviApp",""));
+// 「지도 앱: ○○ · 바꾸기」 글자. 앱을 한 번 고른 뒤에만 보임
+const chgSet=()=>document.querySelectorAll(".nvChg").forEach(b=>{const p=mine();b.hidden=!p;b.textContent=p?"지도 앱: "+p.n+" · 바꾸기":"";b.onclick=()=>open(null)});
+function chg(){const b=document.createElement("button");b.type="button";b.className="nvChg";b.hidden=true;setTimeout(chgSet);return b}
+function launch(p,addr){const u=naviUrl(p,addr,OS);
+  if(OS==="pc")return void window.open(u,"_blank","noopener");
+  location.href=u;if(OS==="ios")setTimeout(()=>{if(!document.hidden)say(p.n+" 앱이 안 열리면 설치되어 있는지 확인해 주세요.","warn")},2500)}
+// 처음 한 번만 앱을 고르고, 다음부터는 누르면 바로 열림. 번지가 없는 주소는 창을 띄워 알려 줌. c가 없으면 앱만 바꾸기
+function open(c){const r=c?naviAddr(c.addr):null;if(r&&!r.a)return say("저장된 주소가 없어요.","warn");
+  const my=mine();if(r&&r.ok&&my)return launch(my,r.a);
+  back=document.activeElement;$("nvT").textContent=c?(c.name||"고객")+" 고객께 가는 길":"길찾기에 쓸 지도 앱";$("nvD").textContent=r?r.a:"고른 앱이 다음부터 바로 열려요.";
+  const w=$("nvW");w.hidden=!r;w.textContent=!r?"":r.ok?"한 번 고르면 다음부터는 주소만 눌러도 이 앱이 바로 열려요.":"번지까지 적혀 있지 않아 정확한 위치가 안 나올 수 있어요. 고객 정보의 주소를 확인해 주세요.";
+  const box=$("nvA");box.innerHTML="";
+  avail().sort((x,y)=>(y===my)-(x===my)).forEach((p,i)=>{const b=document.createElement("button");b.type="button";b.className="btn"+(i?"":" primary");b.dataset.app=p.k;b.textContent=p.n+(OS==="pc"?" (웹)":"");
+    if(p===my){const s=document.createElement("small");s.textContent="지금 쓰는 앱";b.append(s)}
+    b.onclick=()=>{store.set("naviApp",p.k);chgSet();shut();if(r)launch(p,r.a);else say("길찾기를 "+p.n+"(으)로 바꿨어요.","ok")};box.append(b)});
+  $("nvC").hidden=!r;$("nvC").onclick=()=>navigator.clipboard.writeText(r.a).then(()=>say("주소를 복사했어요.","ok"),()=>say("복사가 안 됐어요. 주소를 길게 눌러 복사해 주세요.","warn"));
+  ov.hidden=false;box.firstChild.focus()}
+$("nvX").onclick=shut;ov.onclick=e=>{if(e.target===ov)shut()};
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!ov.hidden)shut()});
+chgSet();
+Object.assign(window,{naviOpen:open,naviChg:chg,naviShut:shut,naviAddr,naviUrl:(k,a,os)=>naviUrl(APPS.find(p=>p.k===k),a,os)});
 })();
 </script>
 <!-- 자비스 고객 검색 연결 -->
@@ -6489,7 +6559,7 @@ const strip=t=>String(t||"").replace(/\s+/g," ").trim(),bare=t=>sxK(strip(t).rep
 const later=(f,ms=80)=>setTimeout(()=>{try{f()}catch(e){}},ms),see=(e,b="center")=>e&&e.scrollIntoView({block:b});
 const sx=(k,id,v)=>()=>{navTool("sx:"+k);const e=id&&$(id);if(e){e.value=v;SXR[k]()}};
 // 제목에 왼쪽 낱말이 있으면 오른쪽 말로도 찾아짐
-const KW=[[/고객지도/,"지도 지역 동네 방문 동선 위치 주소"],[/상급종합/,"병원 대학병원 3차 지도 권역 큰병원"],[/간호간병/,"병원 간병 간병인 통합서비스"],[/실손/,"실비 의료비 병원비 세대"],[/종수술|수술분류/,"수술비 1종 5종 등급"],[/팩스/,"fax 번호 접수 보내기 청구"],
+const KW=[[/고객지도|방문 명단/,"길찾기 네비 내비 티맵 네이버지도 카카오맵"],[/고객지도/,"지도 지역 동네 방문 동선 위치 주소"],[/상급종합/,"병원 대학병원 3차 지도 권역 큰병원"],[/간호간병/,"병원 간병 간병인 통합서비스"],[/실손/,"실비 의료비 병원비 세대"],[/종수술|수술분류/,"수술비 1종 5종 등급"],[/팩스/,"fax 번호 접수 보내기 청구"],
  [/심평원/,"진료내역 병력 건강보험심사평가원 병원 기록"],[/고지|예외질환|심사/,"알릴의무 병력 간편심사 유병자 인수 심사"],[/보장분석/,"증권 분석 담보 가입내역 리모델링"],[/담보/,"보장 특약 증권"],[/견적|보험료 비교|비교표/,"비교 제안서 설계 보험료"],[/업계합산/,"가입한도 누적 한도"],
  [/청구서|청구내역/,"보험금 접수 신청 서류 양식"],[/치과/,"치아 임플란트 청구서"],[/누수|배상/,"일배책 일상생활배상 책임 물"],[/보험나이|상령일/,"생일 만나이 생년월일 계산기"],[/연금|노후|은퇴/,"연금 노후 은퇴 생활비"],[/퇴직연금/,"irp db dc"],[/적금|저축|만기/,"예금 목돈 이자"],[/대출|상환|DSR/,"이자 주택담보 한도 dti"],
  [/증여|상속/,"세금 절세"],[/달러|환율/,"외화 usd 환전"],[/상담|반론|대본|롤플레이/,"화법 멘트 스크립트 말하기 거절"],[/사업장/,"소상공인 화재 자영업"],[/디자인|화면 색|글꼴|꾸미기/,"디자인 테마 꾸미기 색 폰트 글씨"],[/백업/,"저장 복원 옮기기 휴대폰"],[/맞춤|비밀번호/,"동기화 연동 로그인"],[/문서|사진/,"이미지 pdf 변환 줄이기 합치기"],[/카드뉴스/,"이미지 홍보 sns"],[/자동차/,"차 교통사고 할증"],[/겹친 고객/,"중복 합치기 정리"]];
