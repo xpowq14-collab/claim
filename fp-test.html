@@ -1,0 +1,32 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>탑텐 지문 잠금 시험</title>
+<style>*{box-sizing:border-box}body{font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;padding:24px 18px;line-height:1.6;color:#14213d;background:#f5f7fb;word-break:keep-all}h1{font-size:22px;margin:0 0 6px}p{margin:0 0 16px;color:#4a5568}section{background:#fff;border:1px solid #dbe1ec;border-radius:12px;padding:16px;margin-bottom:12px}h2{font-size:17px;margin:0 0 10px}button{width:100%;min-height:50px;font-size:17px;font-weight:700;border:0;border-radius:10px;background:#1e40af;color:#fff}button:disabled{background:#c3cad8}.r{margin-top:10px;font-weight:600}.ok{color:#137333}.no{color:#b3261e}</style></head><body>
+<h1>탑텐 지문 잠금 시험</h1><p>고객 정보는 전혀 쓰지 않습니다. 시험용 문장 하나를 지문으로 잠그고 열어 봅니다.</p>
+<section><h2>1. 이 휴대폰 등록하기</h2><button id="a">지문 등록</button><div class="r" id="ra" role="status"></div></section>
+<section><h2>2. 지문으로 열기</h2><button id="b" disabled>지문으로 열기</button><div class="r" id="rb" role="status"></div></section>
+<section><h2>3. 막혀야 정상인 경우</h2><button id="c" disabled>지문 없이 시도</button><div class="r" id="rc" role="status"></div><button id="d" disabled style="margin-top:12px">다른 휴대폰인 것처럼 시도</button><div class="r" id="rd" role="status"></div></section>
+<script>
+const $=i=>document.getElementById(i),say=(i,t,ok)=>{$(i).textContent=t;$(i).className="r "+(ok?"ok":"no")},rnd=n=>crypto.getRandomValues(new Uint8Array(n)),enc=t=>new TextEncoder().encode(t);
+const SALT=enc("topten-fp-test-v1"),MSG="시험용 비밀 문장입니다";let S=null;
+// 이 기기 저장소(IndexedDB)에만 두는 자료. 기기 열쇠는 꺼낼 수 없는(non-extractable) 상태로 저장
+const db=(m,f)=>new Promise((ok,no)=>{const o=indexedDB.open("ttFpTest",1);o.onupgradeneeded=()=>o.result.createObjectStore("s");o.onerror=()=>no(o.error);o.onsuccess=()=>{const t=o.result.transaction("s",m),r=f(t.objectStore("s"));t.oncomplete=()=>{o.result.close();ok(r.result)};t.onerror=t.onabort=()=>{o.result.close();no(t.error)}}});
+const newDev=()=>crypto.subtle.generateKey({name:"HMAC",hash:"SHA-256"},false,["sign"]);
+const why=e=>e.name==="NotAllowedError"?"지문 확인이 취소되었거나 시간이 지났습니다.":e.name==="OperationError"?"열쇠가 맞지 않습니다.":e.message;
+// 최종 열쇠 = 지문으로 나온 값 + 기기 열쇠
+async function key(raw,dev){const k=await crypto.subtle.importKey("raw",raw,"HKDF",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:await crypto.subtle.sign("HMAC",dev,SALT),info:SALT},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function finger(id){const g=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:"public-key",id,transports:["internal"]}],userVerification:"required",timeout:60000,extensions:{prf:{eval:{first:SALT}}}}});
+ if(!(new Uint8Array(g.response.authenticatorData)[32]&4))throw new Error("본인 확인 없이 응답했습니다.");
+ const p=g.getClientExtensionResults().prf;if(!p||!p.results||!p.results.first)throw new Error("이 브라우저는 지문 열쇠 기능을 지원하지 않습니다. 크롬으로 열어 주세요.");return p.results.first}
+const open=async(raw,dev)=>new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:S.iv},await key(raw,dev),S.ct));
+const on=()=>{for(const i of"bcd")$(i).disabled=!S;if(S)$("a").textContent="다시 등록"};
+const busy=f=>async()=>{const bs=[...document.querySelectorAll("button")];bs.forEach(b=>b.disabled=true);try{await f()}finally{$("a").disabled=false;on()}};
+$("a").onclick=busy(async()=>{try{const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:"탑텐 시험"},user:{id:rnd(16),name:"탑텐 시험용",displayName:"탑텐 시험용"},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",residentKey:"required",userVerification:"required"},extensions:{prf:{}}}});
+ say("ra","등록했습니다. 한 번 더 지문을 대 주세요.",1);const id=c.rawId,dev=await newDev(),iv=rnd(12),ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},await key(await finger(id),dev),enc(MSG)),n={id,dev,iv,ct};
+ await db("readwrite",s=>s.put(n,"k"));S=n;try{await navigator.storage.persist()}catch{}for(const i of["rb","rc","rd"])$(i).textContent="";say("ra","성공: 이 휴대폰에서만 열리게 잠갔습니다.",1)}catch(e){say("ra","실패: "+why(e),0)}});
+$("b").onclick=busy(async()=>{try{say("rb","성공: “"+await open(await finger(S.id),S.dev)+"”",1)}catch(e){say("rb","열리지 않음: "+why(e),0)}});
+$("c").onclick=busy(async()=>{try{await open(rnd(32),S.dev);say("rc","문제: 지문 없이 열렸습니다.",0)}catch(e){e.name==="OperationError"?say("rc","정상: 지문 없이는 열리지 않습니다.",1):say("rc","확인 실패: "+why(e),0)}});
+// 지문은 맞지만 기기 열쇠가 다른 경우(같은 구글 계정의 다른 휴대폰)
+$("d").onclick=busy(async()=>{let r;try{r=await finger(S.id)}catch(e){say("rd","확인 실패: "+why(e),0);return}
+ try{await open(r,await newDev());say("rd","문제: 다른 휴대폰에서도 열렸습니다.",0)}catch(e){e.name==="OperationError"?say("rd","정상: 지문이 맞아도 다른 휴대폰에서는 열리지 않습니다.",1):say("rd","확인 실패: "+why(e),0)}});
+(async()=>{if(!window.PublicKeyCredential||!isSecureContext){$("a").disabled=true;say("ra","이 화면에서는 지문을 쓸 수 없습니다. 크롬에서 주소를 직접 열어 주세요.",0);return}
+ try{S=await db("readonly",s=>s.get("k"))||null}catch{}on();if(S)say("ra","이 휴대폰은 이미 등록되어 있습니다.",1)})();
+</script></body></html>
